@@ -1,7 +1,7 @@
 // Service worker: tiene l'app sul telefono per usarla anche senza rete.
 // Il numero di versione cambia a ogni pubblicazione: il telefono scarica la nuova versione
 // e l'app mostra "Nuova versione disponibile".
-const VERSION = 'a1df0ad85b';
+const VERSION = '0632a29db1';
 const CACHE = 'viaggi-' + VERSION;
 const FILES = [
   "./",
@@ -30,7 +30,8 @@ const FILES = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  // cache: 'reload' = sempre dal server, mai dalla cache del browser (altrimenti un aggiornamento può salvare file vecchi)
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('viaggi-') && k !== CACHE && !k.startsWith('viaggi-font') && !['viaggi-img', 'viaggi-map', 'viaggi-lib'].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
