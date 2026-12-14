@@ -226,7 +226,31 @@ function optBox(s) {
   return `<div class="optbox"><p class="meta">${esc(o.prezzo)}<br>${esc(o.entro)}</p>
   ${me ? `<div class="rsvp" role="group" aria-label="Partecipi?">${[['si', 'Partecipo'], ['forse', 'Forse'], ['no', 'No']].map(([v, t]) => `<button type="button" class="${v}" data-act="rsvp" data-opt="${o.id}" data-v="${v}" aria-pressed="${mine === v}">${t}</button>`).join('')}</div>` : ''}
   <div class="who">${yes.length ? `<span class="avs">${yes.map(t => av(t.id)).join('')}</span> ${yes.length} sì` : 'Ancora nessuna adesione'}${maybe.length ? ` · ${maybe.length} forse` : ''}</div>
+  ${mine === 'no' && !isOrg() ? '<p class="myno">Hai risposto <b>no</b>: lo vedete solo tu e l\'organizzatore. Tocca di nuovo "No" per cambiare.</p>' : ''}
+  ${isOrg() ? optOrgHTML(s, l) : ''}
   <p class="alt">${esc(o.alt)}</p></div>`;
+}
+// Solo l'organizzatore: chi ha detto sì, forse, no e chi non ha ancora risposto
+function optOrgHTML(s, l) {
+  const o = s.opt, g = { si: [], forse: [], no: [], nr: [] };
+  l.forEach(t => g[rsvpOf(o.id, t.id) || 'nr'].push(t));
+  const row = (k, lab) => g[k].length ? `<li class="${k}"><b>${lab} (${g[k].length})</b> ${g[k].map(t => esc(t.nome)).join(', ')}</li>` : '';
+  const toRemind = g.nr.filter(t => t.id !== me), past = DAYS[s.i].d < today();
+  return `<div class="orgopt"><p class="h">Risposte di tutti <span class="tag">solo tu</span></p><ul>
+  ${row('si', 'Sì')}${row('forse', 'Forse')}${row('no', 'No')}${row('nr', 'Non ha risposto')}</ul>
+  ${Store.firebase && toRemind.length && !past ? `<button class="btn sec" type="button" data-act="opt-remind" data-i="${s.i}">Ricorda a chi non ha risposto (${toRemind.length})</button>` : ''}</div>`;
+}
+async function optRemind(i, btn) {
+  const s = optStops().find(x => x.i === i); if (!s) return;
+  const l = travellers().filter(t => t.id !== me && !rsvpOf(s.opt.id, t.id));
+  if (!l.length) return toast('Hanno già risposto tutti');
+  btn.disabled = true;
+  const r = await Store.notify({ title: T.titolo + ' · Attività facoltativa', body: `${s.n}, ${dayLabel(i)}: partecipi? Rispondi nel programma, serve per prenotare.`, url: './#programma', tag: 'opt-' + s.opt.id, to: l.map(t => t.id) });
+  btn.disabled = false;
+  if (!r || r.error) return toast('Il promemoria non è partito, riprova');
+  if (r.queued) return toast('Serve la connessione per mandare il promemoria');
+  const got = new Set(r.reached || []), miss = l.filter(t => !got.has(t.id)).map(t => t.nome);
+  toast(miss.length ? `${got.size ? `Promemoria mandato a ${got.size}. ` : ''}Senza notifiche: ${miss.join(', ')}. Scrivigli tu.` : `Promemoria mandato a ${got.size} ${got.size === 1 ? 'persona' : 'persone'}`);
 }
 // ——— passaporto, badge, alloggi, diario ———
 const BADGES = [
@@ -279,7 +303,7 @@ function dayHTML(d, i) {
     const st = stamp(i, j), stampable = !['volo', 'auto'].includes(x.c);
     return `<li class="${x.opt ? 'opt' : ''}${st ? ' seen' : ''}">${x.foto ? `<a class="sthumb" href="#scopri" data-act="scopri-go" data-k="${x.foto}" aria-label="Foto di ${esc(x.n)}"><img src="${imgURL(x.foto)}" alt="" loading="lazy"></a>` : ''}${x.h ? `<div class="t">${esc(x.h)}</div>` : ''}<span class="n">${esc(x.n)}</span>${x.s ? ` <span class="tag ${x.s}">${esc(x.why)}</span>` : ''}${x.opt ? ' <span class="tag opt">facoltativa</span>' : ''}<p>${esc(x.p)}</p>
     ${x.trek ? `<div class="trek"><div><b>${esc(x.trek.km)}</b><small>andata e ritorno</small></div><div><b>${esc(x.trek.su)}</b><small>dislivello</small></div><div><b>${esc(x.trek.ore)}</b><small>a piedi</small></div><div><b>${esc(x.trek.diff)}</b><small>difficoltà</small></div></div>` : ''}
-    ${x.opt ? optBox(x) : ''}<div class="row acts"><a class="nav" href="${gmaps(x.ll)}" target="_blank" rel="noopener">Naviga →</a>${stampable && me ? `<button class="stampbtn" type="button" data-act="stamp" data-i="${i}" data-j="${j}" aria-pressed="${!!st}">${st ? `<span class="ink">✓</span> Visto${st.by ? ' · ' + esc(nameOf(st.by)) : ''}` : 'Ci siamo stati'}</button>` : ''}</div></li>`;
+    ${x.opt ? optBox({ ...x, i }) : ''}<div class="row acts"><a class="nav" href="${gmaps(x.ll)}" target="_blank" rel="noopener">Naviga →</a>${stampable && me ? `<button class="stampbtn" type="button" data-act="stamp" data-i="${i}" data-j="${j}" aria-pressed="${!!st}">${st ? `<span class="ink">✓</span> Visto${st.by ? ' · ' + esc(nameOf(st.by)) : ''}` : 'Ci siamo stati'}</button>` : ''}</div></li>`;
   };
   return `<div class="day" id="day-${i}">${cover(d)}<div class="dayin"><h3>Giorno ${i + 1} · ${esc(d.t)}</h3><p class="sub">${fmtD(d.d)}${d.base ? ' · si dorme a <b>' + esc(d.base) + '</b>' : ''}</p>
   <div class="facts"><div><small>${rit ? 'Partenza' : 'Guida'}</small><b>${esc(rit ? rit.h : d.drive)}</b></div><div><small>Tramonto</small><b>${s.set}</b></div><div><small>Luce</small><b>${s.len}</b></div></div>
@@ -1241,7 +1265,7 @@ function whoSheet(lock) {
   sheet(lock ? 'Benvenuto! Chi sei?' : 'Chi sei?', `<p class="mute">Scegli il tuo nome: l'app lo ricorda su questo dispositivo, così le spese, le foto e le risposte sono a tuo nome.</p>
   ${l.map(t => `<button class="nudge" type="button" data-t="${esc(t.id)}">${av(t.id)}<b>${esc(t.nome)}</b>${t.org ? '<span class="tag ok">organizzatore</span>' : ''}</button>`).join('')}`, {
     lock,
-    mount: (b, close) => b.onclick = ev => { const x = ev.target.closest('[data-t]'); if (!x) return; me = x.dataset.t; ls('me', me); b.closest('.sheet').remove(); renderAll(); toast('Ciao ' + nameOf(me) + '!'); }
+    mount: (b, close) => b.onclick = ev => { const x = ev.target.closest('[data-t]'); if (!x) return; me = x.dataset.t; ls('me', me); b.closest('.sheet').remove(); renderAll(); toast('Ciao ' + nameOf(me) + '!'); if (Store.firebase) Store.pushRefresh(); }
   });
 }
 function travellerSheet() {
@@ -1476,6 +1500,7 @@ document.addEventListener('click', async e => {
     case 'stays-import': staysImportSheet(); break;
     case 'install': if (installEvt) { installEvt.prompt(); installEvt = null; } break;
     case 'push-on': pushOn(); break;
+    case 'opt-remind': optRemind(i, a); break;
     case 'push-off': await Store.pushDisable(); toast('Notifiche disattivate su questo telefono'); break;
     case 'push-test': { const r = await Store.notify({ title: T.titolo, body: 'Prova riuscita: così arriveranno gli avvisi del viaggio.', url: './#info', tag: 'prova', solo: true });
       toast(!r || r.error ? 'La prova non è partita' : r.queued ? 'Serve la connessione per la prova' : r.sent ? 'Prova mandata: arriva tra pochi secondi' : 'Questo telefono non risulta ancora registrato: riprova tra un attimo'); break; }

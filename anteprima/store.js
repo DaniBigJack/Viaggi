@@ -203,15 +203,17 @@
     // Solo organizzatore: manda una notifica ai telefoni del viaggio (solo ai propri con solo:true)
     async notify(o) {
       if (!useFB || !org || !PUSH.url) return null;
-      const job = { trip: T.id, title: o.title, body: o.body, url: o.url || './#oggi', tag: o.tag || 'avviso', solo: !!o.solo };
-      if (!navigator.onLine) { if (!job.solo) queuePush(job); return { queued: true }; }
+      const job = { trip: T.id, title: o.title, body: o.body, url: o.url || './#oggi', tag: o.tag || 'avviso', solo: !!o.solo, ...(o.to ? { to: o.to } : {}) };
+      if (!navigator.onLine) { if (!job.solo && !job.to) queuePush(job); return { queued: true }; }
       try { return await sendPush(job); }
-      catch (e) { if (e && e.status) return { error: e.status }; if (!job.solo) queuePush(job); return { queued: true }; }
+      catch (e) { if (e && e.status) return { error: e.status }; if (!job.solo && !job.to) queuePush(job); return { queued: true }; }
     },
     async pushDevices() {      // solo organizzatore: quanti telefoni ricevono le notifiche
       const s = await FB.getDocs(FB.collection(F.fs, base + '/push'));
       return s.docs.map(d => d.data().dev || '');
     },
+    // Dopo aver scelto chi sei: il telefono si registra con il nome giusto (per i promemoria mirati)
+    pushRefresh() { registerPush(true).catch(() => {}); },
 
     // ——— connessione ———
     async connect() {
@@ -269,9 +271,10 @@
     const tok = await FB.getToken(m, { vapidKey: PUSH.vapid, serviceWorkerRegistration: reg });
     if (!tok) return false;
     let last = null; try { last = JSON.parse(lsGet(pk('last')) || 'null'); } catch (e) {}
-    if (!force && last && last.tok === tok && last.u === user.uid && Date.now() - last.t < 7 * 864e5) return true;
-    await FB.setDoc(FB.doc(F.fs, base + '/push/' + user.uid + '_' + deviceId()), { u: user.uid, tok, t: Date.now(), dev: devLabel() });
-    lsSet(pk('last'), JSON.stringify({ tok, u: user.uid, t: Date.now() }));
+    let tid = ''; try { tid = JSON.parse(lsGet('trip:' + T.id + ':ui:me') || '""') || ''; } catch (e) {}   // chi è, nell'elenco dei viaggiatori
+    if (!force && last && last.tok === tok && last.u === user.uid && (last.tid || '') === tid && Date.now() - last.t < 7 * 864e5) return true;
+    await FB.setDoc(FB.doc(F.fs, base + '/push/' + user.uid + '_' + deviceId()), { u: user.uid, tok, t: Date.now(), dev: devLabel(), tid: String(tid).slice(0, 39) });
+    lsSet(pk('last'), JSON.stringify({ tok, u: user.uid, tid, t: Date.now() }));
     return true;
   }
   async function sendPush(job) {
