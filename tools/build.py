@@ -17,5 +17,7 @@ for d, ds, fs in os.walk(root):
 files = ['./'] + sorted(files)
 ver = h.hexdigest()[:10]
 tpl = open(os.path.join(os.path.dirname(__file__), 'sw-template.js'), encoding='utf-8').read()
+h.update(tpl.encode())
+ver = h.hexdigest()[:10]
 open(os.path.join(root, 'sw.js'), 'w', encoding='utf-8').write(tpl.replace('__VERSION__', ver).replace('__FILES__', json.dumps(files, indent=2)))
 print('sw.js', ver, len(files), 'file')

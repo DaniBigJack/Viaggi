@@ -33,3 +33,27 @@ self.addEventListener('fetch', e => {
   }
   e.respondWith(caches.match(req, { cacheName: CACHE, ignoreSearch: true }).then(r => r || fetch(req)));
 });
+
+// ——— Notifiche ———
+// Arrivano dal servizio dell'organizzatore (Firebase Cloud Messaging) come dati: le mostra il telefono
+// anche ad app chiusa. Toccandole si apre l'app sulla pagina giusta.
+self.addEventListener('push', e => {
+  let p = {};
+  try { p = e.data ? e.data.json() : {}; } catch (_) { p = { data: { body: e.data && e.data.text() } }; }
+  const d = p.data || {}, n = p.notification || {};
+  const title = d.title || n.title || 'Viaggi', body = d.body || n.body || '';
+  e.waitUntil(self.registration.showNotification(title, {
+    body, tag: d.tag || 'avviso', renotify: true,
+    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+    data: { url: d.url || './' }
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => x.url.startsWith(self.registration.scope));
+    if (c) { c.postMessage({ apri: url }); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
+});

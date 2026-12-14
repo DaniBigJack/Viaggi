@@ -20,6 +20,7 @@
   let user = null;        // utente Firebase (anonimo o Google)
   let member = false;     // ha accesso a questo viaggio
   let joinError = '';
+  let app = null;
 
   function loadLocal() {
     for (const c of COLS) {
@@ -171,6 +172,47 @@
       return k;
     },
 
+    // ——— notifiche (solo Firebase) ———
+    // Stato su questo dispositivo: 'none' (non previste), 'nosupport', 'ios-install' (su iPhone serve l'app
+    // sulla schermata Home), 'denied' (bloccate nelle impostazioni), 'off', 'on'.
+    pushState() {
+      if (!useFB || !PUSH.vapid) return 'none';
+      if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return IOS && !standalone() ? 'ios-install' : 'nosupport';
+      if (Notification.permission === 'denied') return 'denied';
+      if (Notification.permission === 'granted' && !lsGet(pk('off'))) return 'on';
+      return 'off';
+    },
+    get pushOptOut() { return !!lsGet(pk('off')); },
+    // Va chiamata direttamente dal tocco su un pulsante (su iPhone il permesso si chiede solo così)
+    async pushEnable() {
+      let p;
+      try { p = await Notification.requestPermission(); } catch (e) { p = 'default'; }
+      if (p !== 'granted') { emit('_push'); return p; }
+      lsSet(pk('off'), null);
+      let ok = false;
+      try { ok = await registerPush(true); } catch (e) { console.warn('push', e); }
+      emit('_push');
+      return ok ? 'on' : 'error';
+    },
+    async pushDisable() {
+      lsSet(pk('off'), '1'); lsSet(pk('last'), null);
+      try { const m = await messaging(); if (m) await FB.deleteToken(m); } catch (e) {}
+      try { if (F && user) await FB.deleteDoc(FB.doc(F.fs, base + '/push/' + user.uid + '_' + deviceId())); } catch (e) {}
+      emit('_push');
+    },
+    // Solo organizzatore: manda una notifica ai telefoni del viaggio (solo ai propri con solo:true)
+    async notify(o) {
+      if (!useFB || !org || !PUSH.url) return null;
+      const job = { trip: T.id, title: o.title, body: o.body, url: o.url || './#oggi', tag: o.tag || 'avviso', solo: !!o.solo };
+      if (!navigator.onLine) { if (!job.solo) queuePush(job); return { queued: true }; }
+      try { return await sendPush(job); }
+      catch (e) { if (e && e.status) return { error: e.status }; if (!job.solo) queuePush(job); return { queued: true }; }
+    },
+    async pushDevices() {      // solo organizzatore: quanti telefoni ricevono le notifiche
+      const s = await FB.getDocs(FB.collection(F.fs, base + '/push'));
+      return s.docs.map(d => d.data().dev || '');
+    },
+
     // ——— connessione ———
     async connect() {
       if (useFB) return connectFirebase();
@@ -203,10 +245,68 @@
     }
   };
 
+  // ——— notifiche: registrazione del telefono e invio ———
+  const PUSH = window.PUSH || {};
+  const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const pk = k => 'push-' + k + ':' + T.id;
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+  function deviceId() {
+    let d = lsGet('push-dev');
+    if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); lsSet('push-dev', d); }
+    return d;
+  }
+  const devLabel = () => IOS ? (/iPhone/.test(navigator.userAgent) ? 'iPhone' : 'iPad') : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer';
+  let msgP = null;
+  function messaging() {
+    return msgP || (msgP = FB.messagingSupported().then(ok => ok && app ? FB.getMessaging(app) : null).catch(() => null));
+  }
+  async function registerPush(force) {
+    if (!F || !user || !member || S.pushState() !== 'on') return false;
+    const m = await messaging(); if (!m) return false;
+    const reg = await navigator.serviceWorker.ready;
+    const tok = await FB.getToken(m, { vapidKey: PUSH.vapid, serviceWorkerRegistration: reg });
+    if (!tok) return false;
+    let last = null; try { last = JSON.parse(lsGet(pk('last')) || 'null'); } catch (e) {}
+    if (!force && last && last.tok === tok && last.u === user.uid && Date.now() - last.t < 7 * 864e5) return true;
+    await FB.setDoc(FB.doc(F.fs, base + '/push/' + user.uid + '_' + deviceId()), { u: user.uid, tok, t: Date.now(), dev: devLabel() });
+    lsSet(pk('last'), JSON.stringify({ tok, u: user.uid, t: Date.now() }));
+    return true;
+  }
+  async function sendPush(job) {
+    const tok = await user.getIdToken();
+    const r = await fetch(PUSH.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(job) });
+    if (!r.ok) { const e = new Error('http ' + r.status); e.status = r.status; throw e; }
+    return r.json();
+  }
+  // Senza rete (nei fiordi) le notifiche dell'organizzatore aspettano e partono appena torna il segnale
+  function queuePush(job) {
+    let q = []; try { q = JSON.parse(lsGet(pk('queue')) || '[]'); } catch (e) {}
+    q.push(job); lsSet(pk('queue'), JSON.stringify(q.slice(-10)));
+  }
+  let flushing = false;
+  async function flushPush() {
+    if (flushing || !org || !navigator.onLine) return;
+    let q = []; try { q = JSON.parse(lsGet(pk('queue')) || '[]'); } catch (e) {}
+    if (!q.length) return;
+    flushing = true;
+    try {
+      while (q.length) {
+        try { await sendPush(q[0]); } catch (e) { if (!e.status) break; }   // errore di rete: si riprova dopo
+        q.shift(); lsSet(pk('queue'), q.length ? JSON.stringify(q) : null);
+      }
+    } finally { flushing = false; }
+  }
+  function afterMember() {
+    setTimeout(() => { registerPush(false).catch(e => console.warn('push', e)); flushPush(); }, 2500);
+  }
+  addEventListener('online', () => flushPush());
+
   // ——— Firebase: accesso, iscrizione al viaggio, ascolto dei dati ———
   function connectFirebase() {
     setStatus('connecting');
-    const app = FB.initializeApp(window.FIREBASE_CONFIG);
+    app = FB.initializeApp(window.FIREBASE_CONFIG);
     let fs;
     try { fs = FB.initializeFirestore(app, { localCache: FB.persistentLocalCache({ tabManager: FB.persistentMultipleTabManager() }) }); }
     catch (e) { fs = FB.initializeFirestore(app, {}); }
@@ -271,6 +371,7 @@
       });
       unsub.push(u);
     }
+    afterMember();
     addEventListener('online', () => { if (status === 'offline' || status === 'slow') setStatus('db'); });
     addEventListener('offline', () => setStatus('offline'));
   }

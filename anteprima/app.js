@@ -216,7 +216,7 @@ $('#sync').onclick = () => toast(Store.mode === 'firebase'
   ? ({ db: 'Tutto sincronizzato con il gruppo.', offline: 'Senza rete: puoi usare l\'app e aggiungere spese, si sincronizza appena torna il segnale.', error: 'Senza rete: quello che aggiungi si sincronizza appena torna il segnale.', join: 'Serve il link d\'invito dell\'organizzatore.' }[Store.status] || 'Collegamento in corso…')
   : Store.mode === 'db'
   ? 'I dati sono condivisi con chi ha accesso a questa pagina su claude.ai.'
-  : 'Modalità demo: i dati restano su questo dispositivo. La versione condivisa per i partecipanti arriva con la pubblicazione dell\'app.');
+  : 'Modalità demo: i dati restano su questo dispositivo e non arrivano al viaggio vero.');
 
 // ——— il giorno ———
 const factIdx = {};
@@ -342,7 +342,7 @@ function renderOggi() {
   if (ph === 'pre') {
     const left = Math.round((pd(T.start) - pd(td)) / 864e5), done = ls('todo') || {};
     h += `<div class="hero"><p class="hi">${greet()}${nm ? ', ' + esc(nm) : ''}</p><div class="big">${left === 1 ? 'Domani!' : left + ' giorni'}</div><p>alla partenza, ${fmtD(T.start)} 2027. ${DAYS.length} giorni tra Telemark, Preikestolen, Hardanger, Sognefjord, Geiranger e Trollstigen.</p>${mapSVG(null, 'hero')}</div>`;
-    h += newsHTML() + tomorrowHTML() + nudgesHTML() + carouselHTML() + postcardHTML();
+    h += newsHTML() + tomorrowHTML() + pushNudgeHTML() + nudgesHTML() + carouselHTML() + postcardHTML();
     if (isOrg()) { const left = T.todo.filter(([k]) => !done[k]).length; h += `<details class="orgtodo"><summary><b>Da organizzare</b><span class="n">${left ? left + ' da fare' : 'tutto fatto'}</span></summary><ul class="todo">${T.todo.map(([k, a, b, w]) => `<li class="${done[k] ? 'done' : ''}"><input type="checkbox" data-act="todo" data-k="${k}" id="td-${k}" ${done[k] ? 'checked' : ''}><label for="td-${k}"><b>${esc(a)}</b><small>${esc(b)}</small></label><span class="when">${esc(w)}</span></li>`).join('')}</ul></details>`; }
     h += `<a class="tolist" href="#programma">Il programma completo, giorno per giorno <span aria-hidden="true">→</span></a>`;
   } else if (ph === 'during') {
@@ -353,7 +353,7 @@ function renderOggi() {
     if (d.base && eve) h += `<h2>Dove dormiamo</h2>` + (alloggioHTML(i, true) || `<p class="mute">Notte a ${esc(d.base)}.</p>`);
     h += `<div class="quick"><button class="btn" type="button" data-act="exp-new">+ Spesa</button><button class="btn sec" type="button" data-act="photo-pick">Carica foto</button></div>`;
     if (me && eve && !Store.get('diario', i + '_' + me)) h += `<button class="nudge" type="button" data-act="diario" data-i="${i}"><span><b>Il tuo momento di oggi</b><br><span class="small mute">Una riga per il diario di bordo: finirà nel Rewind</span></span><span class="n">✎</span></button>`;
-    h += nudgesHTML() + passHTML(true);
+    h += pushNudgeHTML() + nudgesHTML() + passHTML(true);
     h += `<h2>Oggi</h2>${dayHTML(d, i)}` + (eve ? '' : tomorrowHTML());
     if (d.base && !eve) h += `<h2>Dove dormiamo</h2>` + (alloggioHTML(i, true) || `<p class="mute">Notte a ${esc(d.base)}.</p>`);
   } else {
@@ -837,6 +837,7 @@ function newsSheet(preset) {
   <div class="chips wrap" id="a-tipo">${Object.entries(AV_T).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === tipo}">${v}</button>`).join('')}</div>
   <label class="f" for="a-txt">Messaggio</label><textarea class="i" id="a-txt" maxlength="600" placeholder="Es. Domani si parte mezz'ora prima per il traghetto">${esc((preset && preset.txt) || '')}</textarea>
   <label class="f" for="a-day">Riguarda il giorno</label><select class="i" id="a-day"><option value="">Nessuno in particolare</option>${DAYS.map((d, i) => `<option value="${i}" ${i === di ? 'selected' : ''}>${esc(dayLabel(i))}</option>`).join('')}</select>
+  ${Store.firebase ? '<label class="switch"><input type="checkbox" id="a-push" checked><span>Manda anche una notifica ai telefoni</span></label>' : ''}
   <p class="err" id="a-err" role="alert"></p>
   <div class="ft"><button class="btn" type="button" data-save>Pubblica</button></div>`, {
     mount: (b, close) => {
@@ -846,7 +847,8 @@ function newsSheet(preset) {
         if (!txt) return b.querySelector('#a-err').textContent = 'Scrivi il messaggio.';
         const dv = b.querySelector('#a-day').value;
         Store.put('avvisi', Store.newId(), { txt, tipo, by: me, t: Date.now(), day: dv === '' ? null : +dv });
-        close(); toast('Avviso pubblicato');
+        const np = b.querySelector('#a-push');
+        close(); if (np && np.checked) sendNews(txt, tipo); else toast('Avviso pubblicato');
       };
     }
   });
@@ -856,15 +858,17 @@ function ritSheet(i) {
   sheet('Ritrovo di ' + fmtD(d.d), `
   <label class="f" for="r-h">Ora di partenza</label><input class="i" id="r-h" type="time" value="${esc(r.h)}">
   <label class="f" for="r-dove">Dove</label><input class="i" id="r-dove" maxlength="120" value="${esc(r.dove)}">
-  <label class="switch"><input type="checkbox" id="r-news" checked><span>Pubblica anche come avviso, così lo vedono tutti in cima all'app</span></label>
+  <label class="switch"><input type="checkbox" id="r-news" checked><span>Pubblica anche come avviso${Store.firebase ? ' e manda una notifica' : ''}, così lo vedono tutti</span></label>
   <div class="ft">${Store.get('ritrovi', String(i)) ? '<button class="btn sec" type="button" data-reset>Torna all\'orario previsto</button>' : ''}<button class="btn" type="button" data-save>Salva</button></div>`, {
     mount: (b, close) => {
       const rs = b.querySelector('[data-reset]'); if (rs) rs.onclick = () => { Store.del('ritrovi', String(i)); close(); };
       b.querySelector('[data-save]').onclick = () => {
         const h = b.querySelector('#r-h').value || r.h, dove = b.querySelector('#r-dove').value.trim() || r.dove;
         Store.put('ritrovi', String(i), { h, dove, by: me, t: Date.now() });
-        if (b.querySelector('#r-news').checked) Store.put('avvisi', Store.newId(), { txt: `${fmtD(d.d)}: partenza alle ${h}. ${dove}`, tipo: 'cambio', by: me, t: Date.now(), day: i });
-        close(); toast('Ritrovo aggiornato');
+        const news = b.querySelector('#r-news').checked, txt = `${fmtD(d.d)}: partenza alle ${h}. ${dove}`;
+        if (news) Store.put('avvisi', Store.newId(), { txt, tipo: 'cambio', by: me, t: Date.now(), day: i });
+        close();
+        if (news && Store.firebase) sendNews(txt, 'cambio'); else toast('Ritrovo aggiornato');
       };
     }
   });
@@ -1105,7 +1109,7 @@ function renderInfo() {
     ${Store.mode === 'firebase' ? `<h3 style="margin-top:18px">Link d'invito per i partecipanti</h3><p class="small mute">Mandalo su WhatsApp: chi lo apre entra nel viaggio. Se cambi codice, chi è già dentro resta dentro.</p><div id="invbox"><p class="small mute">Carico il link…</p></div>
     <h3 style="margin-top:18px">Alloggi</h3><p class="small mute">Indirizzi e orari stanno nel database, non nel codice pubblico dell'app. Puoi importarli tutti insieme o cambiarli giorno per giorno dal programma.</p><button class="btn sec" type="button" data-act="stays-import">Importa gli alloggi</button>
     <h3 style="margin-top:18px">Accesso</h3><p class="small mute">Sei entrato come ${esc(Store.userEmail)}.</p><button class="btn ghost" type="button" data-act="org-logout">Esci dall'account organizzatore</button>` : ''}
-    <h3 style="margin-top:18px">Dove stanno i dati</h3><p class="small mute">${Store.mode === 'firebase' ? 'Su Firebase (Google), in Belgio. Li vede solo chi è entrato con il link d\'invito, e tu.' : Store.mode === 'db' ? 'Condivisi tramite claude.ai: li vedono e li modificano le persone che inviti a questa pagina come editor.' : 'Su questo dispositivo (modalità demo). Con la pubblicazione dell\'app, gli stessi dati diventano condivisi tra tutti i partecipanti.'}</p></div>`;
+    <h3 style="margin-top:18px">Dove stanno i dati</h3><p class="small mute">${Store.mode === 'firebase' ? 'Su Firebase (Google), in Belgio. Li vede solo chi è entrato con il link d\'invito, e tu.' : Store.mode === 'db' ? 'Condivisi tramite claude.ai: li vedono e li modificano le persone che inviti a questa pagina come editor.' : 'Su questo dispositivo (modalità demo): quello che fai qui non arriva al viaggio vero, dove si entra solo con il link d\'invito.'}</p></div>`;
   }
   { const org = (travellers().find(t => t.org) || {}).nome || 'l\'organizzatore', mesi = (T.privacy || {}).mesi || 12;
     h += `<h2>I tuoi dati</h2><details class="priv"><summary>Cosa salva l'app e chi lo vede</summary>
@@ -1116,6 +1120,7 @@ function renderInfo() {
     <p><b>Per quanto.</b> I dati restano fino a ${mesi} mesi dopo il rientro, poi vengono cancellati. Restano solo le foto che hai permesso di usare e che sono già state pubblicate.</p>
     <p><b>I tuoi diritti.</b> Puoi chiedere a ${esc(org)} quando vuoi di vedere, correggere o cancellare i tuoi dati.</p></details>`; }
   if (Store.mode === 'firebase' && !isOrg()) h += `<p class="small mute" style="margin-top:22px">Sei l'organizzatore? <button class="lnk" type="button" data-act="org-login">Accedi con Google</button></p>`;
+  h += pushHTML();
   h += installHTML();
   h += `<p class="ver">Versione ${esc(T.versione)}${Store.mode === 'firebase' ? '' : ' · prototipo'}. Orari e aperture segnati "da verificare" vanno confermati più vicino alla partenza.</p>`;
   el.innerHTML = h;
@@ -1125,6 +1130,7 @@ function renderInfo() {
   rt.oninput = fromN;
   rt.onchange = () => { if (isOrg() && +rt.value > 0) { Store.put('quote', 'cambio', { r: +rt.value }); toast('Cambio aggiornato per tutti'); } };
   if ($('#invbox')) inviteBox();
+  if ($('#pushdev')) pushDevBox();
 }
 // ——— invito, accesso organizzatore, import alloggi (solo versione Firebase) ———
 async function inviteBox(fresh) {
@@ -1168,6 +1174,52 @@ function afterJoin() {
   renderAll();
   if (!me || !tr(me)) { me = null; ls('welcomed') ? whoSheet(true) : welcome(() => whoSheet(true)); }
 }
+// ——— notifiche ———
+const PUSH_MSG = {
+  'ios-install': 'Su iPhone le notifiche arrivano solo all\'app sulla schermata Home. Aggiungila (qui sotto come si fa), aprila dall\'icona e torna qui per attivarle.',
+  nosupport: 'Questo browser non riceve notifiche. Prova con Chrome o Safari aggiornati.',
+  denied: 'Le notifiche sono bloccate per questa app. Su iPhone: Impostazioni › Notifiche › Viaggi. Su Android: tieni premuta l\'icona › Info app › Notifiche.',
+};
+function pushHTML() {
+  const st = Store.pushState();
+  if (st === 'none') return '';
+  let h = `<h2>Notifiche</h2><div class="box">`;
+  if (st === 'on') h += `<p style="margin:0 0 10px"><b>Attive su questo telefono.</b> Ti arrivano gli avvisi del viaggio anche ad app chiusa.</p><div class="chips wrap">${isOrg() ? '<button type="button" data-act="push-test">Mandami una prova</button>' : ''}<button type="button" data-act="push-off">Disattiva</button></div>`;
+  else if (st === 'off') h += `<p style="margin:0 0 10px">Ricevi gli avvisi del viaggio (cambi di orario, ritrovi, novità) anche quando l'app è chiusa.</p><button class="btn" type="button" data-act="push-on">Attiva le notifiche</button>`;
+  else h += `<p class="small mute" style="margin:0">${PUSH_MSG[st]}</p>`;
+  h += `</div>`;
+  if (isOrg()) h += `<p class="small mute" id="pushdev" style="margin-top:8px"></p>`;
+  return h;
+}
+async function pushDevBox() {
+  const b = $('#pushdev'); if (!b) return;
+  try {
+    const l = await Store.pushDevices();
+    b.textContent = l.length ? `Notifiche attive su ${l.length} ${l.length === 1 ? 'dispositivo' : 'dispositivi'} (${l.join(', ')}). Quando pubblichi un avviso puoi mandarlo anche come notifica.` : 'Nessuno ha ancora attivato le notifiche.';
+  } catch (e) { b.textContent = ''; }
+}
+function pushNudgeHTML() {
+  if (!me || phase() === 'post' || Store.pushOptOut) return '';
+  const st = Store.pushState();
+  if (st === 'off') return `<button class="nudge" type="button" data-act="push-on"><span><b>Attiva le notifiche</b><br><span class="small mute">Così ti arrivano gli avvisi del viaggio anche ad app chiusa</span></span><span class="n">🔔</span></button>`;
+  if (st === 'ios-install') return `<a class="nudge" href="#info" data-act="go-install"><span><b>Metti l'app sul telefono</b><br><span class="small mute">Per ricevere le notifiche e usarla anche senza rete</span></span><span class="n">→</span></a>`;
+  return '';
+}
+async function pushOn() {
+  const r = await Store.pushEnable();
+  toast(r === 'on' ? 'Notifiche attive' : r === 'denied' ? 'Notifiche non consentite. Puoi cambiarlo nelle impostazioni del telefono.' : r === 'error' ? 'Non sono riuscito ad attivarle: riprova con la connessione.' : 'Notifiche non attivate');
+}
+// L'organizzatore pubblica un avviso: parte anche la notifica
+async function sendNews(txt, tipo) {
+  const r = await Store.notify({ title: T.titolo + ' · ' + (tipo === 'info' ? 'Avviso' : AV_T[tipo] || 'Avviso'), body: txt, url: './#oggi', tag: 'avviso' });
+  if (!r) return;
+  if (r.queued) toast('Senza rete: la notifica parte appena torna il segnale');
+  else if (r.error) toast('Avviso pubblicato, ma la notifica non è partita');
+  else if (r.devices === 0) toast('Avviso pubblicato. Nessuno ha ancora attivato le notifiche');
+  else toast(`Avviso pubblicato e mandato a ${r.sent} ${r.sent === 1 ? 'telefono' : 'telefoni'}`);
+}
+Store.on('_push', () => { if (curView === 'info') renderInfo(); if (curView === 'oggi') renderOggi(); });
+
 // ——— installazione sul telefono ———
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (curView === 'info') renderInfo(); });
@@ -1423,6 +1475,11 @@ document.addEventListener('click', async e => {
     case 'inv-new': if (await ask('Il vecchio link smette di funzionare per chi non è ancora entrato. Chi è già dentro resta dentro.', 'Cambia codice')) inviteBox(true); break;
     case 'stays-import': staysImportSheet(); break;
     case 'install': if (installEvt) { installEvt.prompt(); installEvt = null; } break;
+    case 'push-on': pushOn(); break;
+    case 'push-off': await Store.pushDisable(); toast('Notifiche disattivate su questo telefono'); break;
+    case 'push-test': { const r = await Store.notify({ title: T.titolo, body: 'Prova riuscita: così arriveranno gli avvisi del viaggio.', url: './#info', tag: 'prova', solo: true });
+      toast(!r || r.error ? 'La prova non è partita' : r.queued ? 'Serve la connessione per la prova' : r.sent ? 'Prova mandata: arriva tra pochi secondi' : 'Questo telefono non risulta ancora registrato: riprova tra un attimo'); break; }
+    case 'go-install': setTimeout(() => { const x = [...document.querySelectorAll('#v-info h2')].find(h => /telefono/.test(h.textContent)); if (x) x.scrollIntoView({ behavior: 'smooth' }); }, 120); break;
     case 'demo-clear': if (await ask('Tutti i dati segnati come esempio verranno cancellati da questo dispositivo.', 'Cancella')) clearDemo(); break;
   }
 });

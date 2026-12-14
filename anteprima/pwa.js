@@ -11,6 +11,11 @@
     d.querySelector('button').onclick = () => { d.querySelector('button').disabled = true; w.postMessage('aggiorna'); };
     document.body.appendChild(d);
   }
+  // Tocco su una notifica con l'app già aperta: si va alla pagina indicata
+  navigator.serviceWorker.addEventListener('message', e => {
+    const u = e.data && e.data.apri; if (!u) return;
+    try { const x = new URL(u); if (x.origin === location.origin) location.hash = x.hash || '#oggi'; } catch (_) {}
+  });
   addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').then(reg => {
       const watch = w => w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) banner(w); });
