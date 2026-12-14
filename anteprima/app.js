@@ -1130,6 +1130,7 @@ function renderInfo() {
     ${Store.mode === 'local' ? `<h3 style="margin-top:18px">Dati di esempio</h3><p class="small mute">Riempie l'app con spese, foto, avvisi e risposte di prova, segnati come esempio, solo su questo dispositivo.</p>${demo ? `<button class="btn sec" type="button" data-act="demo-clear">Cancella i dati di esempio</button>` : `<button class="btn sec" type="button" data-act="demo-load">Carica i dati di esempio</button>`}` : ''}
     ${Store.mode === 'firebase' ? `<h3 style="margin-top:18px">Link d'invito per i partecipanti</h3><p class="small mute">Mandalo su WhatsApp: chi lo apre entra nel viaggio. Se cambi codice, chi è già dentro resta dentro.</p><div id="invbox"><p class="small mute">Carico il link…</p></div>
     <h3 style="margin-top:18px">Alloggi</h3><p class="small mute">Indirizzi e orari stanno nel database, non nel codice pubblico dell'app. Puoi importarli tutti insieme o cambiarli giorno per giorno dal programma.</p><button class="btn sec" type="button" data-act="stays-import">Importa gli alloggi</button>
+    <h3 style="margin-top:18px">Copia del viaggio</h3><p class="small mute">Il database si salva da solo ogni giorno. Questo pulsante ti dà in più un file con tutto il viaggio (spese, pagamenti, risposte, avvisi, diario, link alle foto) da tenere sul telefono o su Drive, per esempio a fine viaggio.</p><button class="btn sec" type="button" data-act="trip-export">Scarica una copia del viaggio</button>
     <h3 style="margin-top:18px">Accesso</h3><p class="small mute">Sei entrato come ${esc(Store.userEmail)}.</p><button class="btn ghost" type="button" data-act="org-logout">Esci dall'account organizzatore</button>` : ''}
     <h3 style="margin-top:18px">Dove stanno i dati</h3><p class="small mute">${Store.mode === 'firebase' ? 'Su Firebase (Google), in Belgio. Li vede solo chi è entrato con il link d\'invito, e tu.' : Store.mode === 'db' ? 'Condivisi tramite claude.ai: li vedono e li modificano le persone che inviti a questa pagina come editor.' : 'Su questo dispositivo (modalità demo): quello che fai qui non arriva al viaggio vero, dove si entra solo con il link d\'invito.'}</p></div>`;
   }
@@ -1164,6 +1165,23 @@ async function inviteBox(fresh) {
     <div class="chips wrap"><button type="button" data-act="inv-copy">Copia</button>${navigator.share ? '<button type="button" data-act="inv-share">Condividi</button>' : ''}<button type="button" data-act="inv-new">Nuovo codice</button></div></div>`;
     box.dataset.url = url;
   } catch (e) { box.innerHTML = '<p class="small mute">Non riesco a leggere il link adesso: serve la connessione.</p>'; }
+}
+// Copia di tutto il viaggio in un file (niente attese prima della condivisione: su iPhone serve il tocco)
+function tripExport() {
+  const data = { viaggio: T.titolo, id: T.id, esportato: new Date().toISOString(), versione: T.versione, dati: {} };
+  for (const c of Store.COLS) data.dati[c] = Object.fromEntries(Store.all(c).map(d => [d.id, d]));
+  const n = Store.COLS.reduce((a, c) => a + Store.all(c).length, 0);
+  const name = `${T.titolo.replace(/[^\w]+/g, '-').toLowerCase()}-copia-${new Date().toISOString().slice(0, 10)}.json`;
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const file = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], title: name }).then(() => toast(`Copia salvata: ${n} elementi`)).catch(e => { if (e && e.name !== 'AbortError') toast('Non sono riuscito a condividere il file'); });
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast(`Copia scaricata: ${n} elementi`);
 }
 function staysImportSheet() {
   sheet('Importa gli alloggi', `<p class="mute">Incolla qui il testo degli alloggi che ti ha preparato Claude. Sostituisce i dati degli stessi giorni.</p><textarea class="i" id="si-t" rows="8" style="font:13px/1.4 monospace"></textarea><p class="err" id="si-err" role="alert"></p><div class="ft"><button class="btn" type="button" data-save>Importa</button></div>`, {
@@ -1496,6 +1514,7 @@ document.addEventListener('click', async e => {
     case 'inv-share': try { await navigator.share({ title: T.titolo, text: 'Ecco l\'app del viaggio ' + T.titolo + ':', url: $('#invbox').dataset.url }); } catch (e) {} break;
     case 'inv-new': if (await ask('Il vecchio link smette di funzionare per chi non è ancora entrato. Chi è già dentro resta dentro.', 'Cambia codice')) inviteBox(true); break;
     case 'stays-import': staysImportSheet(); break;
+    case 'trip-export': tripExport(); break;
     case 'install': if (installEvt) { installEvt.prompt(); installEvt = null; } break;
     case 'push-on': pushOn(); break;
     case 'opt-remind': optRemind(i, a); break;
