@@ -1,6 +1,6 @@
 {
 // ————————————————————————————————————————————————————————————
-// Norvegia 2027 · app dei partecipanti · v0.2
+// App dei partecipanti ai viaggi · un solo codice per tutti i viaggi (i dati sono in trips/<viaggio>/trip.js)
 // ————————————————————————————————————————————————————————————
 // Valori di base: un viaggio in preparazione può non avere ancora tutte le sezioni
 for (const [k, v] of Object.entries({ quiz: [], bingo: [], pronostici: [], premi: [], todo: [], valigia: [], prenotazioni: [], guida: [], frasi: [], scopri: [], prossimi: [], categorie: {}, viaggiatori: [], emergenze: [['112', 'Numero unico di emergenza']], valuta: { cod: 'EUR', simbolo: '€', cambio: 1 }, privacy: { mesi: 12 }, paese: '', lingua: '' })) if (window.TRIP[k] == null) window.TRIP[k] = v;
@@ -44,7 +44,7 @@ const dayIdx = s => DAYS.findIndex(d => d.d === s);
 const phase = () => today() < T.start ? 'pre' : today() > T.end ? 'post' : 'during';
 const dayLabel = i => i < 0 ? 'Prima della partenza' : i >= DAYS.length ? 'Dopo il rientro' : `G${i + 1} · ${fmtS(DAYS[i].d)}`;
 
-// Alba e tramonto (equazione solare), ora di Oslo
+// Alba e tramonto (equazione solare), nel fuso orario del viaggio
 function sun(ds, lat, lng) {
   const r = Math.PI / 180, [y, m, d] = ds.split('-').map(Number);
   const n = Date.UTC(y, m - 1, d, 12) / 864e5 + 2440587.5 - 2451545 + .0008, J = n - lng / 360;
@@ -455,7 +455,7 @@ function carouselHTML() {
 let scTarget = null;
 function renderScopri() {
   const el = $('#v-scopri');
-  el.innerHTML = `<div class="schead"><span class="hand">scopri</span><h2>Dove andiamo</h2><p class="mute">${SC.length} luoghi in ${DAYS.length} giorni. Tocca "Non vedo l'ora" su quelli che ti fanno battere il cuore.</p></div>
+  el.innerHTML = `<div class="schead"><span class="hand">scopri</span><h2>Dove andiamo</h2><p class="mute">${SC.length ? `${SC.length} luoghi in ${DAYS.length} giorni.` : 'Le foto dei luoghi arrivano insieme al programma completo.'} Tocca "Non vedo l'ora" su quelli che ti fanno battere il cuore.</p></div>
   ${SC.map(s => { const a = attese(s.k), mine = a.some(x => x.tid === me), d = DAYS[s.day]; return `<article class="sc" id="sc-${s.k}"><div class="scimg"><img src="${imgURL(s.k)}" alt="${esc(s.n)}" loading="lazy" width="${s.w}" height="${s.h}"><div class="sctx"><small>Giorno ${s.day + 1} · ${fmtD(d.d)}</small><h3>${esc(s.n)}</h3><span class="hand">${esc(s.hook)}</span></div></div>
   <div class="scb"><p>${esc(s.txt)}</p><div class="row">${me ? `<button class="wish" type="button" data-act="wish" data-k="${s.k}" aria-pressed="${mine}">${heartSVG(mine)} Non vedo l'ora${a.length ? ' · ' + a.length : ''}</button>` : ''}${a.length ? `<span class="avs">${a.map(x => av(x.tid)).join('')}</span>` : ''}<a class="btn ghost" href="#programma" data-act="open-day" data-i="${s.day}">Il giorno ${s.day + 1} →</a></div><p class="credit">${credit(s)}</p></div></article>`; }).join('')}
   <p class="small mute">Foto con licenza Creative Commons che ne consente l'uso, con autore e licenza indicati sotto ciascuna. Le foto del gruppo arriveranno dal viaggio vero, nella sezione Foto.</p>`;
@@ -705,14 +705,138 @@ const openDays = new Set();
 const segPM = v => `<nav class="seg pm" aria-label="Programma o mappa"><a href="#programma" ${v === 'programma' ? 'aria-current="page"' : ''}>Giorni</a><a href="#mappa" ${v === 'mappa' ? 'aria-current="page"' : ''}>Mappa</a></nav>`;
 function renderProg() {
   const el = $('#v-programma'), opts = optStops(), l = travellers();
-  el.innerHTML = `${segPM('programma')}<h2>Programma</h2><p style="margin-top:-6px" class="mute">${fmtD(T.start)} – ${fmtD(T.end)} · ${DAYS.length} giorni, ${DAYS.filter(d => d.base).length} notti, anello da Oslo in auto</p>
+  el.innerHTML = `${segPM('programma')}<h2>Programma</h2><p style="margin-top:-6px" class="mute">${fmtD(T.start)} – ${fmtD(T.end)} · ${DAYS.length} giorni, ${DAYS.filter(d => d.base).length} notti${T.formula ? ', ' + esc(T.formula) : ''}</p>
   ${SC.length ? `<a class="scban" href="#scopri">${SC.slice(0, 3).map(s => `<img src="${imgURL(s.k)}" alt="" loading="lazy">`).join('')}<span><b>Scopri i ${SC.length} luoghi in foto</b><span class="hand">prima di partire →</span></span></a>` : ''}
   ${opts.length ? `<h2>Attività facoltative</h2>${opts.map(s => { const y = l.filter(t => rsvpOf(s.opt.id, t.id) === 'si').length, f = l.filter(t => rsvpOf(s.opt.id, t.id) === 'forse').length, m = rsvpOf(s.opt.id, me); return `<a class="optsum" href="#programma" data-act="open-day" data-i="${s.i}"><span><b>${esc(s.n)}</b><br><small>${esc(dayLabel(s.i))} · ${m ? 'hai risposto: ' + (m === 'si' ? 'partecipo' : m) : '<span style="color:var(--or2);font-weight:700">manca la tua risposta</span>'}</small></span>${isOrg() ? `<span class="cnt">${y}/${l.length}<small>${f ? f + ' forse' : 'sì'}</small></span>` : '<span class="go" aria-hidden="true">›</span>'}</a>`; }).join('')}` : ''}
   <h2>Giorno per giorno</h2><div id="acc">${DAYS.map((d, i) => { const risk = d.stops.some(x => x.s === 'risk'); const o = openDays.has(i); return `<div class="acc${o ? ' open' : ''}"><button type="button" data-act="acc" data-i="${i}" aria-expanded="${o}"><span class="num">${pd(d.d).getDate()}<small>${pd(d.d).toLocaleDateString('it-IT', { month: 'short' })}</small></span>${cover(d, 'thumb')}<span><span class="ti">${esc(d.t)}</span>${risk ? ' <span class="tag risk">a rischio</span>' : ''}<br><span class="ro">${d.base ? 'Notte a ' + esc(d.base) : 'Volo di rientro'}</span></span><span class="chev">›</span></button><div class="body">${o ? dayHTML(d, i) : ''}</div></div>`; }).join('')}</div>`;
 }
 
 // ——— MAPPA ———
+// Due mappe: quella interattiva (MapLibre su OpenFreeMap, con rilievi 3D) quando c'è rete,
+// e quella disegnata (SVG) che funziona sempre, anche offline. Si passa dall'una all'altra in un tocco.
 let msel = null;
+const ML_DIR = 'vendor/maplibre-5.24.2/';
+const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+const DEM_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+let gm = null, gmState = 'idle', gm3d = false, gmBaseMk = [], gmSel;
+const webglOK = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
+const mapLive = () => ls('mapmode') !== 'svg' && webglOK();
+function loadML() {
+  if (window.maplibregl) return Promise.resolve();
+  return loadML.p || (loadML.p = new Promise((ok, ko) => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ML_DIR + 'maplibre-gl.css'; document.head.appendChild(l);
+    const sc = document.createElement('script'); sc.src = ML_DIR + 'maplibre-gl.js';
+    sc.onload = () => ok(); sc.onerror = () => { loadML.p = null; ko(new Error('maplibre')); };
+    document.head.appendChild(sc);
+  }));
+}
+const lonlat = ll => [ll[1], ll[0]];
+function gmData() {
+  const stamped = (i, j) => !!Store.get('timbri', stopKey(i, j));
+  return {
+    stops: { type: 'FeatureCollection', features: DAYS.flatMap((d, i) => d.stops.map((x, j) => ({ type: 'Feature', id: i * 100 + j, geometry: { type: 'Point', coordinates: lonlat(x.ll) }, properties: { i, j, done: stamped(i, j) ? 1 : 0, opt: x.opt ? 1 : 0 } }))) },
+    lines: { type: 'FeatureCollection', features: DAYS.map((d, i) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [...(i ? [DAYS[i - 1].ll] : []), ...d.stops.map(x => x.ll), d.ll].map(lonlat) }, properties: { i } })) }
+  };
+}
+function gmBounds(sel) {
+  const pts = sel == null ? DAYS.flatMap(d => [...d.stops.map(x => x.ll), d.ll]) : [...DAYS[sel].stops.map(x => x.ll), DAYS[sel].ll, ...(sel ? [DAYS[sel - 1].ll] : [])];
+  const la = pts.map(p => p[0]), lo = pts.map(p => p[1]);
+  return [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]];
+}
+class Gm3D {
+  onAdd() { this.el = document.createElement('div'); this.el.className = 'maplibregl-ctrl maplibregl-ctrl-group'; this.el.innerHTML = '<button type="button" class="gm3d" aria-pressed="false" title="Montagne e fiordi in 3D" aria-label="Rilievi in 3D">3D</button>'; this.el.firstChild.onclick = gmToggle3D; return this.el; }
+  onRemove() { this.el.remove(); }
+}
+function gmToggle3D() {
+  if (!gm || gmState !== 'ok') return;
+  gm3d = !gm3d;
+  if (!gm.getSource('dem')) {
+    const src = { type: 'raster-dem', tiles: [DEM_TILES], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Rilievi: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>' };
+    gm.addSource('dem', src); gm.addSource('demh', { ...src });
+  }
+  const firstLabel = (gm.getStyle().layers.find(l => l.type === 'symbol') || {}).id;
+  if (gm3d) {
+    if (!gm.getLayer('hill')) gm.addLayer({ id: 'hill', type: 'hillshade', source: 'demh', paint: { 'hillshade-exaggeration': 0.4, 'hillshade-shadow-color': '#2b4a5c' } }, firstLabel);
+    gm.setTerrain({ source: 'dem', exaggeration: 1.4 });
+    gm.easeTo({ pitch: 62, bearing: gm.getBearing() || -15, duration: 900 });
+  } else {
+    gm.setTerrain(null); if (gm.getLayer('hill')) gm.removeLayer('hill');
+    gm.easeTo({ pitch: 0, bearing: 0, duration: 700 });
+  }
+  document.querySelectorAll('.gm3d').forEach(b => b.setAttribute('aria-pressed', gm3d));
+}
+function gmFail(why) {
+  if (gm) { try { gm.remove(); } catch (e) {} }
+  gm = null; gmState = 'fail'; gmBaseMk = [];
+  $('#gmap').hidden = true; $('#map').style.display = '';
+  $('#gmnote').textContent = why || 'La mappa interattiva ha bisogno della rete: intanto ecco la mappa disegnata, che funziona sempre.';
+  $('#gmnote').hidden = false;
+}
+async function renderLiveMap() {
+  const box = $('#gmap');
+  if (gm) { box.hidden = false; $('#map').style.display = 'none'; gm.resize(); gmUpdate(gmSel !== msel); gmSel = msel; return; }
+  if (gmState === 'loading') return;
+  if (!navigator.onLine) return gmFail();
+  gmState = 'loading'; box.hidden = false; $('#map').style.display = 'none'; $('#gmnote').hidden = true;
+  box.innerHTML = '<p class="gmwait">Carico la mappa…</p>';
+  try {
+    await Promise.race([loadML(), new Promise((_, ko) => setTimeout(() => ko(new Error('timeout')), 15000))]);
+  } catch (e) { return gmFail(); }
+  box.innerHTML = '';
+  try {
+    gm = new maplibregl.Map({ container: box, style: MAP_STYLE, bounds: gmBounds(msel), fitBoundsOptions: { padding: 40 }, attributionControl: { compact: true }, maxPitch: 75, dragRotate: true });
+  } catch (e) { return gmFail(); }
+  gm.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  gm.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'top-right');
+  gm.addControl(new Gm3D(), 'top-right');
+  gm.on('load', gmSetup);
+  gm.on('error', () => { if (gmState === 'loading' && !gm.isStyleLoaded()) gmFail(); });
+  setTimeout(() => { if (gmState === 'loading') gmFail(); }, 20000);
+}
+function gmSetup() {
+  gmState = 'ok';
+  // Nomi in italiano dove la mappa li ha (Zagabria, Copenaghen…), altrimenti quelli locali
+  for (const l of gm.getStyle().layers) if (l.type === 'symbol' && l.layout && l.layout['text-field']) { try { gm.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:it'], ['get', 'name:latin'], ['get', 'name']]); } catch (e) {} }
+  const g = gmData();
+  gm.addSource('route', { type: 'geojson', data: g.lines });
+  gm.addSource('stops', { type: 'geojson', data: g.stops });
+  gm.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1c4a66', 'line-width': 2, 'line-opacity': 0.55, 'line-dasharray': [2, 1.5] } });
+  gm.addLayer({ id: 'route-sel', type: 'line', source: 'route', filter: ['==', ['get', 'i'], -1], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e4682b', 'line-width': 4 } });
+  gm.addLayer({ id: 'stops', type: 'circle', source: 'stops', paint: {
+    'circle-radius': ['case', ['boolean', ['feature-state', 'on'], true], 6, 4],
+    'circle-color': ['case', ['==', ['get', 'done'], 1], '#f2b705', ['==', ['get', 'opt'], 1], '#7aa6c2', '#1c4a66'],
+    'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5,
+    'circle-opacity': ['case', ['boolean', ['feature-state', 'on'], true], 1, 0.35], 'circle-stroke-opacity': ['case', ['boolean', ['feature-state', 'on'], true], 1, 0.35] } });
+  const seen = new Set();
+  DAYS.forEach((d, i) => {
+    if (!d.base || seen.has(d.base)) return; seen.add(d.base);
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'gmbase'; el.innerHTML = `<i></i><span>${esc(d.base.split(' /')[0])}</span>`;
+    el.setAttribute('aria-label', 'Si dorme a ' + d.base);
+    el.onclick = ev => { ev.stopPropagation(); const nights = DAYS.map((x, k) => x.base === d.base ? k : -1).filter(k => k >= 0);
+      new maplibregl.Popup({ offset: 14, maxWidth: '260px' }).setLngLat(lonlat(d.ll)).setHTML(`<b>Si dorme a ${esc(d.base)}</b><small>${nights.map(k => fmtD(DAYS[k].d)).join(', ')}</small><div class="row"><a class="btn sec" href="${gmaps(d.ll)}" target="_blank" rel="noopener">Portami lì</a><button class="btn sec" type="button" data-act="msel" data-i="${nights[0]}">Il giorno</button></div>`).addTo(gm); };
+    gmBaseMk.push(new maplibregl.Marker({ element: el, anchor: 'left', offset: [-7, 0] }).setLngLat(lonlat(d.ll)).addTo(gm));
+  });
+  gm.on('click', 'stops', e => {
+    const f = e.features[0], { i, j } = f.properties, x = DAYS[i].stops[j];
+    const txt = (x.p || '').length > 150 ? x.p.slice(0, 147).replace(/\s+\S*$/, '') + '…' : (x.p || '');
+    new maplibregl.Popup({ offset: 10, maxWidth: '270px' }).setLngLat(f.geometry.coordinates).setHTML(`<b>${esc(x.n)}</b><small>Giorno ${i + 1} · ${fmtD(DAYS[i].d)}${x.h ? ' · ' + esc(x.h) : ''}</small>${txt ? `<p>${esc(txt)}</p>` : ''}<div class="row"><a class="btn sec" href="${gmaps(x.ll)}" target="_blank" rel="noopener">Portami lì</a><button class="btn sec" type="button" data-act="msel" data-i="${i}">Il giorno</button></div>`).addTo(gm);
+  });
+  gm.on('mouseenter', 'stops', () => gm.getCanvas().style.cursor = 'pointer');
+  gm.on('mouseleave', 'stops', () => gm.getCanvas().style.cursor = '');
+  gmUpdate(false); gmSel = msel;
+}
+function gmUpdate(fly) {
+  if (!gm || gmState !== 'ok') return;
+  const g = gmData();
+  gm.getSource('stops').setData(g.stops);
+  g.stops.features.forEach(f => gm.setFeatureState({ source: 'stops', id: f.id }, { on: msel == null || f.properties.i === msel }));
+  gm.setFilter('route-sel', ['==', ['get', 'i'], msel == null ? -1 : msel]);
+  gm.setPaintProperty('route', 'line-opacity', msel == null ? 0.7 : 0.3);
+  gmBaseMk.forEach(m => m.getElement().classList.toggle('dim', msel != null && !DAYS[msel].base?.startsWith(m.getElement().textContent)));
+  document.querySelectorAll('.maplibregl-popup').forEach(p => p.remove());
+  if (fly !== false) gm.fitBounds(gmBounds(msel), { padding: { top: 50, bottom: 40, left: 40, right: 60 }, duration: 900, maxZoom: 11.5, pitch: gm3d ? 62 : 0 });
+}
+window.__mappa = () => ({ gm, state: gmState, msel, webgl: webglOK(), d3: gm3d });   // per i test automatici
 function renderMap() {
   $('#mseg').innerHTML = segPM('mappa');
   const c = $('#mchips');
@@ -720,6 +844,12 @@ function renderMap() {
   const m = $('#map'), w = m.clientWidth || Math.min(innerWidth, 640), tmp = document.createElement('div');
   tmp.innerHTML = mapSVG(msel, null, w); const s = tmp.firstElementChild;
   m.setAttribute('viewBox', s.getAttribute('viewBox')); m.innerHTML = s.innerHTML;
+  const live = mapLive() && gmState !== 'fail';
+  $('#mlegend').textContent = live
+    ? 'Pizzica per ingrandire, trascina con due dita per inclinare, "3D" per vedere montagne e fiordi. Arancio: dove si dorme. Blu: tappe (gialle se timbrate, azzurre se facoltative). Tocca una tappa per i dettagli e "Portami lì".'
+    : 'Quadrati arancio: dove si dorme. Punti blu: tappe. Punti gialli: tappe già timbrate. La linea tratteggiata collega le tappe in ordine, non segue le strade. Tocca un giorno per ingrandire.';
+  $('#mmode').innerHTML = webglOK() ? `<button class="lnk" type="button" data-act="mapmode">${mapLive() ? 'Usa la mappa semplice (funziona anche senza rete)' : 'Usa la mappa interattiva'}</button>` : '';
+  if (live) renderLiveMap(); else { $('#gmap').hidden = true; m.style.display = ''; }
   $('#mlist').innerHTML = msel == null ? '' : dayHTML(DAYS[msel], msel);
   $('#mpass').innerHTML = passHTML(false);
 }
@@ -1083,7 +1213,7 @@ function rewindSlides() {
   const P = passport(), useSeen = P.seen.length > 0, cnt2 = c => useSeen ? P.seen.filter(s => s.c === c).length : cnt(c);
   const diary = Store.all('diario').sort((x, y) => x.day - y.day);
   S.push(`<div class="sl cov"><div class="covart">${ART.card('benvenuto')}</div><img src="logo.png" alt="" class="rwlogo"><span class="hand">il nostro viaggio</span><h2>${esc(T.titolo)}</h2><p class="lead">${fmtD(T.start)} – ${fmtD(T.end)}</p><p class="lead">${esc(names.join(', '))}</p></div>`);
-  S.push(`<div class="sl">${mapSVG(null, 'rw')}<h2 style="font-size:32px">${DAYS.length} giorni, ${new Set(bases.map(d => d.base)).size} basi</h2><p class="lead">Un anello da Oslo al Preikestolen, su per i fiordi fino a Trollstigen e ritorno.</p></div>`);
+  S.push(`<div class="sl">${mapSVG(null, 'rw')}<h2 style="font-size:32px">${DAYS.length} giorni, ${new Set(bases.map(d => d.base)).size} basi</h2>${T.rewind ? `<p class="lead">${esc(T.rewind)}</p>` : ''}</div>`);
   S.push(`<div class="sl"><span class="hand">in numeri</span>${useSeen ? `<p class="lead">${P.seen.length} tappe timbrate su ${P.all.length}</p>` : ''}<div class="nums"><div><b>${cnt2('cascata')}</b><small>cascate</small></div><div><b>${cnt2('ghiacciaio')}</b><small>ghiacciai</small></div><div><b>${cnt2('traghetto')}</b><small>traghetti e crociere</small></div><div><b>${cnt2('panorama') + cnt2('funivia')}</b><small>panorami dall'alto</small></div></div><p class="lead">${light} ore di luce in ${bases.length} giorni. Il tramonto più tardi: ${esc(late.s.set)} a ${esc(late.d.base)}.</p></div>`);
   if (ranked.length) S.push({ html: `<div class="sl"><span class="hand">i vostri scatti</span><div class="collage">${ranked.map(r => `<img alt="" data-ref='${esc(JSON.stringify(r.f.thumb || r.f.full))}'>`).join('')}</div><p class="lead">${fotos.length} foto e ${reac.length} cuori.</p></div>`, hyd: true });
   if (fav || quotes.length) S.push(`<div class="sl"><span class="hand">il momento più bello</span>${fav ? `<h2 style="font-size:34px">${esc(DAYS[+fav[0]].t)}</h2><p class="lead">Il giorno preferito del gruppo (${fav[1]} ${fav[1] === 1 ? 'voto' : 'voti'}).</p>` : ''}${quotes.map(q => `<q>${esc(q.momento.slice(0, 150))}</q><p class="who">${esc(nameOf(q.id))}</p>`).join('')}</div>`);
@@ -1312,7 +1442,7 @@ function tzOffset(t) {
   const g = k => +p.find(x => x.type === k).value;
   return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'), g('second')) - t;
 }
-// Ora "da orologio" nel fuso del viaggio (es. 20:00 a Oslo) -> istante
+// Ora "da orologio" nel fuso del viaggio (es. 20:00 a destinazione) -> istante
 function zoned(ds, hm) {
   const [y, m, d] = ds.split('-').map(Number), [H, M] = String(hm).split(':').map(Number);
   const guess = Date.UTC(y, m - 1, d, H, M || 0); let t = guess - tzOffset(guess);
@@ -1620,7 +1750,8 @@ document.addEventListener('click', async e => {
       if (curView === 'programma') { e.preventDefault(); renderProg(); go(); } else { setTimeout(go, 60); }
       break;
     }
-    case 'msel': msel = a.dataset.i === '' ? null : i; renderMap(); break;
+    case 'msel': msel = a.dataset.i === '' ? null : i; if (location.hash !== '#mappa') location.hash = '#mappa'; renderMap(); if (msel != null) setTimeout(() => $('#mlist').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 950); break;
+    case 'mapmode': ls('mapmode', mapLive() ? 'svg' : 'live'); if (!mapLive() && gm) { gm.remove(); gm = null; gmState = 'idle'; gmBaseMk = []; } if (mapLive()) gmState = 'idle'; renderMap(); break;
     case 'rsvp': {
       const k = a.dataset.opt + '_' + me, cur = rsvpOf(a.dataset.opt, me);
       if (cur === a.dataset.v) Store.del('adesioni', k); else Store.put('adesioni', k, { opt: a.dataset.opt, tid: me, v: a.dataset.v, t: Date.now() });

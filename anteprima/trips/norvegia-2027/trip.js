@@ -18,7 +18,9 @@ window.TRIP = {
   paese: 'Norvegia',
   lingua: 'norvegese',
   giro: 'Telemark, Preikestolen, Hardanger, Sognefjord, Geiranger e Trollstigen',
-  benvenuto: ['preikestolen', 'geiranger'],   // illustrazioni delle schermate di benvenuto
+  benvenuto: ['preikestolen', 'geiranger'],
+  formula: 'anello da Oslo in auto',
+  rewind: 'Un anello da Oslo al Preikestolen, su per i fiordi fino a Trollstigen e ritorno.',   // illustrazioni delle schermate di benvenuto
   demo: true,                                 // ha i dati di esempio per la modalità demo
   valuta: { cod: 'NOK', simbolo: 'kr', nome: 'corone', cambio: 10.70 },
   viaggiatori: [

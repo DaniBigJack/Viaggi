@@ -9,7 +9,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('viaggi-') && k !== CACHE && !k.startsWith('viaggi-font') && k !== 'viaggi-img').map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('viaggi-') && k !== CACHE && !k.startsWith('viaggi-font') && !['viaggi-img', 'viaggi-map', 'viaggi-lib'].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('message', e => { if (e.data === 'aggiorna') self.skipWaiting(); });
 self.addEventListener('fetch', e => {
@@ -25,7 +25,21 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
+  // Mappa interattiva: le zone già viste e i rilievi restano sul telefono (le più vecchie si buttano oltre i 3000 pezzi)
+  if (url.hostname === 'tiles.openfreemap.org' || (url.hostname === 's3.amazonaws.com' && url.pathname.startsWith('/elevation-tiles-prod/'))) {
+    e.respondWith(caches.open('viaggi-map').then(async c => {
+      const hit = await c.match(req);
+      const net = fetch(req).then(r => { if (r.ok) { c.put(req, r.clone()); if (Math.random() < 0.02) trimMap(c); } return r; }).catch(() => hit);
+      return hit || net;
+    }));
+    return;
+  }
   if (url.origin !== location.origin) return;           // Firebase e il resto passano diretti
+  // Motore della mappa: si scarica la prima volta che si apre la mappa
+  if (/\/vendor\/maplibre-/.test(url.pathname)) {
+    e.respondWith(caches.open('viaggi-lib').then(async c => (await c.match(req)) || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; })));
+    return;
+  }
   // Foto dei viaggi: si salvano la prima volta che si vedono e restano anche senza rete
   if (/\/trips\/[^/]+\/img\//.test(url.pathname)) {
     e.respondWith(caches.open('viaggi-img').then(async c => {
@@ -66,3 +80,8 @@ self.addEventListener('notificationclick', e => {
     return self.clients.openWindow(url);
   }));
 });
+
+async function trimMap(c) {
+  const keys = await c.keys();
+  for (const k of keys.slice(0, Math.max(0, keys.length - 3000))) await c.delete(k);
+}

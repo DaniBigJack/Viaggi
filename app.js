@@ -712,7 +712,131 @@ function renderProg() {
 }
 
 // ——— MAPPA ———
+// Due mappe: quella interattiva (MapLibre su OpenFreeMap, con rilievi 3D) quando c'è rete,
+// e quella disegnata (SVG) che funziona sempre, anche offline. Si passa dall'una all'altra in un tocco.
 let msel = null;
+const ML_DIR = 'vendor/maplibre-5.24.2/';
+const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+const DEM_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+let gm = null, gmState = 'idle', gm3d = false, gmBaseMk = [], gmSel;
+const webglOK = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
+const mapLive = () => ls('mapmode') !== 'svg' && webglOK();
+function loadML() {
+  if (window.maplibregl) return Promise.resolve();
+  return loadML.p || (loadML.p = new Promise((ok, ko) => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ML_DIR + 'maplibre-gl.css'; document.head.appendChild(l);
+    const sc = document.createElement('script'); sc.src = ML_DIR + 'maplibre-gl.js';
+    sc.onload = () => ok(); sc.onerror = () => { loadML.p = null; ko(new Error('maplibre')); };
+    document.head.appendChild(sc);
+  }));
+}
+const lonlat = ll => [ll[1], ll[0]];
+function gmData() {
+  const stamped = (i, j) => !!Store.get('timbri', stopKey(i, j));
+  return {
+    stops: { type: 'FeatureCollection', features: DAYS.flatMap((d, i) => d.stops.map((x, j) => ({ type: 'Feature', id: i * 100 + j, geometry: { type: 'Point', coordinates: lonlat(x.ll) }, properties: { i, j, done: stamped(i, j) ? 1 : 0, opt: x.opt ? 1 : 0 } }))) },
+    lines: { type: 'FeatureCollection', features: DAYS.map((d, i) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [...(i ? [DAYS[i - 1].ll] : []), ...d.stops.map(x => x.ll), d.ll].map(lonlat) }, properties: { i } })) }
+  };
+}
+function gmBounds(sel) {
+  const pts = sel == null ? DAYS.flatMap(d => [...d.stops.map(x => x.ll), d.ll]) : [...DAYS[sel].stops.map(x => x.ll), DAYS[sel].ll, ...(sel ? [DAYS[sel - 1].ll] : [])];
+  const la = pts.map(p => p[0]), lo = pts.map(p => p[1]);
+  return [[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]];
+}
+class Gm3D {
+  onAdd() { this.el = document.createElement('div'); this.el.className = 'maplibregl-ctrl maplibregl-ctrl-group'; this.el.innerHTML = '<button type="button" class="gm3d" aria-pressed="false" title="Montagne e fiordi in 3D" aria-label="Rilievi in 3D">3D</button>'; this.el.firstChild.onclick = gmToggle3D; return this.el; }
+  onRemove() { this.el.remove(); }
+}
+function gmToggle3D() {
+  if (!gm || gmState !== 'ok') return;
+  gm3d = !gm3d;
+  if (!gm.getSource('dem')) {
+    const src = { type: 'raster-dem', tiles: [DEM_TILES], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Rilievi: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>' };
+    gm.addSource('dem', src); gm.addSource('demh', { ...src });
+  }
+  const firstLabel = (gm.getStyle().layers.find(l => l.type === 'symbol') || {}).id;
+  if (gm3d) {
+    if (!gm.getLayer('hill')) gm.addLayer({ id: 'hill', type: 'hillshade', source: 'demh', paint: { 'hillshade-exaggeration': 0.4, 'hillshade-shadow-color': '#2b4a5c' } }, firstLabel);
+    gm.setTerrain({ source: 'dem', exaggeration: 1.4 });
+    gm.easeTo({ pitch: 62, bearing: gm.getBearing() || -15, duration: 900 });
+  } else {
+    gm.setTerrain(null); if (gm.getLayer('hill')) gm.removeLayer('hill');
+    gm.easeTo({ pitch: 0, bearing: 0, duration: 700 });
+  }
+  document.querySelectorAll('.gm3d').forEach(b => b.setAttribute('aria-pressed', gm3d));
+}
+function gmFail(why) {
+  if (gm) { try { gm.remove(); } catch (e) {} }
+  gm = null; gmState = 'fail'; gmBaseMk = [];
+  $('#gmap').hidden = true; $('#map').style.display = '';
+  $('#gmnote').textContent = why || 'La mappa interattiva ha bisogno della rete: intanto ecco la mappa disegnata, che funziona sempre.';
+  $('#gmnote').hidden = false;
+}
+async function renderLiveMap() {
+  const box = $('#gmap');
+  if (gm) { box.hidden = false; $('#map').style.display = 'none'; gm.resize(); gmUpdate(gmSel !== msel); gmSel = msel; return; }
+  if (gmState === 'loading') return;
+  if (!navigator.onLine) return gmFail();
+  gmState = 'loading'; box.hidden = false; $('#map').style.display = 'none'; $('#gmnote').hidden = true;
+  box.innerHTML = '<p class="gmwait">Carico la mappa…</p>';
+  try {
+    await Promise.race([loadML(), new Promise((_, ko) => setTimeout(() => ko(new Error('timeout')), 15000))]);
+  } catch (e) { return gmFail(); }
+  box.innerHTML = '';
+  try {
+    gm = new maplibregl.Map({ container: box, style: MAP_STYLE, bounds: gmBounds(msel), fitBoundsOptions: { padding: 40 }, attributionControl: { compact: true }, maxPitch: 75, dragRotate: true });
+  } catch (e) { return gmFail(); }
+  gm.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  gm.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'top-right');
+  gm.addControl(new Gm3D(), 'top-right');
+  gm.on('load', gmSetup);
+  gm.on('error', () => { if (gmState === 'loading' && !gm.isStyleLoaded()) gmFail(); });
+  setTimeout(() => { if (gmState === 'loading') gmFail(); }, 20000);
+}
+function gmSetup() {
+  gmState = 'ok';
+  // Nomi in italiano dove la mappa li ha (Zagabria, Copenaghen…), altrimenti quelli locali
+  for (const l of gm.getStyle().layers) if (l.type === 'symbol' && l.layout && l.layout['text-field']) { try { gm.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:it'], ['get', 'name:latin'], ['get', 'name']]); } catch (e) {} }
+  const g = gmData();
+  gm.addSource('route', { type: 'geojson', data: g.lines });
+  gm.addSource('stops', { type: 'geojson', data: g.stops });
+  gm.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#1c4a66', 'line-width': 2, 'line-opacity': 0.55, 'line-dasharray': [2, 1.5] } });
+  gm.addLayer({ id: 'route-sel', type: 'line', source: 'route', filter: ['==', ['get', 'i'], -1], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e4682b', 'line-width': 4 } });
+  gm.addLayer({ id: 'stops', type: 'circle', source: 'stops', paint: {
+    'circle-radius': ['case', ['boolean', ['feature-state', 'on'], true], 6, 4],
+    'circle-color': ['case', ['==', ['get', 'done'], 1], '#f2b705', ['==', ['get', 'opt'], 1], '#7aa6c2', '#1c4a66'],
+    'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5,
+    'circle-opacity': ['case', ['boolean', ['feature-state', 'on'], true], 1, 0.35], 'circle-stroke-opacity': ['case', ['boolean', ['feature-state', 'on'], true], 1, 0.35] } });
+  const seen = new Set();
+  DAYS.forEach((d, i) => {
+    if (!d.base || seen.has(d.base)) return; seen.add(d.base);
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'gmbase'; el.innerHTML = `<i></i><span>${esc(d.base.split(' /')[0])}</span>`;
+    el.setAttribute('aria-label', 'Si dorme a ' + d.base);
+    el.onclick = ev => { ev.stopPropagation(); const nights = DAYS.map((x, k) => x.base === d.base ? k : -1).filter(k => k >= 0);
+      new maplibregl.Popup({ offset: 14, maxWidth: '260px' }).setLngLat(lonlat(d.ll)).setHTML(`<b>Si dorme a ${esc(d.base)}</b><small>${nights.map(k => fmtD(DAYS[k].d)).join(', ')}</small><div class="row"><a class="btn sec" href="${gmaps(d.ll)}" target="_blank" rel="noopener">Portami lì</a><button class="btn sec" type="button" data-act="msel" data-i="${nights[0]}">Il giorno</button></div>`).addTo(gm); };
+    gmBaseMk.push(new maplibregl.Marker({ element: el, anchor: 'left', offset: [-7, 0] }).setLngLat(lonlat(d.ll)).addTo(gm));
+  });
+  gm.on('click', 'stops', e => {
+    const f = e.features[0], { i, j } = f.properties, x = DAYS[i].stops[j];
+    const txt = (x.p || '').length > 150 ? x.p.slice(0, 147).replace(/\s+\S*$/, '') + '…' : (x.p || '');
+    new maplibregl.Popup({ offset: 10, maxWidth: '270px' }).setLngLat(f.geometry.coordinates).setHTML(`<b>${esc(x.n)}</b><small>Giorno ${i + 1} · ${fmtD(DAYS[i].d)}${x.h ? ' · ' + esc(x.h) : ''}</small>${txt ? `<p>${esc(txt)}</p>` : ''}<div class="row"><a class="btn sec" href="${gmaps(x.ll)}" target="_blank" rel="noopener">Portami lì</a><button class="btn sec" type="button" data-act="msel" data-i="${i}">Il giorno</button></div>`).addTo(gm);
+  });
+  gm.on('mouseenter', 'stops', () => gm.getCanvas().style.cursor = 'pointer');
+  gm.on('mouseleave', 'stops', () => gm.getCanvas().style.cursor = '');
+  gmUpdate(false); gmSel = msel;
+}
+function gmUpdate(fly) {
+  if (!gm || gmState !== 'ok') return;
+  const g = gmData();
+  gm.getSource('stops').setData(g.stops);
+  g.stops.features.forEach(f => gm.setFeatureState({ source: 'stops', id: f.id }, { on: msel == null || f.properties.i === msel }));
+  gm.setFilter('route-sel', ['==', ['get', 'i'], msel == null ? -1 : msel]);
+  gm.setPaintProperty('route', 'line-opacity', msel == null ? 0.7 : 0.3);
+  gmBaseMk.forEach(m => m.getElement().classList.toggle('dim', msel != null && !DAYS[msel].base?.startsWith(m.getElement().textContent)));
+  document.querySelectorAll('.maplibregl-popup').forEach(p => p.remove());
+  if (fly !== false) gm.fitBounds(gmBounds(msel), { padding: { top: 50, bottom: 40, left: 40, right: 60 }, duration: 900, maxZoom: 11.5, pitch: gm3d ? 62 : 0 });
+}
+window.__mappa = () => ({ gm, state: gmState, msel, webgl: webglOK(), d3: gm3d });   // per i test automatici
 function renderMap() {
   $('#mseg').innerHTML = segPM('mappa');
   const c = $('#mchips');
@@ -720,6 +844,12 @@ function renderMap() {
   const m = $('#map'), w = m.clientWidth || Math.min(innerWidth, 640), tmp = document.createElement('div');
   tmp.innerHTML = mapSVG(msel, null, w); const s = tmp.firstElementChild;
   m.setAttribute('viewBox', s.getAttribute('viewBox')); m.innerHTML = s.innerHTML;
+  const live = mapLive() && gmState !== 'fail';
+  $('#mlegend').textContent = live
+    ? 'Pizzica per ingrandire, trascina con due dita per inclinare, "3D" per vedere montagne e fiordi. Arancio: dove si dorme. Blu: tappe (gialle se timbrate, azzurre se facoltative). Tocca una tappa per i dettagli e "Portami lì".'
+    : 'Quadrati arancio: dove si dorme. Punti blu: tappe. Punti gialli: tappe già timbrate. La linea tratteggiata collega le tappe in ordine, non segue le strade. Tocca un giorno per ingrandire.';
+  $('#mmode').innerHTML = webglOK() ? `<button class="lnk" type="button" data-act="mapmode">${mapLive() ? 'Usa la mappa semplice (funziona anche senza rete)' : 'Usa la mappa interattiva'}</button>` : '';
+  if (live) renderLiveMap(); else { $('#gmap').hidden = true; m.style.display = ''; }
   $('#mlist').innerHTML = msel == null ? '' : dayHTML(DAYS[msel], msel);
   $('#mpass').innerHTML = passHTML(false);
 }
@@ -1620,7 +1750,8 @@ document.addEventListener('click', async e => {
       if (curView === 'programma') { e.preventDefault(); renderProg(); go(); } else { setTimeout(go, 60); }
       break;
     }
-    case 'msel': msel = a.dataset.i === '' ? null : i; renderMap(); break;
+    case 'msel': msel = a.dataset.i === '' ? null : i; if (location.hash !== '#mappa') location.hash = '#mappa'; renderMap(); if (msel != null) setTimeout(() => $('#mlist').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 950); break;
+    case 'mapmode': ls('mapmode', mapLive() ? 'svg' : 'live'); if (!mapLive() && gm) { gm.remove(); gm = null; gmState = 'idle'; gmBaseMk = []; } if (mapLive()) gmState = 'idle'; renderMap(); break;
     case 'rsvp': {
       const k = a.dataset.opt + '_' + me, cur = rsvpOf(a.dataset.opt, me);
       if (cur === a.dataset.v) Store.del('adesioni', k); else Store.put('adesioni', k, { opt: a.dataset.opt, tid: me, v: a.dataset.v, t: Date.now() });

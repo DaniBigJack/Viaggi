@@ -29,8 +29,10 @@
     <div id="mseg"></div>
     <h2>Mappa</h2>
     <div class="chips" id="mchips"></div>
-    <div class="mapbox"><svg id="map" class="mp" role="img" aria-label="Mappa del percorso"></svg></div>
-    <p class="legend">Quadrati arancio: dove si dorme. Punti blu: tappe. Punti gialli: tappe già timbrate. La linea tratteggiata collega le tappe in ordine, non segue le strade. Tocca un giorno per ingrandire.</p>
+    <div class="mapbox"><div id="gmap" class="gmap" hidden></div><svg id="map" class="mp" role="img" aria-label="Mappa del percorso"></svg></div>
+    <p class="small mute" id="gmnote" hidden></p>
+    <p class="legend" id="mlegend"></p>
+    <p class="small" id="mmode"></p>
     <div id="mlist"></div>
     <div id="mpass"></div>
   </section>

@@ -522,3 +522,25 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hubc b{font:800 18px Montserrat,sans-serif}
 .hubc small{color:var(--mute)}
 .hubc .hand{font:600 18px Caveat,cursive;color:var(--or2)}
+.gmap{height:min(68vh,560px);position:relative}
+.gmwait{display:grid;place-items:center;height:100%;margin:0;color:var(--mute)}
+.gmbase{display:flex;align-items:center;gap:5px;background:none;border:0;padding:0;cursor:pointer;font:700 12px Montserrat,sans-serif;color:#1c2b36}
+.gmbase i{width:14px;height:14px;background:#e4682b;border:2px solid #fff;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.gmbase span{background:rgba(255,255,255,.88);padding:1px 5px;border-radius:6px}
+.gmbase.dim{opacity:.4}
+.maplibregl-popup-content{border-radius:14px;padding:12px 14px;font:14px/1.4 'Open Sans',sans-serif;color:#1c2b36}
+.maplibregl-popup-content b{display:block;font:700 15px Montserrat,sans-serif;margin-right:14px}
+.maplibregl-popup-content small{display:block;color:#5b6b76;margin:2px 0 6px}
+.maplibregl-popup-content p{margin:0 0 8px}
+.maplibregl-popup-content .row{display:flex;gap:6px;flex-wrap:wrap}
+.maplibregl-popup-content .btn{padding:6px 10px;font-size:13px}
+.gm3d{font:800 12px Montserrat,sans-serif!important;width:29px}
+.gm3d[aria-pressed="true"]{background:#e4682b!important;color:#fff}
+/* Telefoni stretti: il titolo del viaggio ha la precedenza, lo stato dei dati diventa un pallino (toccandolo si apre il dettaglio) */
+@media(max-width:430px){
+  header{gap:8px}
+  header .sync{font-size:0;color:transparent;width:12px;height:12px;padding:0;border-radius:50%;background:#9fb4c2;flex:none;position:relative}
+  header .sync::after{content:'';position:absolute;inset:-14px}
+  header .sync.on{background:#4cc38a}
+  header h1{font-size:19px}
+}
