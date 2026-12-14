@@ -12,6 +12,9 @@ for d, ds, fs in os.walk(root):
         if f in SKIP or f.startswith('.'): continue
         p = os.path.join(d, f)
         rel = os.path.relpath(p, root).replace(os.sep, '/')
+        if rel.startswith('trips/') and '/img/' in rel:   # le foto dei viaggi si salvano quando si vedono
+            with open(p, 'rb') as fh: h.update(rel.encode()); h.update(fh.read())
+            continue
         files.append('./' + rel)
         with open(p, 'rb') as fh: h.update(rel.encode()); h.update(fh.read())
 files = ['./'] + sorted(files)

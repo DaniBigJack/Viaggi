@@ -9,7 +9,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('viaggi-') && k !== CACHE && !k.startsWith('viaggi-font')).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('viaggi-') && k !== CACHE && !k.startsWith('viaggi-font') && k !== 'viaggi-img').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('message', e => { if (e.data === 'aggiorna') self.skipWaiting(); });
 self.addEventListener('fetch', e => {
@@ -26,6 +26,15 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin) return;           // Firebase e il resto passano diretti
+  // Foto dei viaggi: si salvano la prima volta che si vedono e restano anche senza rete
+  if (/\/trips\/[^/]+\/img\//.test(url.pathname)) {
+    e.respondWith(caches.open('viaggi-img').then(async c => {
+      const hit = await c.match(req);
+      if (hit) return hit;
+      const r = await fetch(req); if (r.ok) c.put(req, r.clone()); return r;
+    }));
+    return;
+  }
   if (req.mode === 'navigate') {
     // La pagina: dalla cache della versione installata (veloce e senza rete)
     e.respondWith(caches.match('./index.html', { cacheName: CACHE }).then(r => r || fetch(req)));

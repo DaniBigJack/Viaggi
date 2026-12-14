@@ -14,7 +14,7 @@
   // Tocco su una notifica con l'app già aperta: si va alla pagina indicata
   navigator.serviceWorker.addEventListener('message', e => {
     const u = e.data && e.data.apri; if (!u) return;
-    try { const x = new URL(u); if (x.origin === location.origin) location.hash = x.hash || '#oggi'; } catch (_) {}
+    try { const x = new URL(u); if (x.origin !== location.origin) return; if (x.search && x.search !== location.search) location.href = x.href; else location.hash = x.hash || '#oggi'; } catch (_) {}
   });
   addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').then(reg => {

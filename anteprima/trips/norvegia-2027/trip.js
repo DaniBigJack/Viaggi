@@ -15,7 +15,12 @@ window.TRIP = {
   start: '2027-05-26',
   end: '2027-06-05',
   tz: 'Europe/Oslo',
-  valuta: { cod: 'NOK', simbolo: 'kr', cambio: 10.70 },
+  paese: 'Norvegia',
+  lingua: 'norvegese',
+  giro: 'Telemark, Preikestolen, Hardanger, Sognefjord, Geiranger e Trollstigen',
+  benvenuto: ['preikestolen', 'geiranger'],   // illustrazioni delle schermate di benvenuto
+  demo: true,                                 // ha i dati di esempio per la modalità demo
+  valuta: { cod: 'NOK', simbolo: 'kr', nome: 'corone', cambio: 10.70 },
   viaggiatori: [
     { id: 'daniele', nome: 'Daniele', org: true },
     { id: 'papa', nome: 'Papà' }

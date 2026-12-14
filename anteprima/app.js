@@ -2,7 +2,11 @@
 // ————————————————————————————————————————————————————————————
 // Norvegia 2027 · app dei partecipanti · v0.2
 // ————————————————————————————————————————————————————————————
-const T = window.TRIP, M = window.MAPDATA, Store = window.Store, DAYS = T.days;
+// Valori di base: un viaggio in preparazione può non avere ancora tutte le sezioni
+for (const [k, v] of Object.entries({ quiz: [], bingo: [], pronostici: [], premi: [], todo: [], valigia: [], prenotazioni: [], guida: [], frasi: [], scopri: [], prossimi: [], categorie: {}, viaggiatori: [], emergenze: [['112', 'Numero unico di emergenza']], valuta: { cod: 'EUR', simbolo: '€', cambio: 1 }, privacy: { mesi: 12 }, paese: '', lingua: '' })) if (window.TRIP[k] == null) window.TRIP[k] = v;
+const T = window.TRIP, M = window.MAPDATA, Store = window.Store, DAYS = T.days, VIAGGIO = window.VIAGGIO || { id: T.id, dir: '.' };
+const VAL = T.valuta.cod, EURO = VAL === 'EUR';
+document.title = T.titolo;
 const $ = s => document.querySelector(s);
 const PAL = ['#1c4a66', '#e4682b', '#2f8f83', '#8a5a9e', '#b38a1f', '#c2185b', '#5b6870', '#3d6fb6'];
 const CATS = [
@@ -21,7 +25,7 @@ const fmtS = s => pd(s).toLocaleDateString('it-IT', { day: 'numeric', month: 'sh
 const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return iso(d); };
 const r2 = n => Math.round(n * 100) / 100;
 const fmtE = n => (Math.abs(n) < 0.005 ? 0 : n).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
-const fmtK = n => Math.round(n).toLocaleString('it-IT') + ' kr';
+const fmtK = n => Math.round(n).toLocaleString('it-IT') + ' ' + T.valuta.simbolo;
 const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('trip:' + T.id + ':ui:' + k)); localStorage.setItem('trip:' + T.id + ':ui:' + k, JSON.stringify(v)); } catch (e) { return null; } };
 const gmaps = ll => `https://www.google.com/maps/dir/?api=1&destination=${ll[0]},${ll[1]}`;
 function rel(t) {
@@ -243,7 +247,7 @@ async function optRemind(i, btn) {
   const l = travellers().filter(t => t.id !== me && !rsvpOf(s.opt.id, t.id));
   if (!l.length) return toast('Hanno già risposto tutti');
   btn.disabled = true;
-  const r = await Store.notify({ title: T.titolo + ' · Attività facoltativa', body: `${s.n}, ${dayLabel(i)}: partecipi? Rispondi nel programma, serve per prenotare.`, url: './#programma', tag: 'opt-' + s.opt.id, to: l.map(t => t.id) });
+  const r = await Store.notify({ title: T.titolo + ' · Attività facoltativa', body: `${s.n}, ${dayLabel(i)}: partecipi? Rispondi nel programma, serve per prenotare.`, url: tripLink('#programma'), tag: 'opt-' + s.opt.id, to: l.map(t => t.id) });
   btn.disabled = false;
   if (!r || r.error) return toast('Il promemoria non è partito, riprova');
   if (r.queued) return toast('Serve la connessione per mandare il promemoria');
@@ -410,7 +414,7 @@ function renderOggi() {
   let h = '';
   if (ph === 'pre') {
     const left = Math.round((pd(T.start) - pd(td)) / 864e5), done = ls('todo') || {};
-    h += `<div class="hero"><p class="hi">${greet()}${nm ? ', ' + esc(nm) : ''}</p><div class="big">${left === 1 ? 'Domani!' : left + ' giorni'}</div><p>alla partenza, ${fmtD(T.start)} 2027. ${DAYS.length} giorni tra Telemark, Preikestolen, Hardanger, Sognefjord, Geiranger e Trollstigen.</p>${mapSVG(null, 'hero')}</div>`;
+    h += `<div class="hero"><p class="hi">${greet()}${nm ? ', ' + esc(nm) : ''}</p><div class="big">${left === 1 ? 'Domani!' : left + ' giorni'}</div><p>alla partenza, ${fmtD(T.start)} ${T.start.slice(0, 4)}. ${DAYS.length} giorni${T.giro ? ' tra ' + esc(T.giro) : ''}.</p>${mapSVG(null, 'hero')}</div>`;
     h += newsHTML() + tomorrowHTML() + pushNudgeHTML() + nudgesHTML() + carouselHTML() + postcardHTML();
     if (isOrg()) { const left = T.todo.filter(([k]) => !done[k]).length; h += `<details class="orgtodo"><summary><b>Da organizzare</b><span class="n">${left ? left + ' da fare' : 'tutto fatto'}</span></summary><ul class="todo">${T.todo.map(([k, a, b, w]) => `<li class="${done[k] ? 'done' : ''}"><input type="checkbox" data-act="todo" data-k="${k}" id="td-${k}" ${done[k] ? 'checked' : ''}><label for="td-${k}"><b>${esc(a)}</b><small>${esc(b)}</small></label><span class="when">${esc(w)}</span></li>`).join('')}</ul></details>`; }
     h += `<a class="tolist" href="#programma">Il programma completo, giorno per giorno <span aria-hidden="true">→</span></a>`;
@@ -439,7 +443,7 @@ function renderOggi() {
 
 // ——— SCOPRI: foto vere dei luoghi ———
 const SC = T.scopri || [];
-const imgURL = k => 'img/' + k + '.jpg';
+const imgURL = k => VIAGGIO.dir + '/img/' + k + '.jpg';
 const credit = s => `Foto: ${/^https:\/\//.test(s.cr.u) ? `<a href="${esc(s.cr.u)}" target="_blank" rel="noopener">${esc(s.cr.a)}</a>` : esc(s.cr.a)} · ${/^https:\/\//.test(s.cr.lu) ? `<a href="${esc(s.cr.lu)}" target="_blank" rel="noopener">${esc(s.cr.l)}</a>` : esc(s.cr.l)}`;
 const attese = k => Store.all('attese').filter(a => a.k === k);
 function carouselHTML() {
@@ -511,7 +515,8 @@ function trophies(tid) {
   const P = points()[tid]; if (P && P.pro >= 10) out.push('Profeta');
   return out;
 }
-const dailyTodo = () => me ? [!G(`ind_${today()}_${me}`), !G(`quiz_${today()}_${me}`)].filter(Boolean).length : 0;
+const gamesReady = () => SC.length > 0 && T.quiz.length > 0 && T.bingo.length >= 16;
+const dailyTodo = () => me && gamesReady() ? [!G(`ind_${today()}_${me}`), !G(`quiz_${today()}_${me}`)].filter(Boolean).length : 0;
 
 function leaderboardHTML(compact) {
   const P = points(), rows = travellers().map(t => ({ t, p: P[t.id] || { tot: 0 } })).sort((a, b) => b.p.tot - a.p.tot);
@@ -521,6 +526,7 @@ function leaderboardHTML(compact) {
   ${gcfg().premio ? `<div class="prize">${cupSVG(30)}<span><small>In palio</small><b>${esc(gcfg().premio)}</b></span></div>` : ''}`;
 }
 function renderGiochi() {
+  if (!gamesReady()) { $('#v-giochi').innerHTML = `<div class="ghead"><span class="hand">si gioca!</span><h2>Giochi</h2><p class="mute">I giochi di questo viaggio arrivano insieme al programma completo: foto dei luoghi, quiz e bingo della strada.</p></div>`; return; }
   const el = $('#v-giochi'), s = indOfDay(), q = T.quiz[quizIdx()], ind = G(`ind_${today()}_${me}`), qz = G(`quiz_${today()}_${me}`);
   const nb = [...Array(16).keys()].filter(bingoCell).length, lines = bingoLines().length;
   const nPro = T.pronostici.filter(x => { const a = G(`pro_${x.id}_${me}`); return a && a.v !== '' && a.v != null; }).length;
@@ -700,7 +706,7 @@ const segPM = v => `<nav class="seg pm" aria-label="Programma o mappa"><a href="
 function renderProg() {
   const el = $('#v-programma'), opts = optStops(), l = travellers();
   el.innerHTML = `${segPM('programma')}<h2>Programma</h2><p style="margin-top:-6px" class="mute">${fmtD(T.start)} – ${fmtD(T.end)} · ${DAYS.length} giorni, ${DAYS.filter(d => d.base).length} notti, anello da Oslo in auto</p>
-  ${SC.length ? `<a class="scban" href="#scopri">${['preik', 'troll', 'geir'].map(k => `<img src="${imgURL(k)}" alt="" loading="lazy">`).join('')}<span><b>Scopri i ${SC.length} luoghi in foto</b><span class="hand">prima di partire →</span></span></a>` : ''}
+  ${SC.length ? `<a class="scban" href="#scopri">${SC.slice(0, 3).map(s => `<img src="${imgURL(s.k)}" alt="" loading="lazy">`).join('')}<span><b>Scopri i ${SC.length} luoghi in foto</b><span class="hand">prima di partire →</span></span></a>` : ''}
   ${opts.length ? `<h2>Attività facoltative</h2>${opts.map(s => { const y = l.filter(t => rsvpOf(s.opt.id, t.id) === 'si').length, f = l.filter(t => rsvpOf(s.opt.id, t.id) === 'forse').length, m = rsvpOf(s.opt.id, me); return `<a class="optsum" href="#programma" data-act="open-day" data-i="${s.i}"><span><b>${esc(s.n)}</b><br><small>${esc(dayLabel(s.i))} · ${m ? 'hai risposto: ' + (m === 'si' ? 'partecipo' : m) : '<span style="color:var(--or2);font-weight:700">manca la tua risposta</span>'}</small></span>${isOrg() ? `<span class="cnt">${y}/${l.length}<small>${f ? f + ' forse' : 'sì'}</small></span>` : '<span class="go" aria-hidden="true">›</span>'}</a>`; }).join('')}` : ''}
   <h2>Giorno per giorno</h2><div id="acc">${DAYS.map((d, i) => { const risk = d.stops.some(x => x.s === 'risk'); const o = openDays.has(i); return `<div class="acc${o ? ' open' : ''}"><button type="button" data-act="acc" data-i="${i}" aria-expanded="${o}"><span class="num">${pd(d.d).getDate()}<small>${pd(d.d).toLocaleDateString('it-IT', { month: 'short' })}</small></span>${cover(d, 'thumb')}<span><span class="ti">${esc(d.t)}</span>${risk ? ' <span class="tag risk">a rischio</span>' : ''}<br><span class="ro">${d.base ? 'Notte a ' + esc(d.base) : 'Volo di rientro'}</span></span><span class="chev">›</span></button><div class="body">${o ? dayHTML(d, i) : ''}</div></div>`; }).join('')}</div>`;
 }
@@ -744,7 +750,7 @@ function speseHTML() {
     const c = CAT[e.cat] || CAT.altro, n = Object.keys(e.split || {}).length;
     return `<button class="exp" type="button" data-act="exp-edit" data-id="${esc(e.id)}"><span class="ic" style="background:${c[2]}">${esc(c[1].slice(0, 2))}</span><span><b>${esc(e.desc)}</b><small>Pagato da ${esc(nameOf(e.by))} · ${n === l.length ? 'diviso tra tutti' : 'diviso tra ' + n}${e.foto ? ' · con scontrino' : ''}${e.demo ? ' · esempio' : ''}</small></span><span class="amt">${e.cur === 'EUR' ? fmtE(e.amt) : fmtK(e.amt)}${e.cur !== 'EUR' ? `<small>${fmtE(toEur(e.amt, e.cur, e.r))}</small>` : ''}</span></button>`;
   }).join('')}`).join('')}`;
-  return h + `<p class="mute small">Le spese in corone sono convertite al cambio di 1 € = ${rate().toLocaleString('it-IT')} NOK${isOrg() ? ' (lo cambi in Info → Cambio)' : ''}.</p><button class="btn fab" type="button" data-act="exp-new">+ Spesa</button>`;
+  return h + `${EURO ? '' : `<p class="mute small">Le spese in ${esc(T.valuta.nome || VAL)} sono convertite al cambio di 1 € = ${rate().toLocaleString('it-IT')} ${VAL}${isOrg() ? ' (lo cambi in Info → Cambio)' : ''}.</p>`}<button class="btn fab" type="button" data-act="exp-new">+ Spesa</button>`;
 }
 function quotaHTML() {
   const q = Store.get('quote', 'config');
@@ -776,10 +782,10 @@ function expenseSheet(id, preset) {
     });
   }
   const st = e ? { desc: e.desc, amt: e.amt, cur: e.cur, by: e.by, among: new Set(Object.keys(e.split || {})), mode: e.mode || 'eq', ex: { ...e.split }, cat: e.cat || 'altro', date: e.date } :
-    { desc: '', amt: '', cur: 'NOK', by: me || l[0].id, among: new Set(l.map(t => t.id)), mode: 'eq', ex: {}, cat: 'cibo', date: dayIdx(today()) >= 0 ? today() : T.start, ...(preset || {}) };
+    { desc: '', amt: '', cur: VAL, by: me || l[0].id, among: new Set(l.map(t => t.id)), mode: 'eq', ex: {}, cat: 'cibo', date: dayIdx(today()) >= 0 ? today() : T.start, ...(preset || {}) };
   const html = `
   <label class="f" for="e-desc">Descrizione</label><input class="i" id="e-desc" maxlength="80" placeholder="Pieno, spesa, traghetto…" value="${esc(st.desc)}">
-  <label class="f" for="e-amt">Importo</label><div class="row" style="flex-wrap:nowrap"><input class="i" id="e-amt" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(st.amt)}" style="flex:1"><div class="chips" style="padding:0" id="e-cur">${['NOK', 'EUR'].map(c => `<button type="button" data-c="${c}" aria-pressed="${st.cur === c}">${c === 'EUR' ? '€' : 'kr'}</button>`).join('')}</div></div>
+  <label class="f" for="e-amt">Importo</label><div class="row" style="flex-wrap:nowrap"><input class="i" id="e-amt" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(st.amt)}" style="flex:1"><div class="chips" style="padding:0" id="e-cur"${EURO ? ' hidden' : ''}>${(EURO ? ['EUR'] : [VAL, 'EUR']).map(c => `<button type="button" data-c="${c}" aria-pressed="${st.cur === c}">${c === 'EUR' ? '€' : esc(T.valuta.simbolo)}</button>`).join('')}</div></div>
   <p class="small mute" id="e-conv"></p>
   <label class="f">Pagato da</label><div class="chips wrap" id="e-by">${l.map(t => `<button type="button" data-t="${esc(t.id)}" aria-pressed="${st.by === t.id}">${esc(t.nome)}</button>`).join('')}</div>
   <label class="f">Diviso tra</label><div class="chips wrap" id="e-among">${l.map(t => `<button type="button" data-t="${esc(t.id)}" aria-pressed="${st.among.has(t.id)}">${esc(t.nome)}</button>`).join('')}</div>
@@ -794,7 +800,7 @@ function expenseSheet(id, preset) {
     mount: (b, close) => {
       const amtI = b.querySelector('#e-amt');
       const press = (wrap, attr, val) => wrap.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset[attr] === val));
-      const conv = () => { const a = +amtI.value || 0; b.querySelector('#e-conv').textContent = a ? (st.cur === 'NOK' ? '≈ ' + fmtE(a / rate()) : '≈ ' + fmtK(a * rate())) : ''; };
+      const conv = () => { const a = +amtI.value || 0; b.querySelector('#e-conv').textContent = a && !EURO ? (st.cur !== 'EUR' ? '≈ ' + fmtE(a / rate()) : '≈ ' + fmtK(a * rate())) : ''; };
       const drawEx = () => {
         const box = b.querySelector('#e-ex');
         if (st.mode !== 'ex') { box.innerHTML = ''; return; }
@@ -828,7 +834,7 @@ function expenseSheet(id, preset) {
           const cents = Math.round(amt * 100), n = ids.length, base_ = Math.floor(cents / n); let rem = cents - base_ * n;
           ids.forEach(id => { split[id] = (base_ + (rem-- > 0 ? 1 : 0)) / 100; });
         }
-        const doc = { tipo: 'spesa', desc, amt, cur: st.cur, r: st.cur === 'EUR' ? 1 : (e && e.cur === 'NOK' ? e.r : rate()), by: st.by, split, mode: st.mode, cat: st.cat, date: b.querySelector('#e-date').value, t: e ? e.t : Date.now(), autore: me };
+        const doc = { tipo: 'spesa', desc, amt, cur: st.cur, r: st.cur === 'EUR' ? 1 : (e && e.cur === VAL ? e.r : rate()), by: st.by, split, mode: st.mode, cat: st.cat, date: b.querySelector('#e-date').value, t: e ? e.t : Date.now(), autore: me };
         if (e && e.demo) doc.demo = true;
         if (e && e.foto) doc.foto = e.foto;
         if (st.file) { try { const c = await compress(st.file, 1400, .8); doc.foto = await Store.savePhoto(c.b); } catch (err) { toast('La foto dello scontrino non è stata letta'); } }
@@ -989,7 +995,7 @@ function uploadSheet(files) {
   let day = def;
   sheet(`Carica ${files.length} ${files.length === 1 ? 'foto' : 'foto'}`, `
   <label class="f">Di quale giorno?</label><div class="chips" id="u-day">${[-1, ...DAYS.map((_, i) => i), DAYS.length].map(i => `<button type="button" data-i="${i}" aria-pressed="${i === day}">${i < 0 ? 'Prima' : i >= DAYS.length ? 'Dopo' : 'G' + (i + 1)}</button>`).join('')}</div>
-  <label class="f" for="u-cap">Didascalia (facoltativa)</label><input class="i" id="u-cap" maxlength="140" placeholder="Es. In cima al Preikestolen">
+  <label class="f" for="u-cap">Didascalia (facoltativa)</label><input class="i" id="u-cap" maxlength="140" placeholder="${SC.length ? 'Es. ' + esc(SC[0].n) : 'Es. Il panorama dalla cima'}">
   <p class="small mute" id="u-st" role="status"></p>
   <div class="ft"><button class="btn" type="button" data-go>Carica</button></div>`, {
     mount: (b, close) => {
@@ -1159,11 +1165,11 @@ function renderInfo() {
   ${isOrg() ? `<button class="btn sec" type="button" data-act="tr-add" style="margin-top:10px">+ Aggiungi viaggiatore</button>` : ''}`;
   h += `<h2>Prenotazioni</h2><ul class="book">${T.prenotazioni.map(([a, b, s, x]) => `<li><b>${esc(a)}</b><small>${esc(b)}</small><span class="tag ${s}">${esc(x)}</span></li>`).join('')}</ul>`;
   h += `<h2>Valigia</h2><ul class="todo">${T.valigia.map(([k, a, b]) => `<li class="${bag[k] ? 'done' : ''}"><input type="checkbox" data-act="bag" data-k="${k}" id="bg-${k}" ${bag[k] ? 'checked' : ''}><label for="bg-${k}"><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</label></li>`).join('')}</ul>`;
-  h += `<h2>Emergenze in Norvegia</h2><div class="grid2">${T.emergenze.map(([n, w]) => `<div class="box"><a class="sos" href="tel:${n.replace(/\s/g, '')}">${esc(n)}</a><b>${esc(w)}</b></div>`).join('')}</div>`;
-  h += `<h2>Guidare in Norvegia</h2><ul class="tips">${T.guida.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
-  h += `<h2>Cambio</h2><div class="box conv"><div><label for="nok">Corone (NOK)</label><input id="nok" type="number" inputmode="decimal" value="100"></div><div><label for="eur">Euro (€)</label><input id="eur" type="number" inputmode="decimal"></div>
-  <div style="grid-column:1/-1"><label for="rate">1 € = NOK (indicativo${isOrg() ? ', usato anche per le spese' : ''})</label><input id="rate" type="number" inputmode="decimal" step="0.01" value="${rate()}" style="font-size:17px" ${isOrg() ? '' : 'readonly'}></div></div>`;
-  h += `<h2>Due parole di norvegese</h2><ul class="phr">${T.frasi.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>`;
+  h += `<h2>Emergenze${T.paese ? ' in ' + esc(T.paese) : ''}</h2><div class="grid2">${T.emergenze.map(([n, w]) => `<div class="box"><a class="sos" href="tel:${n.replace(/\s/g, '')}">${esc(n)}</a><b>${esc(w)}</b></div>`).join('')}</div>`;
+  if (T.guida.length) h += `<h2>Guidare${T.paese ? ' in ' + esc(T.paese) : ''}</h2><ul class="tips">${T.guida.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  if (!EURO) h += `<h2>Cambio</h2><div class="box conv"><div><label for="nok">${esc(T.valuta.nome || VAL)} (${VAL})</label><input id="nok" type="number" inputmode="decimal" value="100"></div><div><label for="eur">Euro (€)</label><input id="eur" type="number" inputmode="decimal"></div>
+  <div style="grid-column:1/-1"><label for="rate">1 € = ${VAL} (indicativo${isOrg() ? ', usato anche per le spese' : ''})</label><input id="rate" type="number" inputmode="decimal" step="0.01" value="${rate()}" style="font-size:17px" ${isOrg() ? '' : 'readonly'}></div></div>`;
+  if (T.frasi.length) h += `<h2>Due parole${T.lingua ? ' di ' + esc(T.lingua) : ''}</h2><ul class="phr">${T.frasi.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>`;
   if (isOrg()) {
     const fbs = Store.all('feedback'), demo = hasDemo();
     h += `<div class="orgbox"><h2>Strumenti dell'organizzatore</h2>
@@ -1174,7 +1180,7 @@ function renderInfo() {
     <h3 style="margin-top:18px">Cosa aspettano di più</h3>${(() => { const c = SC.map(s => ({ s, n: attese(s.k).length })).filter(x => x.n).sort((x, y) => y.n - x.n).slice(0, 5); return c.length ? `<ol class="small">${c.map(x => `<li>${esc(x.s.n)} · ${x.n} ${x.n === 1 ? 'cuore' : 'cuori'}</li>`).join('')}</ol>` : '<p class="small mute">Ancora nessun "Non vedo l\'ora" nella sezione Scopri.</p>'; })()}
     <h3 style="margin-top:18px">Rewind</h3><button class="btn sec" type="button" data-act="rewind">Guarda l'anteprima del Rewind</button>
     <h3 style="margin-top:18px">Feedback ricevuti (${fbs.length})</h3>${fbSummary(fbs)}
-    ${Store.mode === 'local' ? `<h3 style="margin-top:18px">Dati di esempio</h3><p class="small mute">Riempie l'app con spese, foto, avvisi e risposte di prova, segnati come esempio, solo su questo dispositivo.</p>${demo ? `<button class="btn sec" type="button" data-act="demo-clear">Cancella i dati di esempio</button>` : `<button class="btn sec" type="button" data-act="demo-load">Carica i dati di esempio</button>`}` : ''}
+    ${Store.mode === 'local' && T.demo ? `<h3 style="margin-top:18px">Dati di esempio</h3><p class="small mute">Riempie l'app con spese, foto, avvisi e risposte di prova, segnati come esempio, solo su questo dispositivo.</p>${demo ? `<button class="btn sec" type="button" data-act="demo-clear">Cancella i dati di esempio</button>` : `<button class="btn sec" type="button" data-act="demo-load">Carica i dati di esempio</button>`}` : ''}
     ${Store.mode === 'firebase' ? `<h3 style="margin-top:18px">Link d'invito per i partecipanti</h3><p class="small mute">Mandalo su WhatsApp: chi lo apre entra nel viaggio. Se cambi codice, chi è già dentro resta dentro.</p><div id="invbox"><p class="small mute">Carico il link…</p></div>
     <h3 style="margin-top:18px">Alloggi</h3><p class="small mute">Indirizzi e orari stanno nel database, non nel codice pubblico dell'app. Puoi importarli tutti insieme o cambiarli giorno per giorno dal programma.</p><button class="btn sec" type="button" data-act="stays-import">Importa gli alloggi</button>
     <h3 style="margin-top:18px">Copia del viaggio</h3><p class="small mute">Il database si salva da solo ogni giorno. Questo pulsante ti dà in più un file con tutto il viaggio (spese, pagamenti, risposte, avvisi, diario, link alle foto) da tenere sul telefono o su Drive, per esempio a fine viaggio.</p><button class="btn sec" type="button" data-act="trip-export">Scarica una copia del viaggio</button>
@@ -1195,15 +1201,16 @@ function renderInfo() {
     <p><b>Per quanto.</b> I dati restano fino a ${mesi} mesi dopo il rientro, poi vengono cancellati. Restano solo le foto che hai permesso di usare e che sono già state pubblicate.</p>
     <p><b>I tuoi diritti.</b> Puoi chiedere a ${esc(org)} quando vuoi di vedere, correggere o cancellare i tuoi dati.</p></details>`; }
   if (Store.mode === 'firebase' && !isOrg()) h += `<p class="small mute" style="margin-top:22px">Sei l'organizzatore? <button class="lnk" type="button" data-act="org-login">Accedi con Google</button></p>`;
+  if (myTrips().length > 1) h += `<p style="margin-top:22px"><a class="btn sec" href="?viaggi">I miei viaggi (${myTrips().length})</a></p>`;
   h += pushHTML();
   h += installHTML();
   h += `<p class="ver">Versione ${esc(T.versione)}${Store.mode === 'firebase' ? '' : ' · prototipo'}. Orari e aperture segnati "da verificare" vanno confermati più vicino alla partenza. Previsioni meteo: <a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a> (yr.no), licenza CC BY 4.0.</p>`;
   el.innerHTML = h;
   const nok = $('#nok'), eur = $('#eur'), rt = $('#rate');
-  const fromN = () => eur.value = r2((+nok.value || 0) / (+rt.value || 1)), fromE = () => nok.value = r2((+eur.value || 0) * (+rt.value || 1));
+  if (nok) { const fromN = () => eur.value = r2((+nok.value || 0) / (+rt.value || 1)), fromE = () => nok.value = r2((+eur.value || 0) * (+rt.value || 1));
   nok.oninput = fromN; eur.oninput = fromE; fromN();
   rt.oninput = fromN;
-  rt.onchange = () => { if (isOrg() && +rt.value > 0) { Store.put('quote', 'cambio', { r: +rt.value }); toast('Cambio aggiornato per tutti'); } };
+  rt.onchange = () => { if (isOrg() && +rt.value > 0) { Store.put('quote', 'cambio', { r: +rt.value }); toast('Cambio aggiornato per tutti'); } }; }
   if ($('#invbox')) inviteBox();
   if ($('#pushdev')) pushDevBox();
 }
@@ -1212,7 +1219,7 @@ async function inviteBox(fresh) {
   const box = $('#invbox'); if (!box) return;
   try {
     const k = fresh ? await Store.newInvite() : await Store.inviteCode();
-    const url = location.origin + location.pathname + '?k=' + k;
+    const url = location.origin + location.pathname + '?v=' + encodeURIComponent(VIAGGIO.id) + '&k=' + k;
     box.innerHTML = `<div class="box"><p class="small" style="margin:0 0 8px;word-break:break-all"><b>${esc(url)}</b></p><p class="small mute" style="margin:0 0 10px">Codice: <b>${esc(k)}</b></p>
     <div class="chips wrap"><button type="button" data-act="inv-copy">Copia</button>${navigator.share ? '<button type="button" data-act="inv-share">Condividi</button>' : ''}<button type="button" data-act="inv-new">Nuovo codice</button></div></div>`;
     box.dataset.url = url;
@@ -1318,10 +1325,10 @@ function reminderPlan() {
     const prev = addDays(d.d, -1), first = d.stops[0] || {};
     if (d.rit) {
       const r = ritOf(i);
-      if (cfg.sera) out.push({ id: 'sera-' + i, at: zoned(prev, '20:00'), title: `${T.titolo} · Domani`, body: `${fmtD(d.d)}: partenza alle ${r.h}. ${r.dove}. Prima tappa: ${first.n || d.t}.`, url: './#oggi', tag: 'domani' });
-      if (cfg.prima) out.push({ id: 'prima-' + i, at: zoned(d.d, r.h) - 45 * 6e4, title: `${T.titolo} · Si parte alle ${r.h}`, body: `Tra 45 minuti: ${r.dove}.`, url: './#oggi', tag: 'partenza' });
+      if (cfg.sera) out.push({ id: 'sera-' + i, at: zoned(prev, '20:00'), title: `${T.titolo} · Domani`, body: `${fmtD(d.d)}: partenza alle ${r.h}. ${r.dove}. Prima tappa: ${first.n || d.t}.`, url: tripLink('#oggi'), tag: 'domani' });
+      if (cfg.prima) out.push({ id: 'prima-' + i, at: zoned(d.d, r.h) - 45 * 6e4, title: `${T.titolo} · Si parte alle ${r.h}`, body: `Tra 45 minuti: ${r.dove}.`, url: tripLink('#oggi'), tag: 'partenza' });
     } else if (i === 0 && cfg.sera) {
-      out.push({ id: 'sera-0', at: zoned(prev, '20:00'), title: `${T.titolo} · Domani si parte!`, body: `${first.n || d.t}${first.h ? ' alle ' + first.h : ''}. Documenti, caricabatterie e valigia: la lista è nell'app.`, url: './#info', tag: 'domani' });
+      out.push({ id: 'sera-0', at: zoned(prev, '20:00'), title: `${T.titolo} · Domani si parte!`, body: `${first.n || d.t}${first.h ? ' alle ' + first.h : ''}. Documenti, caricabatterie e valigia: la lista è nell'app.`, url: tripLink('#info'), tag: 'domani' });
     }
   });
   const q = Store.get('quote', 'config');
@@ -1330,8 +1337,8 @@ function reminderPlan() {
     const who = (q.chi || []).filter(tid => { const st = quotaState(tid); return st && st.rate[k] && !st.rate[k].ok; });
     if (!who.length) return;
     const amt = fmtE(+x.imp || 0);
-    out.push({ id: `quota-${k}-7`, at: zoned(addDays(x.entro, -7), '10:00'), title: `${T.titolo} · ${x.n}`, body: `${x.n} di ${amt} entro ${fmtD(x.entro)}. Come pagare e quanto manca: sezione Spese.`, url: './#spese', tag: 'quota', to: who });
-    out.push({ id: `quota-${k}-0`, at: zoned(x.entro, '10:00'), title: `${T.titolo} · ${x.n} in scadenza oggi`, body: `${x.n} di ${amt}: scade oggi. Se hai già pagato, ignora questo messaggio.`, url: './#spese', tag: 'quota', to: who });
+    out.push({ id: `quota-${k}-7`, at: zoned(addDays(x.entro, -7), '10:00'), title: `${T.titolo} · ${x.n}`, body: `${x.n} di ${amt} entro ${fmtD(x.entro)}. Come pagare e quanto manca: sezione Spese.`, url: tripLink('#spese'), tag: 'quota', to: who });
+    out.push({ id: `quota-${k}-0`, at: zoned(x.entro, '10:00'), title: `${T.titolo} · ${x.n} in scadenza oggi`, body: `${x.n} di ${amt}: scade oggi. Se hai già pagato, ignora questo messaggio.`, url: tripLink('#spese'), tag: 'quota', to: who });
   });
   return out.filter(x => x.at > now - 36e5).sort((a, b) => a.at - b.at);
 }
@@ -1346,6 +1353,10 @@ function syncPlan() {
   }, 3000);
 }
 ['ritrovi', 'quote', 'pagamenti', 'impostazioni', '_status'].forEach(c => Store.on(c, syncPlan));
+// Telefono dell'organizzatore: in "I miei viaggi" vede tutti i viaggi, anche quelli in preparazione
+Store.on('_status', () => { if (Store.orgAuth) { try { localStorage.setItem('org-device', '1'); } catch (e) {} } });
+const myTrips = () => { const L = window.VIAGGI || [], org = (() => { try { return localStorage.getItem('org-device') === '1'; } catch (e) { return false; } })(); return L.filter(v => (v.stato !== 'bozza' || org) && (org || (() => { try { return localStorage.getItem('invito:' + v.id); } catch (e) { return null; } })())); };
+const tripLink = (h = '') => './?v=' + encodeURIComponent(VIAGGIO.id) + h;
 Store.on('impostazioni', () => { if (curView === 'info' && !document.activeElement.matches('#org-tel')) renderInfo(); });
 function nextRemindersHTML() {
   const l = reminderPlan().slice(0, 3);
@@ -1390,7 +1401,7 @@ async function pushOn() {
 }
 // L'organizzatore pubblica un avviso: parte anche la notifica
 async function sendNews(txt, tipo) {
-  const r = await Store.notify({ title: T.titolo + ' · ' + (tipo === 'info' ? 'Avviso' : AV_T[tipo] || 'Avviso'), body: txt, url: './#oggi', tag: 'avviso' });
+  const r = await Store.notify({ title: T.titolo + ' · ' + (tipo === 'info' ? 'Avviso' : AV_T[tipo] || 'Avviso'), body: txt, url: tripLink('#oggi'), tag: 'avviso' });
   if (!r) return;
   if (r.queued) toast('Senza rete: la notifica parte appena torna il segnale');
   else if (r.error) toast('Avviso pubblicato, ma la notifica non è partita');
@@ -1487,9 +1498,9 @@ function celebrate(b) {
 // ——— benvenuto ———
 function welcome(done) {
   const S = [
-    { art: 'benvenuto', logo: true, h: 'Ciao! Benvenuto nell\'app del viaggio', p: `${T.titolo}: ${DAYS.length} giorni tra fiordi, cascate e ghiacciai. Qui trovi tutto, anche senza chiedere su WhatsApp.` },
-    { art: 'preikestolen', h: 'Ogni giorno sai cosa ti aspetta', p: 'Il programma, l\'ora del ritrovo, l\'alloggio di stanotte con indirizzo e orari, la strada in Google Maps e gli avvisi in tempo reale.' },
-    { art: 'geiranger', h: 'Insieme, anche nei conti e nei ricordi', p: 'Spese divise in un tocco, foto del gruppo, un passaporto da timbrare tappa dopo tappa e, alla fine, il Rewind del viaggio.' }
+    { art: 'benvenuto', logo: true, h: 'Ciao! Benvenuto nell\'app del viaggio', p: `${T.titolo}: ${DAYS.length} giorni${T.motto ? ' tra ' + T.motto.replace(/, ([^,]*)$/, ' e $1') : ''}. Qui trovi tutto, anche senza chiedere su WhatsApp.` },
+    { art: (T.benvenuto || [])[0] || 'benvenuto', h: 'Ogni giorno sai cosa ti aspetta', p: 'Il programma, l\'ora del ritrovo, l\'alloggio di stanotte con indirizzo e orari, la strada in Google Maps e gli avvisi in tempo reale.' },
+    { art: (T.benvenuto || [])[1] || 'benvenuto', h: 'Insieme, anche nei conti e nei ricordi', p: 'Spese divise in un tocco, foto del gruppo, un passaporto da timbrare tappa dopo tappa e, alla fine, il Rewind del viaggio.' }
   ];
   let k = 0;
   const w = document.createElement('div'); w.className = 'wel'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Benvenuto');
@@ -1660,7 +1671,7 @@ document.addEventListener('click', async e => {
     case 'push-on': pushOn(); break;
     case 'opt-remind': optRemind(i, a); break;
     case 'push-off': await Store.pushDisable(); toast('Notifiche disattivate su questo telefono'); break;
-    case 'push-test': { const r = await Store.notify({ title: T.titolo, body: 'Prova riuscita: così arriveranno gli avvisi del viaggio.', url: './#info', tag: 'prova', solo: true });
+    case 'push-test': { const r = await Store.notify({ title: T.titolo, body: 'Prova riuscita: così arriveranno gli avvisi del viaggio.', url: tripLink('#info'), tag: 'prova', solo: true });
       toast(!r || r.error ? 'La prova non è partita' : r.queued ? 'Serve la connessione per la prova' : r.sent ? 'Prova mandata: arriva tra pochi secondi' : 'Questo telefono non risulta ancora registrato: riprova tra un attimo'); break; }
     case 'go-install': setTimeout(() => { const x = [...document.querySelectorAll('#v-info h2')].find(h => /telefono/.test(h.textContent)); if (x) x.scrollIntoView({ behavior: 'smooth' }); }, 120); break;
     case 'demo-clear': if (await ask('Tutti i dati segnati come esempio verranno cancellati da questo dispositivo.', 'Cancella')) clearDemo(); break;
@@ -1720,6 +1731,8 @@ checkBadges();
 if (Store.firebase) {
   Store.on('_status', () => { if (Store.status === 'join') joinSheet(); });
   Store.connect().then(() => { if (Store.status === 'join') joinSheet(); else afterJoin(); });
+  // Foto dei luoghi: si scaricano in sottofondo, così ci sono anche senza rete durante il viaggio
+  if (navigator.onLine && 'serviceWorker' in navigator) setTimeout(() => SC.forEach((x, k) => setTimeout(() => fetch(imgURL(x.k)).catch(() => {}), k * 300)), 15000);
   // Se l'organizzatore accede con Google dalla schermata d'invito
   Store.on('_status', () => { if (Store.member && document.querySelector('.sheet[data-join]')) afterJoin(); });
 } else {
