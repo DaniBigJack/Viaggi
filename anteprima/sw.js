@@ -1,0 +1,71 @@
+// Service worker: tiene l'app sul telefono per usarla anche senza rete.
+// Il numero di versione cambia a ogni pubblicazione: il telefono scarica la nuova versione
+// e l'app mostra "Nuova versione disponibile".
+const VERSION = '4ffc18908e';
+const CACHE = 'viaggi-' + VERSION;
+const FILES = [
+  "./",
+  "./app.css",
+  "./app.js",
+  "./art.js",
+  "./config.js",
+  "./icons/apple-touch-icon.png",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/maskable-192.png",
+  "./icons/maskable-512.png",
+  "./img/boya.jpg",
+  "./img/briks.jpg",
+  "./img/gausta.jpg",
+  "./img/geir.jpg",
+  "./img/hbridge.jpg",
+  "./img/heddal.jpg",
+  "./img/late.jpg",
+  "./img/loen.jpg",
+  "./img/musk.jpg",
+  "./img/naeroy.jpg",
+  "./img/ornes.jpg",
+  "./img/preik.jpg",
+  "./img/stega.jpg",
+  "./img/steins.jpg",
+  "./img/troll.jpg",
+  "./img/tveggen.jpg",
+  "./img/voring.jpg",
+  "./index.html",
+  "./logo.png",
+  "./manifest.webmanifest",
+  "./mapdata.js",
+  "./pwa.js",
+  "./store.js",
+  "./trip.js",
+  "./vendor/firebase.js"
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('viaggi-') && k !== CACHE && !k.startsWith('viaggi-font')).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('message', e => { if (e.data === 'aggiorna') self.skipWaiting(); });
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  // Caratteri di Google Fonts: si tengono in cache dopo il primo caricamento
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    e.respondWith(caches.open('viaggi-font').then(async c => {
+      const hit = await c.match(req);
+      const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; }).catch(() => hit);
+      return hit || net;
+    }));
+    return;
+  }
+  if (url.origin !== location.origin) return;           // Firebase e il resto passano diretti
+  if (req.mode === 'navigate') {
+    // La pagina: dalla cache della versione installata (veloce e senza rete)
+    e.respondWith(caches.match('./index.html', { cacheName: CACHE }).then(r => r || fetch(req)));
+    return;
+  }
+  e.respondWith(caches.match(req, { cacheName: CACHE, ignoreSearch: true }).then(r => r || fetch(req)));
+});

@@ -1,0 +1,1487 @@
+{
+// ————————————————————————————————————————————————————————————
+// Norvegia 2027 · app dei partecipanti · v0.2
+// ————————————————————————————————————————————————————————————
+const T = window.TRIP, M = window.MAPDATA, Store = window.Store, DAYS = T.days;
+const $ = s => document.querySelector(s);
+const PAL = ['#1c4a66', '#e4682b', '#2f8f83', '#8a5a9e', '#b38a1f', '#c2185b', '#5b6870', '#3d6fb6'];
+const CATS = [
+  ['carburante', 'Carburante', '#bf4f17'], ['cibo', 'Cibo e spesa', '#23756b'], ['trasporti', 'Traghetti e pedaggi', '#1c4a66'],
+  ['attivita', 'Attività', '#7a4c8e'], ['alloggi', 'Alloggi', '#8a6a10'], ['parcheggi', 'Parcheggi', '#4a565e'], ['altro', 'Altro', '#5b6870']
+];
+const CAT = Object.fromEntries(CATS.map(c => [c[0], c]));
+const AV_T = { info: 'Info', cambio: 'Cambio di programma', urgente: 'Urgente' };
+
+// ——— utilità ———
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const iso = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmtD = s => pd(s).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' });
+const fmtS = s => pd(s).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return iso(d); };
+const r2 = n => Math.round(n * 100) / 100;
+const fmtE = n => (Math.abs(n) < 0.005 ? 0 : n).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+const fmtK = n => Math.round(n).toLocaleString('it-IT') + ' kr';
+const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('trip:' + T.id + ':ui:' + k)); localStorage.setItem('trip:' + T.id + ':ui:' + k, JSON.stringify(v)); } catch (e) { return null; } };
+const gmaps = ll => `https://www.google.com/maps/dir/?api=1&destination=${ll[0]},${ll[1]}`;
+function rel(t) {
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return 'adesso';
+  if (s < 3600) return Math.floor(s / 60) + ' min fa';
+  if (s < 86400) return Math.floor(s / 3600) + (s < 7200 ? ' ora fa' : ' ore fa');
+  if (s < 172800) return 'ieri';
+  return new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+}
+
+// ——— date e fasi del viaggio ———
+const realToday = () => iso(new Date());
+const today = () => ls('sim') || realToday();
+const dayIdx = s => DAYS.findIndex(d => d.d === s);
+const phase = () => today() < T.start ? 'pre' : today() > T.end ? 'post' : 'during';
+const dayLabel = i => i < 0 ? 'Prima della partenza' : i >= DAYS.length ? 'Dopo il rientro' : `G${i + 1} · ${fmtS(DAYS[i].d)}`;
+
+// Alba e tramonto (equazione solare), ora di Oslo
+function sun(ds, lat, lng) {
+  const r = Math.PI / 180, [y, m, d] = ds.split('-').map(Number);
+  const n = Date.UTC(y, m - 1, d, 12) / 864e5 + 2440587.5 - 2451545 + .0008, J = n - lng / 360;
+  const Mm = (357.5291 + .98560028 * J) % 360, C = 1.9148 * Math.sin(Mm * r) + .02 * Math.sin(2 * Mm * r) + .0003 * Math.sin(3 * Mm * r);
+  const L = (Mm + C + 282.9372) % 360, Jt = 2451545 + J + .0053 * Math.sin(Mm * r) - .0069 * Math.sin(2 * L * r);
+  const sd = Math.sin(L * r) * Math.sin(23.4397 * r), cd = Math.cos(Math.asin(sd));
+  const cw = (Math.sin(-.833 * r) - Math.sin(lat * r) * sd) / (Math.cos(lat * r) * cd);
+  if (cw < -1) return { rise: '—', set: '—', len: '24h', h: 24 };
+  const w = Math.acos(cw) / r / 360, t = j => new Date((j - 2440587.5) * 864e5).toLocaleTimeString('it-IT', { timeZone: T.tz, hour: '2-digit', minute: '2-digit' });
+  const h = w * 48;
+  return { rise: t(Jt - w), set: t(Jt + w), len: Math.floor(h) + 'h' + String(Math.round(h % 1 * 60)).padStart(2, '0'), h };
+}
+
+// ——— viaggiatori e identità ———
+// Viaggiatori: quelli del file del viaggio, più quelli aggiunti dall'organizzatore (che possono anche essere tolti)
+function travellers() {
+  const m = new Map(T.viaggiatori.map((t, i) => [t.id, { ...t, ord: i }]));
+  for (const d of Store.all('viaggiatori')) m.set(d.id, { ...(m.get(d.id) || {}), ...d });
+  return [...m.values()].filter(t => !t.rimosso).sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0));
+}
+const tr = id => travellers().find(t => t.id === id);
+const nameOf = id => (tr(id) || {}).nome || 'Qualcuno';
+const colorOf = id => { const l = travellers(); const i = l.findIndex(t => t.id === id); return PAL[(i < 0 ? 6 : i) % PAL.length]; };
+const ini = n => (n || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+const av = id => `<span class="av" style="background:${colorOf(id)}" title="${esc(nameOf(id))}">${esc(ini(nameOf(id)))}</span>`;
+let me = ls('me');
+const meT = () => tr(me);
+const isOrg = () => Store.firebase ? Store.orgAuth : !!(meT() && meT().org);
+
+// ——— livelli: foglio, conferma, avviso breve ———
+const layer = $('#layer');
+function sheet(title, html, { mount, lock } = {}) {
+  const w = document.createElement('div');
+  w.className = 'sheet';
+  w.innerHTML = `<div class="bd"></div><div class="pn" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="hd"><h3>${esc(title)}</h3>${lock ? '' : '<button type="button" data-x aria-label="Chiudi">×</button>'}</div><div class="bdy">${html}</div></div>`;
+  layer.appendChild(w);
+  const close = () => w.remove();
+  if (!lock) { w.querySelector('.bd').onclick = close; w.querySelector('[data-x]').onclick = close; w._close = close; }
+  mount && mount(w.querySelector('.bdy'), close);
+  setTimeout(() => { const f = w.querySelector('.bdy input:not([type=checkbox]),.bdy textarea'); f && f.focus({ preventScroll: true }); }, 60);
+  return close;
+}
+function ask(msg, ok = 'Conferma') {
+  return new Promise(res => {
+    let done = false;
+    sheet('Sei sicuro?', `<p>${esc(msg)}</p><div class="ft"><button class="btn sec" data-no type="button">Annulla</button><button class="btn" data-ok type="button">${esc(ok)}</button></div>`, {
+      mount: (b, c) => { b.querySelector('[data-ok]').onclick = () => { done = true; c(); res(true); }; b.querySelector('[data-no]').onclick = () => { done = true; c(); res(false); }; }
+    });
+    const el = layer.lastElementChild;
+    const obs = new MutationObserver(() => { if (!layer.contains(el)) { obs.disconnect(); if (!done) res(false); } });
+    obs.observe(layer, { childList: true });
+  });
+}
+let toastT;
+function toast(m) {
+  let t = $('.toast');
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = m; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 3200);
+}
+addEventListener('store-error', e => toast(e.detail));
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (rw.open) return rwClose();
+  if ($('.lb')) return $('.lb').remove();
+  const s = [...layer.querySelectorAll('.sheet')].pop(); if (s && s._close) s._close();
+});
+
+// ——— mappa ———
+const xy = ll => [(ll[1] - M.B[0]) * M.K * M.sx, (M.B[3] - ll[0]) * M.sx];
+function routePts() { return DAYS.flatMap(d => [...d.stops.map(s => s.ll), d.ll]).map(xy); }
+function mapSVG(sel, mode, width) {
+  const all = DAYS.flatMap((d, i) => d.stops.map((s, j) => ({ ...s, i, j }))), bases = DAYS.filter(d => d.base);
+  let vb = [0, 0, M.w, M.h];
+  if (sel != null) {
+    const pts = [...DAYS[sel].stops.map(s => s.ll), DAYS[sel].ll, sel ? DAYS[sel - 1].ll : DAYS[0].ll].map(xy);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    let w = Math.max(Math.max(...xs) - Math.min(...xs), 160) * 1.35, h = Math.max(Math.max(...ys) - Math.min(...ys), 160) * 1.35;
+    const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+    if (w / h < M.w / M.h) w = h * M.w / M.h; else h = w * M.h / M.w;
+    vb = [cx - w / 2, cy - h / 2, w, h];
+  }
+  const [vx, , vw] = vb, fs = vw / (width || 380) * 13, r = fs * .42, hero = mode === 'hero' || mode === 'rw';
+  const on = s => sel == null || s.i === sel;
+  const L = [];
+  if (!hero) {
+    bases.forEach(d => { const i = DAYS.indexOf(d); if (sel == null || i === sel) L.push({ p: xy(d.ll), t: d.base.split(' /')[0], f: fs, o: r * 2.2 }); });
+    if (sel != null) DAYS[sel].stops.forEach(s => L.push({ p: xy(s.ll), t: s.n.split(',')[0].replace(/^(Traghetto|Strada) /, '').split(' – ')[0], f: fs * .85, o: r * 1.6 }));
+  }
+  const box = [], dots = [...all.filter(on).map(s => xy(s.ll)), ...bases.map(d => xy(d.ll))];
+  const hit = b => b[0] < vx || b[2] > vx + vw || box.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]) || dots.some(([x, y]) => x > b[0] && x < b[2] && y > b[1] && y < b[3]);
+  const labels = L.map(l => {
+    const w = l.t.length * l.f * .6, [x, y] = l.p;
+    for (const [bx, a] of [[x + l.o, 'start'], [x - l.o, 'end']]) {
+      const b = a === 'start' ? [bx, y - l.f * .7, bx + w, y + l.f * .5] : [bx - w, y - l.f * .7, bx, y + l.f * .5];
+      if (!hit(b)) { box.push(b); return `<text x="${bx}" y="${y + l.f * .35}" font-size="${l.f}" text-anchor="${a}">${esc(l.t)}</text>`; }
+    }
+    return '';
+  }).join('');
+  const sea = hero ? (mode === 'rw' ? '#0b1e2b' : '#163c54') : 'var(--sea)';
+  const landStyle = hero ? `style="fill:${mode === 'rw' ? '#173549' : '#24597a'};stroke:${mode === 'rw' ? '#24506b' : '#2f6a8d'}"` : '';
+  const route = routePts().map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
+  return `<svg viewBox="${vb.join(' ')}" class="mp" ${hero ? 'aria-hidden="true"' : ''}><rect x="-2000" y="-2000" width="6000" height="6000" fill="${sea}"/><path class="land" d="${M.d}" ${landStyle}/>
+  <polyline class="route${mode === 'rw' ? ' route-anim' : ''}" fill="none" ${hero ? `stroke="#e4682b" stroke-width="${mode === 'rw' ? 3 : 2}" stroke-dasharray="${mode === 'rw' ? '' : '6 5'}" vector-effect="non-scaling-stroke"` : ''} points="${route}"/>
+  ${all.map(s => { const [x, y] = xy(s.ll), v = !!stamp(s.i, s.j); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${v ? r * 1.15 : r}" fill="${v ? '#f6c344' : hero ? '#cfe0ea' : 'var(--fjord2)'}" ${v ? `stroke="${hero ? '#163c54' : 'var(--ink)'}" stroke-width="1.5" vector-effect="non-scaling-stroke"` : ''} class="${on(s) ? '' : 'dim'}"/>`; }).join('')}
+  ${bases.map(d => { const [x, y] = xy(d.ll), i = DAYS.indexOf(d), show = sel == null || i === sel || i === sel - 1; return `<rect x="${x - r * 1.5}" y="${y - r * 1.5}" width="${r * 3}" height="${r * 3}" rx="${r * .5}" fill="#e4682b" class="${show ? '' : 'dim'}"/>`; }).join('')}${labels}</svg>`;
+}
+
+// ——— dati derivati ———
+const rate = () => (Store.get('quote', 'cambio') || {}).r || T.valuta.cambio;
+const toEur = (amt, cur, r) => cur === 'EUR' ? amt : amt / (r || rate());
+const optStops = () => DAYS.flatMap((d, i) => d.stops.filter(s => s.opt).map(s => ({ ...s, i })));
+const openOpts = () => optStops().filter(s => DAYS[s.i].d >= today() && !rsvpOf(s.opt.id, me));
+const rsvpOf = (opt, tid) => (Store.get('adesioni', opt + '_' + tid) || {}).v;
+const hearts = fid => Store.all('reazioni').filter(r => r.f === fid);
+function ritOf(i) { const o = Store.get('ritrovi', String(i)); return o ? { ...DAYS[i].rit, ...o, edited: true } : DAYS[i].rit; }
+
+function balances() {
+  const ids = travellers().map(t => t.id), net = {}, paid = {}, share = {};
+  ids.forEach(i => { net[i] = 0; paid[i] = 0; share[i] = 0; });
+  for (const e of Store.all('spese')) {
+    const r = e.cur === 'EUR' ? 1 : (e.r || rate());
+    const tot = e.amt / r;
+    net[e.by] = (net[e.by] || 0) + tot;
+    if (e.tipo !== 'saldo') paid[e.by] = (paid[e.by] || 0) + tot;
+    for (const [k, v] of Object.entries(e.split || {})) {
+      net[k] = (net[k] || 0) - v / r;
+      if (e.tipo !== 'saldo') share[k] = (share[k] || 0) + v / r;
+    }
+  }
+  return { net, paid, share };
+}
+function settleUp(net) {
+  // in centesimi interi: i pagamenti suggeriti pareggiano tutto, senza resti
+  const ks = Object.keys(net), c = Object.fromEntries(ks.map(k => [k, Math.round(net[k] * 100)]));
+  let diff = ks.reduce((x, k) => x + c[k], 0);
+  for (const k of ks.slice().sort((x, y) => Math.abs(c[y]) - Math.abs(c[x]))) { if (!diff) break; const step = diff > 0 ? -1 : 1; c[k] += step; diff += step; }
+  const cr = ks.filter(k => c[k] > 0).map(k => [k, c[k]]).sort((x, y) => y[1] - x[1]);
+  const dr = ks.filter(k => c[k] < 0).map(k => [k, -c[k]]).sort((x, y) => y[1] - x[1]);
+  const out = []; let i = 0, j = 0;
+  while (i < dr.length && j < cr.length) {
+    const x = Math.min(dr[i][1], cr[j][1]);
+    if (x > 0) out.push({ from: dr[i][0], to: cr[j][0], amt: x / 100 });
+    dr[i][1] -= x; cr[j][1] -= x;
+    if (!dr[i][1]) i++; if (!cr[j][1]) j++;
+  }
+  return out;
+}
+function quotaState(tid) {
+  const q = Store.get('quote', 'config');
+  if (!q || !(q.chi || []).includes(tid)) return null;
+  const paid = r2(Store.all('pagamenti').filter(p => p.tid === tid).reduce((a, p) => a + (+p.imp || 0), 0));
+  let cum = 0;
+  const rate_ = (q.rate || []).map(x => { cum += +x.imp || 0; return { ...x, ok: paid >= cum - 0.009, late: paid < cum - 0.009 && x.entro && x.entro < today() }; });
+  const next = rate_.find(x => !x.ok);
+  return { q, tot: +q.tot || 0, paid, left: r2(Math.max(0, (+q.tot || 0) - paid)), rate: rate_, next };
+}
+
+// ——— testata e punti ———
+const SYNC = { local: 'Demo', connecting: 'Connessione…', slow: 'In attesa…', db: 'Condiviso', error: 'Offline', offline: 'Offline', join: 'Invito' };
+function renderHeader() {
+  $('#ttl').textContent = T.titolo; $('#motto').textContent = T.motto;
+  const s = $('#sync'); s.textContent = Store.readonly ? 'Sola lettura' : SYNC[Store.status] || 'Demo'; s.classList.toggle('on', Store.status === 'db');
+  const b = $('#mebtn'); const t = meT();
+  b.textContent = t ? ini(t.nome) : '?'; b.style.background = t ? colorOf(me) : 'transparent';
+  const seenA = ls('seenAvvisi') || 0, seenF = ls('seenFoto') || 0;
+  $('#dot-oggi').hidden = !Store.all('avvisi').some(a => a.t > seenA && a.by !== me);
+  $('#dot-foto').hidden = !Store.all('foto').some(f => f.t > seenF && f.by !== me);
+  $('#dot-programma').hidden = !me || !openOpts().length;
+  $('#dot-giochi').hidden = !dailyTodo();
+  document.title = T.titolo;
+}
+$('#sync').onclick = () => toast(Store.mode === 'firebase'
+  ? ({ db: 'Tutto sincronizzato con il gruppo.', offline: 'Senza rete: puoi usare l\'app e aggiungere spese, si sincronizza appena torna il segnale.', error: 'Senza rete: quello che aggiungi si sincronizza appena torna il segnale.', join: 'Serve il link d\'invito dell\'organizzatore.' }[Store.status] || 'Collegamento in corso…')
+  : Store.mode === 'db'
+  ? 'I dati sono condivisi con chi ha accesso a questa pagina su claude.ai.'
+  : 'Modalità demo: i dati restano su questo dispositivo. La versione condivisa per i partecipanti arriva con la pubblicazione dell\'app.');
+
+// ——— il giorno ———
+const factIdx = {};
+function optBox(s) {
+  const o = s.opt, l = travellers();
+  const yes = l.filter(t => rsvpOf(o.id, t.id) === 'si'), maybe = l.filter(t => rsvpOf(o.id, t.id) === 'forse'), mine = rsvpOf(o.id, me);
+  return `<div class="optbox"><p class="meta">${esc(o.prezzo)}<br>${esc(o.entro)}</p>
+  ${me ? `<div class="rsvp" role="group" aria-label="Partecipi?">${[['si', 'Partecipo'], ['forse', 'Forse'], ['no', 'No']].map(([v, t]) => `<button type="button" class="${v}" data-act="rsvp" data-opt="${o.id}" data-v="${v}" aria-pressed="${mine === v}">${t}</button>`).join('')}</div>` : ''}
+  <div class="who">${yes.length ? `<span class="avs">${yes.map(t => av(t.id)).join('')}</span> ${yes.length} sì` : 'Ancora nessuna adesione'}${maybe.length ? ` · ${maybe.length} forse` : ''}</div>
+  <p class="alt">${esc(o.alt)}</p></div>`;
+}
+// ——— passaporto, badge, alloggi, diario ———
+const BADGES = [
+  { k: 'cascate', n: 'Cacciatore di cascate', cats: ['cascata'], c: '#3d7fa6', g: 'M12 3c0 6-4 7-4 12a4 4 0 0 0 8 0c0-5-4-6-4-12z' },
+  { k: 'ghiacci', n: 'Ghiaccio blu', cats: ['ghiacciaio'], c: '#4fa3c4', g: 'M4 18l5-12 3 6 2-3 6 9z' },
+  { k: 'mare', n: 'Lupo di mare', cats: ['traghetto'], c: '#1c4a66', g: 'M3 15h18l-3 5H6zM8 15V9h8v6M12 9V5' },
+  { k: 'strade', n: 'Re delle strade', cats: ['strada'], c: '#b84a14', g: 'M6 21l3-6-3-4 4-4-2-4M14 21l2-6 4-4-3-4 2-4' },
+  { k: 'vette', n: 'Sopra le nuvole', cats: ['funivia', 'panorama'], c: '#6b5fa8', g: 'M2 19l7-11 4 6 3-4 6 9z' },
+  { k: 'pulpito', n: 'Pulpito conquistato', cats: ['trekking'], c: '#2f8f83', g: 'M4 20V10h9l3 3v7M13 10V4' },
+  { k: 'natura', n: 'Spirito selvaggio', cats: ['natura', 'fauna'], c: '#5f7a3a', g: 'M12 3l4 7h-2l4 6h-5v5h-2v-5H6l4-6H8z' },
+  { k: 'sauna', n: 'Vichingo della sauna', cats: ['sauna'], c: '#8a5a3a', g: 'M5 20h14M7 20v-7h10v7M9 10c0-2 2-2 2-4M13 10c0-2 2-2 2-4' }
+];
+const stopKey = (i, j) => i + '-' + j;
+const stamp = (i, j) => Store.get('timbri', stopKey(i, j));
+function passport() {
+  const all = DAYS.flatMap((d, i) => d.stops.map((s, j) => ({ ...s, i, j }))).filter(s => !['volo', 'auto'].includes(s.c));
+  const seen = all.filter(s => stamp(s.i, s.j));
+  const badges = BADGES.map(b => { const t = all.filter(s => b.cats.includes(s.c)), v = t.filter(s => stamp(s.i, s.j)); return { ...b, tot: t.length, got: v.length, done: t.length > 0 && v.length === t.length }; }).filter(b => b.tot);
+  return { all, seen, badges };
+}
+const badgeSVG = (b, size = 56) => `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="${b.done ? b.c : 'var(--card)'}" stroke="${b.done ? '#fff' : 'var(--line)'}" stroke-width="2" ${b.done ? '' : 'stroke-dasharray="4 3"'}/><circle cx="24" cy="24" r="17" fill="none" stroke="${b.done ? 'rgba(255,255,255,.35)' : 'var(--line)'}" stroke-width="1"/><g transform="translate(12 12)" fill="none" stroke="${b.done ? '#fff' : 'var(--mute)'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${b.g}"/></g></svg>`;
+const greet = () => { const h = new Date().getHours(); return h < 5 ? 'Buonanotte' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'; };
+function routeURL(i) {
+  const d = DAYS[i], from = i ? DAYS[i - 1].ll : d.stops[0].ll, to = d.base ? d.ll : d.stops[d.stops.length - 1].ll;
+  const wp = d.stops.filter(s => s.c !== 'volo').map(s => s.ll).filter(ll => ll.join() !== from.join() && ll.join() !== to.join()).slice(0, 8);
+  return `https://www.google.com/maps/dir/?api=1&origin=${from.join(',')}&destination=${to.join(',')}${wp.length ? '&waypoints=' + wp.map(l => l.join(',')).join('%7C') : ''}&travelmode=driving`;
+}
+const cover = (d, cls = 'cover') => d.art && window.ART ? `<div class="${cls}" aria-hidden="true">${ART.card(d.art)}</div>` : '';
+// Alloggio: dati della prenotazione in trip.js, più quello che l'organizzatore aggiunge dall'app (wifi, note…)
+const stayOf = i => { const b = (T.alloggi || {})[i], o0 = Store.get('alloggi', String(i)), o = o0 && !(o0.demo && b) ? o0 : null; return b || o ? { ...(b || {}), ...(o || {}) } : null; };
+function alloggioHTML(i, big) {
+  const a = stayOf(i), d = DAYS[i];
+  if (!a) return isOrg() ? `<button class="btn ghost" type="button" data-act="allog-edit" data-i="${i}">+ Dettagli dell'alloggio (indirizzo, check-in, wifi)</button>` : '';
+  return `<div class="stay${big ? ' big' : ''}">${big ? `<div class="k">Stanotte · ${esc(d.base)}</div>` : ''}<b class="nm">${esc(a.nome || d.base)}</b>${a.ind ? `<p>${esc(a.ind)}</p>` : ''}
+  <dl>${a.checkin ? `<div><dt>Check-in</dt><dd>${esc(a.checkin)}</dd></div>` : ''}${a.checkout ? `<div><dt>Check-out</dt><dd>${esc(a.checkout)}</dd></div>` : ''}${a.accesso ? `<div><dt>Come si entra</dt><dd>${esc(a.accesso)}</dd></div>` : ''}${a.wifi ? `<div><dt>Wifi</dt><dd>${esc(a.wifi)}${a.pw ? ` · <button class="copy" type="button" data-act="copy" data-v="${esc(a.pw)}">Copia password</button>` : ''}</dd></div>` : ''}${a.host || a.tel ? `<div><dt>${a.host ? 'Host' : 'Telefono'}</dt><dd>${a.host ? esc(a.host) : ''}${a.host && a.tel ? ' · ' : ''}${a.tel ? `<a href="tel:${esc(a.tel.replace(/\s/g, ''))}">${esc(a.tel)}</a>` : ''}</dd></div>` : ''}${a.note ? `<div><dt>Note</dt><dd>${esc(a.note)}</dd></div>` : ''}</dl>
+  <div class="row">${a.ind ? `<a class="btn sec" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(a.ind)}" target="_blank" rel="noopener">Portami lì</a>` : `<a class="btn sec" href="${gmaps(d.ll)}" target="_blank" rel="noopener">Portami lì</a>`}${isOrg() ? `<button class="btn ghost" type="button" data-act="allog-edit" data-i="${i}">Modifica</button>` : ''}${a.demo ? '<span class="small mute">esempio</span>' : ''}</div></div>`;
+}
+function diaryHTML(i) {
+  const list = travellers().map(t => ({ t, e: Store.get('diario', i + '_' + t.id) })).filter(x => x.e);
+  const open = DAYS[i].d <= today();
+  if (!open && !list.length) return '';
+  const mine = Store.get('diario', i + '_' + me);
+  return `<div class="diary"><span class="hand">Diario di bordo</span>${list.map(x => `<div class="entry">${av(x.t.id)}<p><q>${esc(x.e.txt)}</q></p></div>`).join('')}
+  ${me && open ? `<button class="btn ghost" type="button" data-act="diario" data-i="${i}">${mine ? 'Modifica il tuo momento' : 'Scrivi il tuo momento della giornata'}</button>` : ''}</div>`;
+}
+function dayHTML(d, i) {
+  const s = sun(d.d, d.ll[0], d.ll[1]), rit = d.rit ? ritOf(i) : null;
+  const facts = d.sap || [], fi = (factIdx[i] || 0) % Math.max(1, facts.length);
+  const li = (x, j) => {
+    const st = stamp(i, j), stampable = !['volo', 'auto'].includes(x.c);
+    return `<li class="${x.opt ? 'opt' : ''}${st ? ' seen' : ''}">${x.foto ? `<a class="sthumb" href="#scopri" data-act="scopri-go" data-k="${x.foto}" aria-label="Foto di ${esc(x.n)}"><img src="${imgURL(x.foto)}" alt="" loading="lazy"></a>` : ''}${x.h ? `<div class="t">${esc(x.h)}</div>` : ''}<span class="n">${esc(x.n)}</span>${x.s ? ` <span class="tag ${x.s}">${esc(x.why)}</span>` : ''}${x.opt ? ' <span class="tag opt">facoltativa</span>' : ''}<p>${esc(x.p)}</p>
+    ${x.trek ? `<div class="trek"><div><b>${esc(x.trek.km)}</b><small>andata e ritorno</small></div><div><b>${esc(x.trek.su)}</b><small>dislivello</small></div><div><b>${esc(x.trek.ore)}</b><small>a piedi</small></div><div><b>${esc(x.trek.diff)}</b><small>difficoltà</small></div></div>` : ''}
+    ${x.opt ? optBox(x) : ''}<div class="row acts"><a class="nav" href="${gmaps(x.ll)}" target="_blank" rel="noopener">Naviga →</a>${stampable && me ? `<button class="stampbtn" type="button" data-act="stamp" data-i="${i}" data-j="${j}" aria-pressed="${!!st}">${st ? `<span class="ink">✓</span> Visto${st.by ? ' · ' + esc(nameOf(st.by)) : ''}` : 'Ci siamo stati'}</button>` : ''}</div></li>`;
+  };
+  return `<div class="day" id="day-${i}">${cover(d)}<div class="dayin"><h3>Giorno ${i + 1} · ${esc(d.t)}</h3><p class="sub">${fmtD(d.d)}${d.base ? ' · si dorme a <b>' + esc(d.base) + '</b>' : ''}</p>
+  <div class="facts"><div><small>${rit ? 'Partenza' : 'Guida'}</small><b>${esc(rit ? rit.h : d.drive)}</b></div><div><small>Tramonto</small><b>${s.set}</b></div><div><small>Luce</small><b>${s.len}</b></div></div>
+  <a class="btn sec wide route" href="${routeURL(i)}" target="_blank" rel="noopener">Percorso del giorno in Google Maps</a>
+  <ol class="stops">${d.stops.map(li).join('')}
+  ${d.base ? `<li class="base"><span class="n">Notte a ${esc(d.base)}</span><p>Alba ${s.rise} · guida del giorno ${esc(d.drive)}</p>${alloggioHTML(i)}</li>` : ''}</ol>
+  ${d.b ? `<div class="planb"><b>Piano B.</b> ${esc(d.b)}</div>` : ''}
+  ${diaryHTML(i)}
+  ${facts.length ? `<div class="fact"><span class="hand">Lo sapevi?</span><p>${esc(facts[fi])}</p>${facts.length > 1 ? `<button type="button" data-act="fact" data-i="${i}">Un'altra curiosità →</button>` : ''}</div>` : ''}</div></div>`;
+}
+
+// ——— OGGI ———
+let showAllNews = false, preview = 0;
+function newsHTML() {
+  const pin = a => a.tipo === 'urgente' && Date.now() - a.t < 864e5 ? 1 : 0;
+  const list = Store.all('avvisi').sort((a, b) => (pin(b) - pin(a)) || (b.t - a.t)), shown = showAllNews ? list : list.slice(0, 3);
+  if (!list.length && !isOrg()) return '';
+  return `<div class="h2row"><h2>Comunicazioni</h2>${isOrg() ? `<button class="btn sec" type="button" data-act="news-new">+ Avviso</button>` : ''}</div>
+  ${list.length ? `<ul class="news">${shown.map(a => `<li class="${esc(a.tipo)}${isOrg() ? ' can' : ''}"><div class="k">${esc(AV_T[a.tipo] || 'Info')} · ${esc(nameOf(a.by))} · ${rel(a.t)}${a.day != null && a.day !== '' ? ' · ' + esc(dayLabel(+a.day)) : ''}</div><p>${esc(a.txt)}</p>${isOrg() ? `<button class="x" type="button" data-act="news-del" data-id="${esc(a.id)}" aria-label="Elimina avviso">×</button>` : ''}</li>`).join('')}</ul>
+  ${list.length > 3 ? `<button class="btn ghost" type="button" data-act="news-all">${showAllNews ? 'Mostra meno' : `Vedi tutti (${list.length})`}</button>` : ''}` : `<p class="mute small">Nessun avviso pubblicato. Quello che scrivi qui compare in cima alla schermata di tutti.</p>`}`;
+}
+function tomorrowHTML() {
+  const t1 = addDays(today(), 1), i = dayIdx(t1);
+  if (i < 0 || !DAYS[i].rit) return '';
+  const d = DAYS[i], rit = ritOf(i), first = d.stops[0];
+  return `<div class="tomorrow"><div class="k">Domani · ${fmtD(d.d)}${rit.edited ? ' · aggiornato' : ''}</div><div class="h">${esc(rit.h)}</div>
+  <p><b>${esc(rit.dove)}</b></p><p>Prima tappa: ${esc(first.n)} · guida ${esc(d.drive)}${d.base ? ' · notte a ' + esc(d.base) : ''}</p>
+  ${isOrg() ? `<button class="btn" type="button" data-act="rit-edit" data-i="${i}">Modifica il ritrovo</button>` : ''}</div>`;
+}
+function nudgesHTML() {
+  if (!me) return '';
+  const out = [];
+  const dt = dailyTodo(); if (dt && phase() !== 'post') out.push(`<a class="nudge" href="#giochi"><span><b>Giochi di oggi</b><br><span class="small mute">Indovina il posto e il quiz del giorno</span></span><span class="n">${dt}</span></a>`);
+  const open = openOpts();
+  if (open.length) out.push(`<a class="nudge" href="#programma"><span><b>Attività facoltative</b><br><span class="small mute">Dicci se partecipi</span></span><span class="n">${open.length}</span></a>`);
+  const q = quotaState(me);
+  if (q && q.next) out.push(`<a class="nudge" href="#spese" data-act="go-quota"><span><b>${esc(q.next.n)}: ${fmtE(+q.next.imp)}</b><br><span class="small mute">${q.next.late ? 'Scaduto il' : 'Entro il'} ${q.next.entro ? fmtS(q.next.entro) : '—'}</span></span><span class="n">${fmtE(q.left)}</span></a>`);
+  const tu = settleUp(balances().net).filter(x => x.from === me);
+  if (tu.length && phase() !== 'pre') out.push(`<a class="nudge" href="#spese"><span><b>Spese da pareggiare</b><br><span class="small mute">${tu.map(x => 'a ' + esc(nameOf(x.to))).join(', ')}</span></span><span class="n">${fmtE(tu.reduce((a, x) => a + x.amt, 0))}</span></a>`);
+  return out.join('');
+}
+function passHTML(compact) {
+  const p = passport(), done = p.badges.filter(b => b.done).length;
+  if (compact) return `<a class="nudge pass" href="#mappa"><span><b>Passaporto del gruppo</b><br><span class="small mute">${p.seen.length} tappe su ${p.all.length} · ${done} badge su ${p.badges.length}</span></span><span class="n">${Math.round(p.seen.length / Math.max(1, p.all.length) * 100)}%</span></a>`;
+  return `<div class="passport"><div class="row" style="align-items:baseline"><h2 style="margin:0;flex:1">Passaporto</h2><b class="pct">${p.seen.length}/${p.all.length}</b></div>
+  <p class="mute small" style="margin:4px 0 10px">Ogni volta che il gruppo arriva a una tappa, toccate "Ci siamo stati": il timbro vale per tutti e sblocca i badge.</p>
+  <div class="prog"><i style="width:${p.seen.length / Math.max(1, p.all.length) * 100}%"></i></div>
+  <div class="badges">${p.badges.map(b => `<div class="badge${b.done ? ' on' : ''}">${badgeSVG(b)}<b>${esc(b.n)}</b><small>${b.got}/${b.tot}</small></div>`).join('')}</div></div>`;
+}
+// Cartolina in ordine: dal 13 dicembre 2026 una tappa al giorno, dal giorno 1 all'ultimo, poi si ricomincia
+const PC_START = '2026-12-13';
+function postcardHTML() {
+  const n = Math.max(0, Math.round((pd(today()) - pd(PC_START)) / 864e5)), i = n % DAYS.length, d = DAYS[i];
+  const f = (d.sap || [])[Math.floor(n / DAYS.length) % Math.max(1, (d.sap || []).length)];
+  return `<div class="postcard">${cover(d, 'pcart')}<div class="pctext"><span class="hand">Un assaggio del viaggio</span><b>Giorno ${i + 1} · ${esc(d.t)}</b><p class="small mute" style="margin:2px 0 0">Cartolina ${i + 1} di ${DAYS.length} · ogni giorno la tappa successiva</p>${f ? `<p>${esc(f)}</p>` : ''}<a class="btn ghost" href="#programma" data-act="open-day" data-i="${i}">Vedi il giorno →</a></div></div>`;
+}
+function renderOggi() {
+  const el = $('#v-oggi'), ph = phase(), td = today(), nm = meT() ? meT().nome : '';
+  let h = '';
+  if (ph === 'pre') {
+    const left = Math.round((pd(T.start) - pd(td)) / 864e5), done = ls('todo') || {};
+    h += `<div class="hero"><p class="hi">${greet()}${nm ? ', ' + esc(nm) : ''}</p><div class="big">${left === 1 ? 'Domani!' : left + ' giorni'}</div><p>alla partenza, ${fmtD(T.start)} 2027. ${DAYS.length} giorni tra Telemark, Preikestolen, Hardanger, Sognefjord, Geiranger e Trollstigen.</p>${mapSVG(null, 'hero')}</div>`;
+    h += newsHTML() + tomorrowHTML() + nudgesHTML() + carouselHTML() + postcardHTML();
+    if (isOrg()) { const left = T.todo.filter(([k]) => !done[k]).length; h += `<details class="orgtodo"><summary><b>Da organizzare</b><span class="n">${left ? left + ' da fare' : 'tutto fatto'}</span></summary><ul class="todo">${T.todo.map(([k, a, b, w]) => `<li class="${done[k] ? 'done' : ''}"><input type="checkbox" data-act="todo" data-k="${k}" id="td-${k}" ${done[k] ? 'checked' : ''}><label for="td-${k}"><b>${esc(a)}</b><small>${esc(b)}</small></label><span class="when">${esc(w)}</span></li>`).join('')}</ul></details>`; }
+    h += `<a class="tolist" href="#programma">Il programma completo, giorno per giorno <span aria-hidden="true">→</span></a>`;
+  } else if (ph === 'during') {
+    const i = dayIdx(td), d = DAYS[i];
+    const eve = new Date().getHours() >= 15;
+    h += `<div class="hero art">${cover(d, 'heroart')}<div class="hin"><p class="hi">${greet()}${nm ? ', ' + esc(nm) : ''}</p><div class="big">Giorno ${i + 1}</div><p>${esc(d.t)}${d.base ? ' · stanotte a ' + esc(d.base) : ''}</p></div></div>`;
+    h += newsHTML() + (eve ? tomorrowHTML() : '');
+    if (d.base && eve) h += `<h2>Dove dormiamo</h2>` + (alloggioHTML(i, true) || `<p class="mute">Notte a ${esc(d.base)}.</p>`);
+    h += `<div class="quick"><button class="btn" type="button" data-act="exp-new">+ Spesa</button><button class="btn sec" type="button" data-act="photo-pick">Carica foto</button></div>`;
+    if (me && eve && !Store.get('diario', i + '_' + me)) h += `<button class="nudge" type="button" data-act="diario" data-i="${i}"><span><b>Il tuo momento di oggi</b><br><span class="small mute">Una riga per il diario di bordo: finirà nel Rewind</span></span><span class="n">✎</span></button>`;
+    h += nudgesHTML() + passHTML(true);
+    h += `<h2>Oggi</h2>${dayHTML(d, i)}` + (eve ? '' : tomorrowHTML());
+    if (d.base && !eve) h += `<h2>Dove dormiamo</h2>` + (alloggioHTML(i, true) || `<p class="mute">Notte a ${esc(d.base)}.</p>`);
+  } else {
+    const fb = Store.get('feedback', me), nf = Store.all('foto').length, p = passport();
+    h += `<div class="hero art">${cover(DAYS[DAYS.length - 1], 'heroart')}<div class="hin"><p class="hi">${fmtD(T.start)} – ${fmtD(T.end)}</p><div class="big">Bentornati${nm ? ', ' + esc(nm) : ''}</div><p>${nf ? nf + ' foto, ' : ''}${p.seen.length} tappe timbrate, ${p.badges.filter(b => b.done).length} badge. Rivivi il viaggio in un minuto.</p><button class="btn" type="button" data-act="rewind">Guarda il Rewind</button></div></div>`;
+    if (me && !fb) h += `<button class="nudge" type="button" data-act="feedback"><span><b>Com'è andata?</b><br><span class="small mute">Due minuti per dirci cosa ti è piaciuto e cosa cambiare</span></span><span class="n">→</span></button>`;
+    else if (fb) h += `<p class="mute small" style="margin-top:14px">Grazie per il tuo feedback.</p>`;
+    h += nudgesHTML() + newsHTML();
+    h += `<h2>Le prossime partenze</h2>${T.prossimi.map(p => `<div class="card"><b>${esc(p.t)}</b> · <span class="mute">${esc(p.d)}</span><br>${esc(p.p)}</div>`).join('')}`;
+  }
+  el.innerHTML = h;
+  if (curView === 'oggi') { const mx = Math.max(0, ...Store.all('avvisi').map(a => a.t)); if (mx > (ls('seenAvvisi') || 0)) ls('seenAvvisi', mx); }
+}
+
+// ——— SCOPRI: foto vere dei luoghi ———
+const SC = T.scopri || [];
+const imgURL = k => 'img/' + k + '.jpg';
+const credit = s => `Foto: ${/^https:\/\//.test(s.cr.u) ? `<a href="${esc(s.cr.u)}" target="_blank" rel="noopener">${esc(s.cr.a)}</a>` : esc(s.cr.a)} · ${/^https:\/\//.test(s.cr.lu) ? `<a href="${esc(s.cr.lu)}" target="_blank" rel="noopener">${esc(s.cr.l)}</a>` : esc(s.cr.l)}`;
+const attese = k => Store.all('attese').filter(a => a.k === k);
+function carouselHTML() {
+  if (!SC.length) return '';
+  return `<div class="h2row"><h2>Dove andiamo</h2><button class="cbtn" type="button" data-act="car" data-d="-1" aria-label="Foto precedente">‹</button><button class="cbtn" type="button" data-act="car" data-d="1" aria-label="Foto successiva">›</button></div>
+  <div class="car" id="car" tabindex="0" aria-label="Foto dei luoghi del viaggio">${SC.map(s => `<a class="cc" href="#scopri" data-act="scopri-go" data-k="${s.k}"><img src="${imgURL(s.k)}" alt="${esc(s.n)}" loading="lazy"><span class="ccx"><small>Giorno ${s.day + 1}</small><b>${esc(s.n)}</b><span class="hand">${esc(s.hook)}</span></span></a>`).join('')}
+  <a class="cc more" href="#scopri"><span class="ccx"><b>Tutti i ${SC.length} luoghi</b><span class="hand">scopri il viaggio in foto →</span></span></a></div>`;
+}
+let scTarget = null;
+function renderScopri() {
+  const el = $('#v-scopri');
+  el.innerHTML = `<div class="schead"><span class="hand">scopri</span><h2>Dove andiamo</h2><p class="mute">${SC.length} luoghi in ${DAYS.length} giorni. Tocca "Non vedo l'ora" su quelli che ti fanno battere il cuore.</p></div>
+  ${SC.map(s => { const a = attese(s.k), mine = a.some(x => x.tid === me), d = DAYS[s.day]; return `<article class="sc" id="sc-${s.k}"><div class="scimg"><img src="${imgURL(s.k)}" alt="${esc(s.n)}" loading="lazy" width="${s.w}" height="${s.h}"><div class="sctx"><small>Giorno ${s.day + 1} · ${fmtD(d.d)}</small><h3>${esc(s.n)}</h3><span class="hand">${esc(s.hook)}</span></div></div>
+  <div class="scb"><p>${esc(s.txt)}</p><div class="row">${me ? `<button class="wish" type="button" data-act="wish" data-k="${s.k}" aria-pressed="${mine}">${heartSVG(mine)} Non vedo l'ora${a.length ? ' · ' + a.length : ''}</button>` : ''}${a.length ? `<span class="avs">${a.map(x => av(x.tid)).join('')}</span>` : ''}<a class="btn ghost" href="#programma" data-act="open-day" data-i="${s.day}">Il giorno ${s.day + 1} →</a></div><p class="credit">${credit(s)}</p></div></article>`; }).join('')}
+  <p class="small mute">Foto con licenza Creative Commons che ne consente l'uso, con autore e licenza indicati sotto ciascuna. Le foto del gruppo arriveranno dal viaggio vero, nella sezione Foto.</p>`;
+  if (scTarget) { const t = $('#sc-' + scTarget); scTarget = null; t && setTimeout(() => t.scrollIntoView({ block: 'start' }), 40); }
+}
+
+// ——— GIOCHI: punti, classifica, premi ———
+const G = id => Store.get('giochi', id);
+const GA = () => Store.all('giochi');
+const gcfg = () => G('cfg') || {};
+const dayN = () => Math.max(0, Math.round((pd(today()) - pd(PC_START)) / 864e5));
+const indOfDay = () => SC[(dayN() * 7 + 3) % SC.length];
+const quizIdx = () => dayN() % T.quiz.length;
+const cupSVG = (s = 40, c = '#f6c344') => `<svg viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true"><path d="M14 8h20v8a10 10 0 0 1-20 0z" fill="${c}"/><path d="M14 11H8a6 6 0 0 0 6 8M34 11h6a6 6 0 0 1-6 8" stroke="${c}" stroke-width="3" fill="none"/><rect x="21" y="25" width="6" height="8" fill="${c}"/><rect x="15" y="33" width="18" height="6" rx="2" fill="${c}"/></svg>`;
+const BL = (() => { const L = []; for (let r = 0; r < 4; r++) L.push([0, 1, 2, 3].map(c => r * 4 + c)); for (let c = 0; c < 4; c++) L.push([0, 1, 2, 3].map(r => r * 4 + c)); L.push([0, 5, 10, 15], [3, 6, 9, 12]); return L; })();
+const bingoCell = i => G('bingo_' + i);
+function bingoLines() { return BL.filter(l => l.every(i => bingoCell(i))).map(l => { const cs = l.map(bingoCell).sort((a, b) => b.t - a.t); return { l, by: cs[0].tid }; }); }
+function proResult(q) {
+  const r = G('pror_' + q.id);
+  if (r && r.v !== '' && r.v != null) return q.tipo === 'num' ? +r.v : r.v;
+  if (q.auto && phase() === 'post') {
+    if (q.auto === 'cascate') return passport().seen.filter(s => s.c === 'cascata').length;
+    if (q.auto === 'foto') return Store.all('foto').length;
+  }
+  return null;
+}
+function awardWinners() {
+  return T.premi.map(p => {
+    const v = GA().filter(g => g.g === 'voto' && g.cat === p.id), c = {};
+    v.forEach(x => c[x.v] = (c[x.v] || 0) + 1);
+    const mx = Math.max(0, ...Object.values(c));
+    return { p, ids: mx ? Object.keys(c).filter(k => c[k] === mx) : [], votes: v.length };
+  });
+}
+const votingOpen = () => (gcfg().voti === 'aperti') || (gcfg().voti !== 'proclamati' && today() >= T.end);
+function points() {
+  const P = {}, add = (t, k, v) => { if (!t) return; P[t] = P[t] || { tot: 0, ind: 0, quiz: 0, bingo: 0, pro: 0, premi: 0 }; P[t][k] += v; P[t].tot += v; };
+  travellers().forEach(t => add(t.id, 'ind', 0));
+  for (const g of GA()) if (g.g === 'ind' || g.g === 'quiz') add(g.tid, g.g, g.pts || 0);
+  for (let i = 0; i < 16; i++) { const c = bingoCell(i); if (c) add(c.tid, 'bingo', 2); }
+  bingoLines().forEach(l => add(l.by, 'bingo', 5));
+  for (const q of T.pronostici) {
+    const r = proResult(q); if (r == null) continue;
+    const ans = GA().filter(g => g.g === 'pro' && g.q === q.id && g.v !== '' && g.v != null);
+    if (!ans.length) continue;
+    if (q.tipo === 'chi') ans.filter(a => a.v === r).forEach(a => add(a.tid, 'pro', 5));
+    else { const d = ans.map(a => ({ a, d: Math.abs(+a.v - r) })), m = Math.min(...d.map(x => x.d)); d.filter(x => x.d === m).forEach(x => add(x.a.tid, 'pro', 5)); }
+  }
+  if (gcfg().voti === 'proclamati') awardWinners().forEach(w => w.ids.forEach(id => add(id, 'premi', 5)));
+  return P;
+}
+function trophies(tid) {
+  const mine = GA().filter(g => g.tid === tid), out = [];
+  if (mine.filter(g => g.g === 'ind' && g.ok && g.tries === 1).length >= 3) out.push('Occhio di falco');
+  if (mine.filter(g => g.g === 'quiz' && g.ok).length >= 5) out.push('Enciclopedia');
+  if ([...Array(16).keys()].filter(i => (bingoCell(i) || {}).tid === tid).length >= 4) out.push('Avvistatore');
+  const P = points()[tid]; if (P && P.pro >= 10) out.push('Profeta');
+  return out;
+}
+const dailyTodo = () => me ? [!G(`ind_${today()}_${me}`), !G(`quiz_${today()}_${me}`)].filter(Boolean).length : 0;
+
+function leaderboardHTML(compact) {
+  const P = points(), rows = travellers().map(t => ({ t, p: P[t.id] || { tot: 0 } })).sort((a, b) => b.p.tot - a.p.tot);
+  const medal = i => ['#f6c344', '#c9d3d9', '#d08a52'][i] || 'var(--line)';
+  let rank = 0, prev = null;
+  return `<div class="board">${rows.map((r, i) => { if (r.p.tot !== prev) rank = i; prev = r.p.tot; const tr = compact ? [] : trophies(r.t.id); return `<div class="brow${r.t.id === me ? ' mine' : ''}"><span class="rk" style="background:${medal(rank)}">${rank + 1}</span>${av(r.t.id)}<span class="bn"><b>${esc(r.t.nome)}</b>${tr.length ? `<span class="trs">${tr.map(x => `<span class="tro">${esc(x)}</span>`).join('')}</span>` : ''}</span><b class="pt">${r.p.tot}<small> pt</small></b></div>`; }).join('')}</div>
+  ${gcfg().premio ? `<div class="prize">${cupSVG(30)}<span><small>In palio</small><b>${esc(gcfg().premio)}</b></span></div>` : ''}`;
+}
+function renderGiochi() {
+  const el = $('#v-giochi'), s = indOfDay(), q = T.quiz[quizIdx()], ind = G(`ind_${today()}_${me}`), qz = G(`quiz_${today()}_${me}`);
+  const nb = [...Array(16).keys()].filter(bingoCell).length, lines = bingoLines().length;
+  const nPro = T.pronostici.filter(x => { const a = G(`pro_${x.id}_${me}`); return a && a.v !== '' && a.v != null; }).length;
+  const cf = gcfg(), P = passport();
+  el.innerHTML = `<div class="ghead"><span class="hand">si gioca!</span><h2>Giochi</h2><p class="mute">Punti per tutti, una classifica del gruppo e i premi di fine viaggio.</p></div>
+  <div class="h2row"><h2>Classifica</h2>${isOrg() ? `<button class="btn sec" type="button" data-act="g-premio">${cf.premio ? 'Cambia premio' : '+ Premio'}</button>` : ''}</div>${leaderboardHTML()}
+  <h2>Gioco del giorno</h2>
+  <div class="games">
+    <button class="gcard g1" type="button" data-act="g-ind"><span class="gimg"><img src="${imgURL(s.k)}" alt="" style="transform:scale(${ind ? 1 : 3})"></span><span class="gtx"><small>Ogni giorno una foto</small><b>Indovina il posto</b><span>${ind ? (ind.ok ? `Indovinato! +${ind.pts} punti` : 'Oggi non è andata. Domani si riprova') : 'Una foto da vicinissimo: riconosci il posto?'}</span></span></button>
+    <button class="gcard g2" type="button" data-act="g-quiz"><span class="gicon">?</span><span class="gtx"><small>Ogni giorno una domanda</small><b>Quiz del viaggio</b><span>${qz ? (qz.ok ? 'Risposta giusta! +3 punti' : 'Risposta sbagliata, domani un\'altra') : esc(q.q)}</span></span></button>
+  </div>
+  <h2>Tutto il viaggio</h2>
+  <div class="games">
+    <button class="gcard" type="button" data-act="g-bingo"><span class="gicon b">${nb}<small>/16</small></span><span class="gtx"><small>Per i viaggi in auto</small><b>Bingo della strada</b><span>${nb ? `${nb} caselle trovate, ${lines} ${lines === 1 ? 'riga completa' : 'righe complete'}` : 'Una cartella per tutto il gruppo: chi avvista, segna'}</span></span></button>
+    <button class="gcard" type="button" data-act="g-pro"><span class="gicon p">${nPro}<small>/${T.pronostici.length}</small></span><span class="gtx"><small>${today() < T.start ? 'Si risponde entro la partenza' : 'Risposte chiuse'}</small><b>Pronostici</b><span>Quante cascate? Chi si addormenta per primo? I risultati nel Rewind.</span></span></button>
+    <button class="gcard" type="button" data-act="g-premi"><span class="gicon c">${cupSVG(34, '#fff')}</span><span class="gtx"><small>${cf.voti === 'proclamati' ? 'Vincitori proclamati' : votingOpen() ? 'Votazioni aperte' : 'Si vota l\'ultima sera'}</small><b>Premi di fine viaggio</b><span>Miglior fotografo, Dormiglione d'oro, Navigatore ufficiale…</span></span></button>
+    <a class="gcard" href="#mappa"><span class="gicon s">${P.seen.length}<small>/${P.all.length}</small></span><span class="gtx"><small>Timbri e badge del gruppo</small><b>Passaporto</b><span>${P.badges.filter(b => b.done).length} badge su ${P.badges.length}</span></span></a>
+  </div>
+  <p class="small mute" style="margin-top:18px">Punti: indovina il posto 5, 3 o 1 · quiz 3 · bingo 2 a casella e 5 a riga · pronostico più vicino 5 · ogni premio vinto 5. Trofei personali: Occhio di falco, Enciclopedia, Avvistatore, Profeta.</p>`;
+}
+
+// ——— Indovina il posto ———
+function indSheet() {
+  const s = indOfDay(), done = G(`ind_${today()}_${me}`);
+  const others = SC.filter(x => x.k !== s.k), r = rngSeed(dayN() + 11), pick = [];
+  while (pick.length < 3) { const x = others[Math.floor(r() * others.length)]; if (!pick.includes(x)) pick.push(x); }
+  const opts = [s, ...pick].sort((a, b) => (a.k + dayN()).localeCompare(b.k + dayN()));
+  const Z = [3, 1.9, 1];
+  let tries = 0, wrong = new Set();
+  sheet('Indovina il posto', `<div class="zoom"><img src="${imgURL(s.k)}" alt="Foto da indovinare" id="z-img" style="transform:scale(${done ? 1 : Z[0]})"></div>
+  <p class="mute small" id="z-msg">${done ? '' : 'Prima prova: 5 punti. Seconda: 3. Terza: 1.'}</p>
+  <div class="opts" id="z-opts">${opts.map(o => `<button type="button" data-k="${o.k}" ${done ? 'disabled' : ''} class="${done && o.k === s.k ? 'right' : ''}">${esc(o.n)}</button>`).join('')}</div>
+  <div id="z-end">${done ? endHTML(done.ok, done.pts) : ''}</div>`, {
+    mount: (b) => {
+      if (done) return;
+      const img = b.querySelector('#z-img'), msg = b.querySelector('#z-msg');
+      b.querySelector('#z-opts').onclick = async ev => {
+        const x = ev.target.closest('button'); if (!x || x.disabled) return;
+        tries++;
+        if (x.dataset.k === s.k) { const pts = [5, 3, 1][tries - 1]; x.classList.add('right'); finish(true, pts); }
+        else {
+          x.classList.add('wrong'); x.disabled = true; wrong.add(x.dataset.k);
+          if (tries >= 3) { b.querySelector(`[data-k="${s.k}"]`).classList.add('right'); finish(false, 0); }
+          else { img.style.transform = `scale(${Z[tries]})`; msg.textContent = tries === 1 ? 'No! Allargo un po\' la foto: ora vale 3 punti.' : 'Ultima prova, foto intera: vale 1 punto.'; }
+        }
+      };
+      function finish(ok, pts) {
+        img.style.transform = 'scale(1)'; b.querySelectorAll('#z-opts button').forEach(y => y.disabled = true); msg.textContent = '';
+        Store.put('giochi', `ind_${today()}_${me}`, { g: 'ind', date: today(), tid: me, k: s.k, tries, ok, pts });
+        b.querySelector('#z-end').innerHTML = endHTML(ok, pts);
+        if (ok && tries === 1) party(cupSVG(80), 'Al primo colpo!', `+${pts} punti`);
+      }
+    }
+  });
+  function endHTML(ok, pts) { return `<div class="gend ${ok ? 'ok' : ''}"><b>${ok ? `Era ${esc(s.n)}! +${pts} punti` : `Era ${esc(s.n)}`}</b><p>${esc(s.hook)}. Domani una nuova foto.</p><p class="credit">${credit(s)}</p><a class="btn sec" href="#scopri" data-act="scopri-go" data-k="${s.k}">Scopri il posto →</a></div>`; }
+}
+function rngSeed(seed) { let x = seed * 9301 + 49297; return () => ((x = (x * 9301 + 49297) % 233280) / 233280); }
+
+// ——— Quiz ———
+function quizSheet() {
+  const qi = quizIdx(), q = T.quiz[qi], done = G(`quiz_${today()}_${me}`);
+  sheet('Quiz del viaggio', `<p class="qq">${esc(q.q)}</p><div class="opts" id="q-opts">${q.o.map((o, i) => `<button type="button" data-i="${i}" ${done ? 'disabled' : ''} class="${done ? (i === q.a ? 'right' : i === done.a ? 'wrong' : '') : ''}">${esc(o)}</button>`).join('')}</div><div id="q-end">${done ? qEnd(done.ok) : ''}</div>`, {
+    mount: b => {
+      if (done) return;
+      b.querySelector('#q-opts').onclick = ev => {
+        const x = ev.target.closest('button'); if (!x || x.disabled) return;
+        const a = +x.dataset.i, ok = a === q.a;
+        b.querySelectorAll('#q-opts button').forEach(y => { y.disabled = true; if (+y.dataset.i === q.a) y.classList.add('right'); });
+        if (!ok) x.classList.add('wrong');
+        Store.put('giochi', `quiz_${today()}_${me}`, { g: 'quiz', date: today(), tid: me, qi, a, ok, pts: ok ? 3 : 0 });
+        b.querySelector('#q-end').innerHTML = qEnd(ok);
+      };
+    }
+  });
+  function qEnd(ok) { return `<div class="gend ${ok ? 'ok' : ''}"><b>${ok ? 'Giusto! +3 punti' : 'Non era questa'}</b><p>${esc(q.x)}</p><p class="small mute">Domani una nuova domanda.</p></div>`; }
+}
+
+// ——— Bingo ———
+function bingoSheet() {
+  const draw = b => {
+    const lines = bingoLines(), inLine = new Set(lines.flatMap(l => l.l));
+    b.innerHTML = `<p class="mute small">Chi avvista per primo, tocca la casella: 2 punti a casella, 5 a chi chiude una riga, colonna o diagonale.</p>
+    <div class="bingo">${T.bingo.map((x, i) => { const c = bingoCell(i); return `<button type="button" data-i="${i}" class="${c ? 'on' : ''}${inLine.has(i) ? ' line' : ''}" aria-pressed="${!!c}">${esc(x)}${c ? `<span class="bw">${esc(ini(nameOf(c.tid)))}</span>` : ''}</button>`; }).join('')}</div>
+    <p class="small mute">${lines.length ? `${lines.length} ${lines.length === 1 ? 'riga completa' : 'righe complete'}!` : 'Nessuna riga ancora.'} Tocca una casella già segnata per toglierla (solo chi l'ha segnata o l'organizzatore).</p>`;
+  };
+  sheet('Bingo della strada', '', {
+    mount: (b) => {
+      draw(b);
+      b.onclick = async ev => {
+        const x = ev.target.closest('[data-i]'); if (!x) return;
+        const i = +x.dataset.i, c = bingoCell(i);
+        if (c) { if (c.tid === me || isOrg()) { await Store.del('giochi', 'bingo_' + i); draw(b); } return; }
+        const before = bingoLines().length;
+        await Store.put('giochi', 'bingo_' + i, { g: 'bingo', cell: i, tid: me, t: Date.now() });
+        draw(b);
+        const after = bingoLines().length;
+        if (after > before) party(cupSVG(80), after === 10 ? 'Tombola!' : 'Bingo!', 'Riga completa: +5 punti');
+      };
+    }
+  });
+}
+
+// ——— Pronostici ———
+function proSheet() {
+  const lock = today() >= T.start, l = travellers();
+  const qHTML = q => {
+    const mine = G(`pro_${q.id}_${me}`), r = proResult(q), all = GA().filter(g => g.g === 'pro' && g.q === q.id && g.v !== '' && g.v != null);
+    let inp;
+    if (q.tipo === 'num') inp = `<input class="i" type="number" inputmode="decimal" data-q="${q.id}" value="${mine ? esc(mine.v) : ''}" ${lock ? 'disabled' : ''} placeholder="${q.unit ? esc(q.unit) : 'Numero'}" aria-label="${esc(q.q)}">`;
+    else inp = `<div class="chips wrap" data-q="${q.id}">${l.map(t => `<button type="button" data-v="${esc(t.id)}" aria-pressed="${mine && mine.v === t.id}" ${lock ? 'disabled' : ''}>${esc(t.nome)}</button>`).join('')}</div>`;
+    const res = r != null ? `<p class="pres"><b>Risultato: ${esc(q.tipo === 'chi' ? nameOf(r) : r + (q.unit || ''))}</b></p>` : '';
+    const seen = lock || r != null ? `<p class="small mute">${all.map(a => `${esc(nameOf(a.tid))}: ${esc(q.tipo === 'chi' ? nameOf(a.v) : a.v + (q.unit || ''))}`).join(' · ') || 'Nessuna risposta'}</p>` : `<p class="small mute">${all.length} ${all.length === 1 ? 'ha' : 'hanno'} già risposto. Le risposte degli altri si vedono alla partenza.</p>`;
+    const orgIn = isOrg() && !q.auto ? `<div class="row" style="margin-top:6px"><label class="small mute" for="r-${q.id}">Risultato vero</label>${q.tipo === 'num' ? `<input class="i" style="max-width:120px" type="number" inputmode="decimal" id="r-${q.id}" data-r="${q.id}" value="${esc((G('pror_' + q.id) || {}).v ?? '')}">` : `<select class="i" style="max-width:180px" id="r-${q.id}" data-r="${q.id}"><option value="">—</option>${l.map(t => `<option value="${esc(t.id)}" ${(G('pror_' + q.id) || {}).v === t.id ? 'selected' : ''}>${esc(t.nome)}</option>`).join('')}</select>`}</div>` : (q.auto ? '<p class="small mute">Il risultato lo calcola l\'app a fine viaggio.</p>' : '');
+    return `<div class="pq"><b>${esc(q.q)}</b>${inp}${res}${seen}${orgIn}</div>`;
+  };
+  sheet('Pronostici', `<p class="mute small">${lock ? 'Le risposte sono chiuse dalla partenza.' : 'Rispondi entro la partenza: chi ci va più vicino prende 5 punti.'}</p><div id="pros">${T.pronostici.map(qHTML).join('')}</div>`, {
+    mount: b => {
+      b.addEventListener('change', ev => {
+        const x = ev.target;
+        if (x.dataset.q && x.tagName === 'INPUT') Store.put('giochi', `pro_${x.dataset.q}_${me}`, { g: 'pro', q: x.dataset.q, tid: me, v: x.value === '' ? '' : +x.value });
+        if (x.dataset.r) Store.put('giochi', 'pror_' + x.dataset.r, { g: 'pror', q: x.dataset.r, v: x.value === '' ? '' : (x.type === 'number' ? +x.value : x.value) });
+      });
+      b.addEventListener('click', ev => {
+        const x = ev.target.closest('[data-q] button'); if (!x || lock) return;
+        const q = x.closest('[data-q]').dataset.q;
+        Store.put('giochi', `pro_${q}_${me}`, { g: 'pro', q, tid: me, v: x.dataset.v });
+        x.parentNode.querySelectorAll('button').forEach(y => y.setAttribute('aria-pressed', y === x));
+      });
+    }
+  });
+}
+
+// ——— Premi di fine viaggio ———
+function premiSheet() {
+  const cf = gcfg(), l = travellers(), W = awardWinners();
+  if (cf.voti === 'proclamati') {
+    return sheet('Premi di fine viaggio', `<div class="awards">${W.map(w => `<div class="aw">${cupSVG(44)}<span><small>${esc(w.p.n)}</small><b>${w.ids.length ? w.ids.map(id => esc(nameOf(id))).join(' e ') : 'Nessun voto'}</b></span></div>`).join('')}</div>${isOrg() ? '<div class="ft"><button class="btn sec" type="button" data-reopen>Riapri le votazioni</button></div>' : ''}`, {
+      mount: (b, close) => { const r = b.querySelector('[data-reopen]'); if (r) r.onclick = () => { Store.put('giochi', 'cfg', { ...gcfg(), g: 'cfg', voti: 'aperti' }); close(); }; }
+    });
+  }
+  if (!votingOpen()) {
+    return sheet('Premi di fine viaggio', `<p>Si vota l'ultima sera del viaggio: ${T.premi.map(p => esc(p.n)).join(', ')}. Ogni premio vinto vale 5 punti.</p>${isOrg() ? '<div class="ft"><button class="btn" type="button" data-open>Apri le votazioni adesso</button></div>' : ''}`, {
+      mount: (b, close) => { const o = b.querySelector('[data-open]'); if (o) o.onclick = () => { Store.put('giochi', 'cfg', { ...gcfg(), g: 'cfg', voti: 'aperti' }); close(); premiSheet(); }; }
+    });
+  }
+  sheet('Vota i premi', `<p class="mute small">Un voto per premio, non puoi votare te stesso. I vincitori si scoprono quando l'organizzatore li proclama.</p>
+  ${T.premi.map(p => { const mine = G(`voto_${p.id}_${me}`); return `<div class="pq"><b>${esc(p.n)}</b><div class="chips wrap" data-cat="${p.id}">${l.filter(t => t.id !== me).map(t => `<button type="button" data-v="${esc(t.id)}" aria-pressed="${mine && mine.v === t.id}">${esc(t.nome)}</button>`).join('')}</div></div>`; }).join('')}
+  <p class="small mute">${new Set(GA().filter(g => g.g === 'voto').map(g => g.tid)).size} di ${l.length} hanno votato.</p>
+  ${isOrg() ? '<div class="ft"><button class="btn" type="button" data-proc>Proclama i vincitori</button></div>' : ''}`, {
+    mount: (b, close) => {
+      b.addEventListener('click', ev => {
+        const x = ev.target.closest('[data-cat] button'); if (!x) return;
+        const cat = x.closest('[data-cat]').dataset.cat;
+        Store.put('giochi', `voto_${cat}_${me}`, { g: 'voto', cat, tid: me, v: x.dataset.v });
+        x.parentNode.querySelectorAll('button').forEach(y => y.setAttribute('aria-pressed', y === x));
+      });
+      const pr = b.querySelector('[data-proc]');
+      if (pr) pr.onclick = async () => { if (await ask('I vincitori diventano visibili a tutti e prendono 5 punti a premio.', 'Proclama')) { await Store.put('giochi', 'cfg', { ...gcfg(), g: 'cfg', voti: 'proclamati' }); close(); party(cupSVG(80), 'I vincitori sono…', 'Guarda nei Giochi e nel Rewind'); } };
+    }
+  });
+}
+function premioSheet() {
+  sheet('Premio per il primo in classifica', `<p class="mute small">Scrivi cosa vince chi chiude il viaggio in testa alla classifica. Lo vedono tutti nei Giochi e nel Rewind.</p><label class="f" for="pz">Premio</label><input class="i" id="pz" maxlength="120" placeholder="Es. sceglie il ristorante dell'ultima sera" value="${esc(gcfg().premio || '')}"><div class="ft"><button class="btn" type="button" data-save>Salva</button></div>`, {
+    mount: (b, close) => b.querySelector('[data-save]').onclick = () => { Store.put('giochi', 'cfg', { ...gcfg(), g: 'cfg', premio: b.querySelector('#pz').value.trim() }); close(); toast('Premio salvato'); }
+  });
+}
+function party(icon, title, sub) {
+  const w = document.createElement('div'); w.className = 'cele'; w.setAttribute('role', 'status');
+  const r = Math.random, bits = matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : Array.from({ length: 36 }, () => `<i style="left:${(r() * 100).toFixed(0)}%;background:${['#e4682b', '#f6c344', '#7fb3d1', '#3fd1a0', '#fff'][Math.floor(r() * 5)]};animation-delay:${(r() * .4).toFixed(2)}s;animation-duration:${(1.4 + r()).toFixed(2)}s"></i>`).join('');
+  w.innerHTML = `${bits}<div class="cbox">${icon}<span class="hand">${esc(title)}</span><b>${esc(sub)}</b><button class="btn" type="button">Evviva</button></div>`;
+  document.body.appendChild(w); const close = () => w.remove(); w.querySelector('button').onclick = close; setTimeout(close, 5000);
+}
+
+// ——— PROGRAMMA ———
+const openDays = new Set();
+const segPM = v => `<nav class="seg pm" aria-label="Programma o mappa"><a href="#programma" ${v === 'programma' ? 'aria-current="page"' : ''}>Giorni</a><a href="#mappa" ${v === 'mappa' ? 'aria-current="page"' : ''}>Mappa</a></nav>`;
+function renderProg() {
+  const el = $('#v-programma'), opts = optStops(), l = travellers();
+  el.innerHTML = `${segPM('programma')}<h2>Programma</h2><p style="margin-top:-6px" class="mute">${fmtD(T.start)} – ${fmtD(T.end)} · ${DAYS.length} giorni, ${DAYS.filter(d => d.base).length} notti, anello da Oslo in auto</p>
+  ${SC.length ? `<a class="scban" href="#scopri">${['preik', 'troll', 'geir'].map(k => `<img src="${imgURL(k)}" alt="" loading="lazy">`).join('')}<span><b>Scopri i ${SC.length} luoghi in foto</b><span class="hand">prima di partire →</span></span></a>` : ''}
+  ${opts.length ? `<h2>Attività facoltative</h2>${opts.map(s => { const y = l.filter(t => rsvpOf(s.opt.id, t.id) === 'si').length, f = l.filter(t => rsvpOf(s.opt.id, t.id) === 'forse').length, m = rsvpOf(s.opt.id, me); return `<a class="optsum" href="#programma" data-act="open-day" data-i="${s.i}"><span><b>${esc(s.n)}</b><br><small>${esc(dayLabel(s.i))} · ${m ? 'hai risposto: ' + (m === 'si' ? 'partecipo' : m) : '<span style="color:var(--or2);font-weight:700">manca la tua risposta</span>'}</small></span><span class="cnt">${y}/${l.length}<small>${f ? f + ' forse' : 'sì'}</small></span></a>`; }).join('')}` : ''}
+  <h2>Giorno per giorno</h2><div id="acc">${DAYS.map((d, i) => { const risk = d.stops.some(x => x.s === 'risk'); const o = openDays.has(i); return `<div class="acc${o ? ' open' : ''}"><button type="button" data-act="acc" data-i="${i}" aria-expanded="${o}"><span class="num">${pd(d.d).getDate()}<small>${pd(d.d).toLocaleDateString('it-IT', { month: 'short' })}</small></span>${cover(d, 'thumb')}<span><span class="ti">${esc(d.t)}</span>${risk ? ' <span class="tag risk">a rischio</span>' : ''}<br><span class="ro">${d.base ? 'Notte a ' + esc(d.base) : 'Volo di rientro'}</span></span><span class="chev">›</span></button><div class="body">${o ? dayHTML(d, i) : ''}</div></div>`; }).join('')}</div>`;
+}
+
+// ——— MAPPA ———
+let msel = null;
+function renderMap() {
+  $('#mseg').innerHTML = segPM('mappa');
+  const c = $('#mchips');
+  c.innerHTML = `<button type="button" data-act="msel" data-i="" aria-pressed="${msel == null}">Tutto</button>` + DAYS.slice(0, DAYS.length - 1).map((d, i) => `<button type="button" data-act="msel" data-i="${i}" aria-pressed="${msel === i}">G${i + 1}</button>`).join('');
+  const m = $('#map'), w = m.clientWidth || Math.min(innerWidth, 640), tmp = document.createElement('div');
+  tmp.innerHTML = mapSVG(msel, null, w); const s = tmp.firstElementChild;
+  m.setAttribute('viewBox', s.getAttribute('viewBox')); m.innerHTML = s.innerHTML;
+  $('#mlist').innerHTML = msel == null ? '' : dayHTML(DAYS[msel], msel);
+  $('#mpass').innerHTML = passHTML(false);
+}
+
+// ——— SPESE ———
+let spTab = 'spese';
+function renderSpese() {
+  const el = $('#v-spese');
+  const seg = `<div class="seg" role="group" aria-label="Sezione"><button type="button" data-act="sptab" data-v="spese" aria-pressed="${spTab === 'spese'}">Spese di gruppo</button><button type="button" data-act="sptab" data-v="quota" aria-pressed="${spTab === 'quota'}">Quota del viaggio</button></div>`;
+  el.innerHTML = `<h2>Spese</h2>${seg}${spTab === 'spese' ? speseHTML() : quotaHTML()}`;
+}
+function speseHTML() {
+  const all = Store.all('spese'), l = travellers();
+  const exp = all.filter(e => e.tipo !== 'saldo');
+  const { net, share } = balances(), tot = exp.reduce((a, e) => a + toEur(e.amt, e.cur, e.r), 0);
+  const tx = settleUp(net), mx = Math.max(1, ...Object.values(net).map(Math.abs));
+  const mine = me ? r2(net[me] || 0) : 0;
+  let h = `<div class="kpis"><div><small>Totale gruppo</small><b>${fmtE(tot)}</b></div><div><small>La tua parte</small><b>${fmtE(share[me] || 0)}</b></div><div><small>${mine >= 0 ? 'Ti devono' : 'Devi'}</small><b class="${mine > 0 ? 'pos' : mine < 0 ? 'neg' : ''}">${fmtE(Math.abs(mine))}</b></div></div>`;
+  if (!all.length) return h + `<div class="empty">Nessuna spesa ancora. Aggiungi il primo pieno o la prima spesa al supermercato: l'app calcola chi deve cosa a chi.</div><button class="btn fab" type="button" data-act="exp-new">+ Spesa</button>`;
+  h += `<h2>Saldi</h2>${l.map(t => { const v = r2(net[t.id] || 0), w = Math.abs(v) / mx * 50; return `<div class="bal">${av(t.id)}<div class="track" aria-hidden="true"><i style="${v >= 0 ? `left:50%;width:${w}%;background:var(--pos)` : `right:50%;width:${w}%;background:var(--neg)`}"></i></div><b style="color:${v > 0 ? 'var(--pos)' : v < 0 ? 'var(--neg)' : 'inherit'}">${v > 0 ? '+' : ''}${fmtE(v)}</b></div>`; }).join('')}`;
+  h += `<h2>Per pareggiare</h2>${tx.length ? tx.map(x => `<div class="transfer"><span><b>${esc(nameOf(x.from))}</b> dà <b>${fmtE(x.amt)}</b> a <b>${esc(nameOf(x.to))}</b></span><button class="btn sec" type="button" data-act="settle" data-from="${esc(x.from)}" data-to="${esc(x.to)}" data-amt="${x.amt}">Fatto</button></div>`).join('') : '<p class="mute">Tutti in pari.</p>'}`;
+  const byCat = {}; exp.forEach(e => { byCat[e.cat || 'altro'] = (byCat[e.cat || 'altro'] || 0) + toEur(e.amt, e.cur, e.r); });
+  const cm = Math.max(1, ...Object.values(byCat));
+  h += `<h2>Per categoria</h2>${CATS.filter(c => byCat[c[0]]).sort((a, b) => byCat[b[0]] - byCat[a[0]]).map(c => `<div class="cat"><span>${c[1]}</span><div class="bar" style="width:${byCat[c[0]] / cm * 100}%;background:${c[2]}"></div><b>${fmtE(byCat[c[0]])}</b></div>`).join('')}`;
+  const groups = {}; all.forEach(e => { (groups[e.date] = groups[e.date] || []).push(e); });
+  h += `<h2>Movimenti</h2>${Object.keys(groups).sort().reverse().map(dt => `<p class="dh">${esc(dayIdx(dt) >= 0 ? dayLabel(dayIdx(dt)) : fmtD(dt))}</p>${groups[dt].sort((a, b) => b.t - a.t).map(e => {
+    if (e.tipo === 'saldo') { const to = Object.keys(e.split || {})[0]; return `<button class="exp" type="button" data-act="exp-edit" data-id="${esc(e.id)}"><span class="ic" style="background:var(--mute)">↔</span><span><b>${esc(nameOf(e.by))} ha dato ${fmtE(e.amt)} a ${esc(nameOf(to))}</b><small>Pareggio</small></span><span class="amt">${fmtE(e.amt)}</span></button>`; }
+    const c = CAT[e.cat] || CAT.altro, n = Object.keys(e.split || {}).length;
+    return `<button class="exp" type="button" data-act="exp-edit" data-id="${esc(e.id)}"><span class="ic" style="background:${c[2]}">${esc(c[1].slice(0, 2))}</span><span><b>${esc(e.desc)}</b><small>Pagato da ${esc(nameOf(e.by))} · ${n === l.length ? 'diviso tra tutti' : 'diviso tra ' + n}${e.foto ? ' · con scontrino' : ''}${e.demo ? ' · esempio' : ''}</small></span><span class="amt">${e.cur === 'EUR' ? fmtE(e.amt) : fmtK(e.amt)}${e.cur !== 'EUR' ? `<small>${fmtE(toEur(e.amt, e.cur, e.r))}</small>` : ''}</span></button>`;
+  }).join('')}`).join('')}`;
+  return h + `<p class="mute small">Le spese in corone sono convertite al cambio di 1 € = ${rate().toLocaleString('it-IT')} NOK${isOrg() ? ' (lo cambi in Info → Cambio)' : ''}.</p><button class="btn fab" type="button" data-act="exp-new">+ Spesa</button>`;
+}
+function quotaHTML() {
+  const q = Store.get('quote', 'config');
+  if (!q) return isOrg() ? `<div class="empty">Nessuna quota impostata.<br>Se i partecipanti ti pagano una quota, imposta importo, rate e scadenze: ognuno vedrà cosa ha versato e cosa manca.</div><button class="btn wide" type="button" data-act="quota-edit">Imposta la quota</button>` : `<div class="empty">Per questo viaggio non c'è una quota da versare all'organizzatore.</div>`;
+  let h = '';
+  const mine = quotaState(me);
+  if (mine) {
+    const pct = mine.tot ? Math.min(100, mine.paid / mine.tot * 100) : 0;
+    h += `<div class="card"><small class="mute">Hai versato</small><div class="big">${fmtE(mine.paid)} <span class="mute" style="font-size:18px">di ${fmtE(mine.tot)}</span></div><div class="prog"><i style="width:${pct}%"></i></div>${mine.left ? `<b>Mancano ${fmtE(mine.left)}</b>` : '<b>Quota saldata. Grazie!</b>'}</div>
+    ${mine.rate.map(x => `<div class="inst"><b>${esc(x.n)} · ${fmtE(+x.imp)}</b><span class="tag ${x.ok ? 'ok' : x.late ? 'risk' : 'check'}">${x.ok ? 'pagata' : x.late ? 'scaduta' : 'da pagare'}</span><small>${x.entro ? 'Entro il ' + fmtD(x.entro) : ''}</small></div>`).join('')}`;
+  } else if (!isOrg()) h += `<div class="empty">Non hai una quota da versare per questo viaggio.</div>`;
+  if (q.istr) h += `<h2>Come pagare</h2><div class="card" style="white-space:pre-wrap">${esc(q.istr)}</div>`;
+  if (isOrg()) {
+    const rows = (q.chi || []).map(id => ({ id, s: quotaState(id) })).filter(r => r.s);
+    h += `<h2>Situazione del gruppo</h2><table class="ptable"><thead><tr><th>Chi</th><th class="r">Versato</th><th class="r">Manca</th><th>Prossima</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(nameOf(r.id))}</td><td class="r">${fmtE(r.s.paid)}</td><td class="r">${fmtE(r.s.left)}</td><td>${r.s.next ? `<span class="tag ${r.s.next.late ? 'risk' : 'check'}">${esc(r.s.next.n)}${r.s.next.entro ? ' · ' + fmtS(r.s.next.entro) : ''}</span>` : '<span class="tag ok">saldato</span>'}</td></tr>`).join('')}</tbody></table>
+    <div class="row" style="margin-top:14px"><button class="btn" type="button" data-act="pay-new">Registra un pagamento</button><button class="btn sec" type="button" data-act="quota-edit">Modifica quota</button></div>`;
+    const pays = Store.all('pagamenti').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    if (pays.length) h += `<h2>Pagamenti ricevuti</h2><ul class="list">${pays.map(p => `<li class="row"><span style="flex:1"><b>${esc(nameOf(p.tid))}</b> · ${fmtE(+p.imp)}<br><span class="small mute">${p.date ? fmtD(p.date) : ''}${p.nota ? ' · ' + esc(p.nota) : ''}</span></span><button class="btn ghost" type="button" data-act="pay-del" data-id="${esc(p.id)}">Elimina</button></li>`).join('')}</ul>`;
+  }
+  return h;
+}
+
+// ——— foglio spesa ———
+function expenseSheet(id, preset) {
+  const l = travellers(), e = id ? Store.get('spese', id) : null;
+  if (e && e.tipo === 'saldo') {
+    return sheet('Pareggio', `<p>${esc(nameOf(e.by))} ha dato ${fmtE(e.amt)} a ${esc(nameOf(Object.keys(e.split)[0]))}.</p><div class="ft"><button class="btn sec" type="button" data-del>Elimina il pareggio</button></div>`, {
+      mount: (b, close) => { b.querySelector('[data-del]').onclick = async () => { if (await ask('Il pareggio verrà tolto dai saldi.', 'Elimina')) { Store.del('spese', e.id); close(); } }; }
+    });
+  }
+  const st = e ? { desc: e.desc, amt: e.amt, cur: e.cur, by: e.by, among: new Set(Object.keys(e.split || {})), mode: e.mode || 'eq', ex: { ...e.split }, cat: e.cat || 'altro', date: e.date } :
+    { desc: '', amt: '', cur: 'NOK', by: me || l[0].id, among: new Set(l.map(t => t.id)), mode: 'eq', ex: {}, cat: 'cibo', date: dayIdx(today()) >= 0 ? today() : T.start, ...(preset || {}) };
+  const html = `
+  <label class="f" for="e-desc">Descrizione</label><input class="i" id="e-desc" maxlength="80" placeholder="Pieno, spesa, traghetto…" value="${esc(st.desc)}">
+  <label class="f" for="e-amt">Importo</label><div class="row" style="flex-wrap:nowrap"><input class="i" id="e-amt" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(st.amt)}" style="flex:1"><div class="chips" style="padding:0" id="e-cur">${['NOK', 'EUR'].map(c => `<button type="button" data-c="${c}" aria-pressed="${st.cur === c}">${c === 'EUR' ? '€' : 'kr'}</button>`).join('')}</div></div>
+  <p class="small mute" id="e-conv"></p>
+  <label class="f">Pagato da</label><div class="chips wrap" id="e-by">${l.map(t => `<button type="button" data-t="${esc(t.id)}" aria-pressed="${st.by === t.id}">${esc(t.nome)}</button>`).join('')}</div>
+  <label class="f">Diviso tra</label><div class="chips wrap" id="e-among">${l.map(t => `<button type="button" data-t="${esc(t.id)}" aria-pressed="${st.among.has(t.id)}">${esc(t.nome)}</button>`).join('')}</div>
+  <div class="seg" id="e-mode"><button type="button" data-m="eq" aria-pressed="${st.mode === 'eq'}">In parti uguali</button><button type="button" data-m="ex" aria-pressed="${st.mode === 'ex'}">Importi diversi</button></div>
+  <div id="e-ex"></div>
+  <label class="f">Foto dello scontrino (facoltativa)</label><div class="row"><label class="btn sec" for="e-file">${e && e.foto ? 'Cambia foto' : 'Aggiungi foto'}</label><input type="file" id="e-file" accept="image/*" hidden>${e && e.foto ? '<button class="btn ghost" type="button" data-rc>Vedi scontrino</button>' : ''}<span id="e-fn" class="small mute"></span></div>
+  <label class="f">Categoria</label><div class="chips wrap" id="e-cat">${CATS.map(c => `<button type="button" data-k="${c[0]}" aria-pressed="${st.cat === c[0]}">${c[1]}</button>`).join('')}</div>
+  <label class="f" for="e-date">Giorno</label><select class="i" id="e-date">${[T.start === st.date || DAYS.some(d => d.d === st.date) ? '' : `<option value="${esc(st.date)}">${esc(fmtD(st.date))}</option>`, ...DAYS.map((d, i) => `<option value="${d.d}" ${d.d === st.date ? 'selected' : ''}>${esc(dayLabel(i))}</option>`)].join('')}</select>
+  <p class="err" id="e-err" role="alert"></p>
+  <div class="ft">${e ? '<button class="btn sec" type="button" data-del>Elimina</button>' : ''}<button class="btn" type="button" data-save>${e ? 'Salva' : 'Aggiungi spesa'}</button></div>`;
+  sheet(e ? 'Modifica spesa' : 'Nuova spesa', html, {
+    mount: (b, close) => {
+      const amtI = b.querySelector('#e-amt');
+      const press = (wrap, attr, val) => wrap.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset[attr] === val));
+      const conv = () => { const a = +amtI.value || 0; b.querySelector('#e-conv').textContent = a ? (st.cur === 'NOK' ? '≈ ' + fmtE(a / rate()) : '≈ ' + fmtK(a * rate())) : ''; };
+      const drawEx = () => {
+        const box = b.querySelector('#e-ex');
+        if (st.mode !== 'ex') { box.innerHTML = ''; return; }
+        box.innerHTML = [...st.among].map(id => `<div class="splitrow"><span>${esc(nameOf(id))}</span><input class="i" type="number" inputmode="decimal" step="0.01" min="0" data-ex="${esc(id)}" value="${st.ex[id] ?? ''}" aria-label="Quota di ${esc(nameOf(id))}"></div>`).join('') + `<p class="small mute" id="e-left"></p>`;
+        box.querySelectorAll('[data-ex]').forEach(i => i.oninput = () => { st.ex[i.dataset.ex] = i.value === '' ? '' : +i.value; left(); });
+        left();
+      };
+      const left = () => { const p = b.querySelector('#e-left'); if (!p) return; const s = [...st.among].reduce((a, id) => a + (+st.ex[id] || 0), 0), d = r2((+amtI.value || 0) - s); p.textContent = d === 0 ? 'Le quote tornano.' : (d > 0 ? 'Mancano ' : 'Troppo di ') + Math.abs(d).toLocaleString('it-IT') + (st.cur === 'EUR' ? ' €' : ' kr'); };
+      amtI.oninput = () => { conv(); left(); };
+      b.querySelector('#e-cur').onclick = ev => { const x = ev.target.closest('button'); if (!x) return; st.cur = x.dataset.c; press(b.querySelector('#e-cur'), 'c', st.cur); conv(); left(); };
+      b.querySelector('#e-by').onclick = ev => { const x = ev.target.closest('button'); if (!x) return; st.by = x.dataset.t; press(b.querySelector('#e-by'), 't', st.by); };
+      b.querySelector('#e-among').onclick = ev => { const x = ev.target.closest('button'); if (!x) return; const t = x.dataset.t; st.among.has(t) ? st.among.delete(t) : st.among.add(t); x.setAttribute('aria-pressed', st.among.has(t)); drawEx(); };
+      b.querySelector('#e-mode').onclick = ev => { const x = ev.target.closest('button'); if (!x) return; st.mode = x.dataset.m; press(b.querySelector('#e-mode'), 'm', st.mode); drawEx(); };
+      b.querySelector('#e-cat').onclick = ev => { const x = ev.target.closest('button'); if (!x) return; st.cat = x.dataset.k; press(b.querySelector('#e-cat'), 'k', st.cat); };
+      conv(); drawEx();
+      b.querySelector('#e-file').onchange = ev => { st.file = ev.target.files[0]; b.querySelector('#e-fn').textContent = st.file ? 'Foto pronta: ' + st.file.name.slice(0, 30) : ''; };
+      const rc = b.querySelector('[data-rc]'); if (rc) rc.onclick = () => viewImage(e.foto, 'Scontrino · ' + e.desc);
+      if (e) b.querySelector('[data-del]').onclick = async () => { if (await ask('La spesa verrà tolta dai saldi di tutti.', 'Elimina')) { Store.del('spese', e.id); close(); toast('Spesa eliminata'); } };
+      b.querySelector('[data-save]').onclick = async () => {
+        const err = b.querySelector('#e-err'), amt = r2(+amtI.value), ids = [...st.among];
+        let desc = b.querySelector('#e-desc').value.trim();
+        if (!(amt > 0)) return err.textContent = 'Scrivi un importo maggiore di zero.';
+        if (!ids.length) return err.textContent = 'Scegli almeno una persona con cui dividere.';
+        if (!desc) desc = (CAT[st.cat] || CAT.altro)[1];
+        let split = {};
+        if (st.mode === 'ex') {
+          const s = r2(ids.reduce((a, id) => a + (+st.ex[id] || 0), 0));
+          if (Math.abs(s - amt) > 0.009) return err.textContent = 'Le quote devono sommare all\'importo totale.';
+          ids.forEach(id => split[id] = r2(+st.ex[id] || 0));
+        } else {
+          const cents = Math.round(amt * 100), n = ids.length, base_ = Math.floor(cents / n); let rem = cents - base_ * n;
+          ids.forEach(id => { split[id] = (base_ + (rem-- > 0 ? 1 : 0)) / 100; });
+        }
+        const doc = { tipo: 'spesa', desc, amt, cur: st.cur, r: st.cur === 'EUR' ? 1 : (e && e.cur === 'NOK' ? e.r : rate()), by: st.by, split, mode: st.mode, cat: st.cat, date: b.querySelector('#e-date').value, t: e ? e.t : Date.now(), autore: me };
+        if (e && e.demo) doc.demo = true;
+        if (e && e.foto) doc.foto = e.foto;
+        if (st.file) { try { const c = await compress(st.file, 1400, .8); doc.foto = await Store.savePhoto(c.b); } catch (err) { toast('La foto dello scontrino non è stata letta'); } }
+        close();
+        const ok = await Store.put('spese', e ? e.id : Store.newId(), doc);
+        if (ok) toast(e ? 'Spesa aggiornata' : 'Spesa aggiunta');
+      };
+    }
+  });
+}
+
+// ——— foglio quota e pagamenti ———
+function quotaSheet() {
+  const q = Store.get('quote', 'config') || { tot: '', rate: [{ n: 'Acconto', imp: '', entro: '' }, { n: 'Saldo', imp: '', entro: '' }], chi: travellers().filter(t => !t.org).map(t => t.id), istr: '' };
+  const st = JSON.parse(JSON.stringify(q)); st.chi = new Set(st.chi);
+  const rowsH = () => st.rate.map((x, i) => `<div class="card" style="padding:12px"><div class="row" style="flex-wrap:nowrap"><input class="i" data-r="${i}" data-f="n" value="${esc(x.n)}" aria-label="Nome della rata" style="flex:1"><button class="btn ghost" type="button" data-rm="${i}" aria-label="Togli la rata">Togli</button></div><div class="row" style="flex-wrap:nowrap;margin-top:8px"><input class="i" data-r="${i}" data-f="imp" type="number" inputmode="decimal" min="0" placeholder="Importo €" value="${esc(x.imp)}" aria-label="Importo"><input class="i" data-r="${i}" data-f="entro" type="date" value="${esc(x.entro)}" aria-label="Scadenza"></div></div>`).join('');
+  sheet('Quota del viaggio', `
+  <label class="f" for="q-tot">Quota a persona (€)</label><input class="i" id="q-tot" type="number" inputmode="decimal" min="0" value="${esc(st.tot)}">
+  <label class="f">Chi la paga</label><div class="chips wrap" id="q-chi">${travellers().map(t => `<button type="button" data-t="${esc(t.id)}" aria-pressed="${st.chi.has(t.id)}">${esc(t.nome)}</button>`).join('')}</div>
+  <label class="f">Rate</label><div id="q-rows">${rowsH()}</div><button class="btn sec" type="button" id="q-add">+ Aggiungi rata</button>
+  <label class="f" for="q-istr">Come pagare (lo vedono tutti)</label><textarea class="i" id="q-istr" placeholder="Es. bonifico o contanti a Daniele">${esc(st.istr || '')}</textarea>
+  <p class="err" id="q-err" role="alert"></p>
+  <div class="ft">${Store.get('quote', 'config') ? '<button class="btn sec" type="button" data-del>Togli la quota</button>' : ''}<button class="btn" type="button" data-save>Salva</button></div>`, {
+    mount: (b, close) => {
+      const rows = b.querySelector('#q-rows');
+      const bind = () => { rows.querySelectorAll('[data-r]').forEach(i => i.oninput = () => { st.rate[+i.dataset.r][i.dataset.f] = i.value; }); rows.querySelectorAll('[data-rm]').forEach(x => x.onclick = () => { st.rate.splice(+x.dataset.rm, 1); rows.innerHTML = rowsH(); bind(); }); };
+      bind();
+      b.querySelector('#q-add').onclick = () => { st.rate.push({ n: 'Rata ' + (st.rate.length + 1), imp: '', entro: '' }); rows.innerHTML = rowsH(); bind(); };
+      b.querySelector('#q-chi').onclick = ev => { const x = ev.target.closest('button'); if (!x) return; st.chi.has(x.dataset.t) ? st.chi.delete(x.dataset.t) : st.chi.add(x.dataset.t); x.setAttribute('aria-pressed', st.chi.has(x.dataset.t)); };
+      const del = b.querySelector('[data-del]');
+      if (del) del.onclick = async () => { if (await ask('La quota sparirà per tutti. I pagamenti registrati restano.', 'Togli')) { Store.del('quote', 'config'); close(); } };
+      b.querySelector('[data-save]').onclick = () => {
+        const tot = r2(+b.querySelector('#q-tot').value), err = b.querySelector('#q-err');
+        const rate_ = st.rate.filter(x => +x.imp > 0).map(x => ({ n: x.n.trim() || 'Rata', imp: r2(+x.imp), entro: x.entro }));
+        if (!(tot > 0)) return err.textContent = 'Scrivi la quota a persona.';
+        const s = r2(rate_.reduce((a, x) => a + x.imp, 0));
+        if (rate_.length && Math.abs(s - tot) > 0.009) return err.textContent = `Le rate sommano ${fmtE(s)}: devono fare ${fmtE(tot)}.`;
+        Store.put('quote', 'config', { tot, rate: rate_.length ? rate_ : [{ n: 'Quota', imp: tot, entro: '' }], chi: [...st.chi], istr: b.querySelector('#q-istr').value.trim(), ...(q.demo ? { demo: true } : {}) });
+        close(); toast('Quota salvata');
+      };
+    }
+  });
+}
+function paySheet() {
+  const q = Store.get('quote', 'config'); if (!q) return;
+  const chi = q.chi || [];
+  let tid = chi[0];
+  sheet('Pagamento ricevuto', `
+  <label class="f">Da chi</label><div class="chips wrap" id="p-who">${chi.map(id => `<button type="button" data-t="${esc(id)}" aria-pressed="${id === tid}">${esc(nameOf(id))}</button>`).join('')}</div>
+  <label class="f" for="p-imp">Importo (€)</label><input class="i" id="p-imp" type="number" inputmode="decimal" min="0">
+  <label class="f" for="p-date">Data</label><input class="i" id="p-date" type="date" value="${realToday()}">
+  <label class="f" for="p-nota">Nota</label><input class="i" id="p-nota" maxlength="80" placeholder="Bonifico, contanti…">
+  <p class="err" id="p-err" role="alert"></p>
+  <div class="ft"><button class="btn" type="button" data-save>Registra</button></div>`, {
+    mount: (b, close) => {
+      const fill = () => { const s = quotaState(tid); if (s && s.next) b.querySelector('#p-imp').placeholder = 'Prossima rata: ' + s.next.imp; };
+      fill();
+      b.querySelector('#p-who').onclick = ev => { const x = ev.target.closest('button'); if (!x) return; tid = x.dataset.t; b.querySelectorAll('#p-who button').forEach(y => y.setAttribute('aria-pressed', y === x)); fill(); };
+      b.querySelector('[data-save]').onclick = () => {
+        const imp = r2(+b.querySelector('#p-imp').value);
+        if (!tid) return b.querySelector('#p-err').textContent = 'Scegli chi ha pagato.';
+        if (!(imp > 0)) return b.querySelector('#p-err').textContent = 'Scrivi l\'importo.';
+        Store.put('pagamenti', Store.newId(), { tid, imp, date: b.querySelector('#p-date').value, nota: b.querySelector('#p-nota').value.trim(), t: Date.now() });
+        close(); toast('Pagamento registrato');
+      };
+    }
+  });
+}
+
+// ——— foglio avviso e ritrovo ———
+function newsSheet(preset) {
+  let tipo = (preset && preset.tipo) || 'info';
+  const di = dayIdx(today());
+  sheet('Nuovo avviso', `
+  <div class="chips wrap" id="a-tipo">${Object.entries(AV_T).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === tipo}">${v}</button>`).join('')}</div>
+  <label class="f" for="a-txt">Messaggio</label><textarea class="i" id="a-txt" maxlength="600" placeholder="Es. Domani si parte mezz'ora prima per il traghetto">${esc((preset && preset.txt) || '')}</textarea>
+  <label class="f" for="a-day">Riguarda il giorno</label><select class="i" id="a-day"><option value="">Nessuno in particolare</option>${DAYS.map((d, i) => `<option value="${i}" ${i === di ? 'selected' : ''}>${esc(dayLabel(i))}</option>`).join('')}</select>
+  <p class="err" id="a-err" role="alert"></p>
+  <div class="ft"><button class="btn" type="button" data-save>Pubblica</button></div>`, {
+    mount: (b, close) => {
+      b.querySelector('#a-tipo').onclick = ev => { const x = ev.target.closest('button'); if (!x) return; tipo = x.dataset.k; b.querySelectorAll('#a-tipo button').forEach(y => y.setAttribute('aria-pressed', y === x)); };
+      b.querySelector('[data-save]').onclick = () => {
+        const txt = b.querySelector('#a-txt').value.trim();
+        if (!txt) return b.querySelector('#a-err').textContent = 'Scrivi il messaggio.';
+        const dv = b.querySelector('#a-day').value;
+        Store.put('avvisi', Store.newId(), { txt, tipo, by: me, t: Date.now(), day: dv === '' ? null : +dv });
+        close(); toast('Avviso pubblicato');
+      };
+    }
+  });
+}
+function ritSheet(i) {
+  const d = DAYS[i], r = ritOf(i);
+  sheet('Ritrovo di ' + fmtD(d.d), `
+  <label class="f" for="r-h">Ora di partenza</label><input class="i" id="r-h" type="time" value="${esc(r.h)}">
+  <label class="f" for="r-dove">Dove</label><input class="i" id="r-dove" maxlength="120" value="${esc(r.dove)}">
+  <label class="switch"><input type="checkbox" id="r-news" checked><span>Pubblica anche come avviso, così lo vedono tutti in cima all'app</span></label>
+  <div class="ft">${Store.get('ritrovi', String(i)) ? '<button class="btn sec" type="button" data-reset>Torna all\'orario previsto</button>' : ''}<button class="btn" type="button" data-save>Salva</button></div>`, {
+    mount: (b, close) => {
+      const rs = b.querySelector('[data-reset]'); if (rs) rs.onclick = () => { Store.del('ritrovi', String(i)); close(); };
+      b.querySelector('[data-save]').onclick = () => {
+        const h = b.querySelector('#r-h').value || r.h, dove = b.querySelector('#r-dove').value.trim() || r.dove;
+        Store.put('ritrovi', String(i), { h, dove, by: me, t: Date.now() });
+        if (b.querySelector('#r-news').checked) Store.put('avvisi', Store.newId(), { txt: `${fmtD(d.d)}: partenza alle ${h}. ${dove}`, tipo: 'cambio', by: me, t: Date.now(), day: i });
+        close(); toast('Ritrovo aggiornato');
+      };
+    }
+  });
+}
+
+// ——— FOTO ———
+let fotoFilter = 'tutte';
+const imgQueue = new Set();
+function photoList() {
+  let l = Store.all('foto');
+  if (fotoFilter === 'mie') l = l.filter(f => f.by === me);
+  if (fotoFilter === 'amate') l = l.filter(f => f.top || hearts(f.id).length);
+  return l.sort((a, b) => (a.day - b.day) || (a.t - b.t));
+}
+function renderFoto() {
+  const el = $('#v-foto'), all = Store.all('foto'), l = photoList();
+  const groups = {}; l.forEach(f => (groups[f.day] = groups[f.day] || []).push(f));
+  el.innerHTML = `<h2>Foto del gruppo</h2>
+  <div class="upl"><label class="btn" for="filein">Carica foto</label><span class="mute small">${all.length} foto · le vede solo chi viaggia</span></div>
+  <div class="chips">${[['tutte', 'Tutte'], ['amate', 'Più amate'], ['mie', 'Le mie']].map(([k, v]) => `<button type="button" data-act="ffilter" data-v="${k}" aria-pressed="${fotoFilter === k}">${v}</button>`).join('')}</div>
+  ${!l.length ? `<div class="empty">${all.length ? 'Nessuna foto con questo filtro.' : 'Ancora nessuna foto. Le foto caricate qui finiscono nel Rewind di fine viaggio.'}</div>` :
+    Object.keys(groups).sort((a, b) => a - b).map(k => `<p class="dh">${esc(dayLabel(+k))}</p><div class="grid">${groups[k].map(f => { const n = hearts(f.id).length; return `<button type="button" data-act="lb" data-id="${esc(f.id)}" aria-label="${esc(f.cap || 'Foto di ' + nameOf(f.by))}"><img alt="" data-ref='${esc(JSON.stringify(f.thumb || f.full))}'>${n ? `<span class="h">${heartSVG(true)}${n}</span>` : ''}${f.top ? '<span class="star" aria-hidden="true">★</span>' : ''}</button>`; }).join('')}</div>`).join('')}`;
+  hydrate(el);
+  if (curView === 'foto') { const mx = Math.max(0, ...all.map(f => f.t)); if (mx > (ls('seenFoto') || 0)) ls('seenFoto', mx); }
+}
+function hydrate(root) {
+  root.querySelectorAll('img[data-ref]').forEach(async img => {
+    let ref; try { ref = JSON.parse(img.dataset.ref); } catch (e) { return; }
+    img.removeAttribute('data-ref');
+    const u = await Store.photoURL(ref);
+    if (u) img.src = u;
+  });
+}
+const heartSVG = f => `<svg viewBox="0 0 24 24" width="14" height="14" fill="${f ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-9.5-9.3C1.1 8.3 3.3 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.7 0 5.9 3.8 4.5 7.2C19.5 16.4 12 21 12 21z"/></svg>`;
+
+async function compress(file, max, q) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(b => r({ b, w: c.width, h: c.height }), 'image/jpeg', q));
+  } finally { URL.revokeObjectURL(url); }
+}
+function uploadSheet(files) {
+  if (!Store.canUpload) return toast('Il caricamento delle foto non è disponibile per te su questa pagina.');
+  const di = dayIdx(today()), def = di >= 0 ? di : (phase() === 'pre' ? -1 : DAYS.length);
+  let day = def;
+  sheet(`Carica ${files.length} ${files.length === 1 ? 'foto' : 'foto'}`, `
+  <label class="f">Di quale giorno?</label><div class="chips" id="u-day">${[-1, ...DAYS.map((_, i) => i), DAYS.length].map(i => `<button type="button" data-i="${i}" aria-pressed="${i === day}">${i < 0 ? 'Prima' : i >= DAYS.length ? 'Dopo' : 'G' + (i + 1)}</button>`).join('')}</div>
+  <label class="f" for="u-cap">Didascalia (facoltativa)</label><input class="i" id="u-cap" maxlength="140" placeholder="Es. In cima al Preikestolen">
+  <p class="small mute" id="u-st" role="status"></p>
+  <div class="ft"><button class="btn" type="button" data-go>Carica</button></div>`, {
+    mount: (b, close) => {
+      b.querySelector('#u-day').onclick = ev => { const x = ev.target.closest('button'); if (!x) return; day = +x.dataset.i; b.querySelectorAll('#u-day button').forEach(y => y.setAttribute('aria-pressed', y === x)); };
+      setTimeout(() => { const x = b.querySelector(`#u-day [aria-pressed=true]`); x && x.scrollIntoView({ inline: 'center', block: 'nearest' }); }, 80);
+      b.querySelector('[data-go]').onclick = async ev => {
+        ev.target.disabled = true;
+        const cap = b.querySelector('#u-cap').value.trim(), stE = b.querySelector('#u-st');
+        let ok = 0;
+        for (const [n, f] of [...files].entries()) {
+          stE.textContent = `Carico ${n + 1} di ${files.length}…`;
+          try {
+            const full = await compress(f, 1600, .82), th = await compress(f, 480, .74);
+            const fr = await Store.savePhoto(full.b), tr_ = await Store.savePhoto(th.b);
+            await Store.put('foto', Store.newId(), { by: me, day, cap, t: Date.now() + n, w: full.w, h: full.h, full: fr, thumb: tr_, top: false });
+            ok++;
+          } catch (e) { console.warn(e); }
+        }
+        close();
+        toast(ok === files.length ? (ok === 1 ? 'Foto caricata' : ok + ' foto caricate') : `Caricate ${ok} su ${files.length}: alcune non sono state lette`);
+        if (curView !== 'foto') location.hash = '#foto';
+      };
+    }
+  });
+}
+function lightbox(id) {
+  const l = photoList(); let idx = Math.max(0, l.findIndex(f => f.id === id));
+  const w = document.createElement('div'); w.className = 'lb'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Foto');
+  const slide = f => {
+    const hs = hearts(f.id), mine = hs.some(h => h.tid === me), can = f.by === me || isOrg(), cons = (Store.get('consensi', f.by) || {}).ok;
+    return `<div class="slide" data-id="${esc(f.id)}"><img alt="${esc(f.cap || '')}" data-ref='${esc(JSON.stringify(f.full))}'><div class="cap">${f.cap ? `<p>${esc(f.cap)}</p>` : ''}<small>${esc(nameOf(f.by))} · ${esc(dayLabel(f.day))}${hs.length ? ' · piace a ' + hs.map(h => esc(nameOf(h.tid))).join(', ') : ''}${isOrg() && cons ? ' · ok per i social' : ''}</small>
+    <div class="acts">${me ? `<button type="button" data-a="heart" aria-pressed="${mine}">${heartSVG(mine)} Mi piace</button>` : ''}${isOrg() ? `<button type="button" data-a="top" aria-pressed="${!!f.top}">★ Nel Rewind</button>` : ''}${can ? `<button type="button" data-a="del">Elimina</button>` : ''}</div></div></div>`;
+  };
+  w.innerHTML = `<div class="top"><button type="button" data-a="close" aria-label="Chiudi">×</button><span class="mute small" id="lb-n"></span><span style="flex:1"></span><button type="button" data-a="prev" aria-label="Precedente">‹</button><button type="button" data-a="next" aria-label="Successiva">›</button></div><div class="track">${l.map(slide).join('')}</div>`;
+  document.body.appendChild(w);
+  const track = w.querySelector('.track');
+  hydrate(w);
+  const count = () => { idx = Math.round(track.scrollLeft / track.clientWidth); w.querySelector('#lb-n').textContent = `${idx + 1} di ${l.length}`; };
+  track.scrollTo({ left: idx * track.clientWidth }); count();
+  track.addEventListener('scroll', () => requestAnimationFrame(count), { passive: true });
+  const go = n => { idx = Math.max(0, Math.min(l.length - 1, n)); track.scrollTo({ left: idx * track.clientWidth, behavior: 'smooth' }); };
+  w.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(idx + 1); if (e.key === 'ArrowLeft') go(idx - 1); });
+  w.tabIndex = -1; w.focus();
+  w.onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a, s = b.closest('.slide'), f = s && Store.get('foto', s.dataset.id);
+    if (a === 'close') return w.remove();
+    if (a === 'prev') return go(idx - 1);
+    if (a === 'next') return go(idx + 1);
+    if (!f) return;
+    if (a === 'heart') {
+      const k = f.id + '_' + me, on = !Store.get('reazioni', k);
+      on ? Store.put('reazioni', k, { f: f.id, tid: me, t: Date.now() }) : Store.del('reazioni', k);
+      b.setAttribute('aria-pressed', on); b.innerHTML = heartSVG(on) + ' Mi piace';
+    }
+    if (a === 'top') { Store.put('foto', f.id, { ...f, top: !f.top }); b.setAttribute('aria-pressed', !f.top); }
+    if (a === 'del' && await ask('La foto verrà tolta per tutti.', 'Elimina')) {
+      await Store.del('foto', f.id); Store.dropPhoto(f.full); Store.dropPhoto(f.thumb);
+      Store.all('reazioni').filter(r => r.f === f.id).forEach(r => Store.del('reazioni', r.id));
+      w.remove(); toast('Foto eliminata');
+    }
+  };
+}
+
+function viewImage(ref, title) {
+  const w = document.createElement('div'); w.className = 'lb'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', title);
+  w.innerHTML = `<div class="top"><button type="button" aria-label="Chiudi">×</button><span class="small" style="color:#cfe0ea">${esc(title)}</span></div><div class="track"><div class="slide"><img alt="${esc(title)}" data-ref='${esc(JSON.stringify(ref))}'></div></div>`;
+  document.body.appendChild(w); hydrate(w); w.querySelector('button').onclick = () => w.remove();
+}
+// ——— REWIND ———
+const rw = { open: false, i: 0, slides: [], timer: null };
+function rewindSlides() {
+  const bases = DAYS.filter(d => d.base), stops = DAYS.flatMap(d => d.stops).filter(s => !['volo', 'auto'].includes(s.c));
+  const cnt = c => stops.filter(s => s.c === c).length;
+  const suns = bases.map(d => ({ d, s: sun(d.d, d.ll[0], d.ll[1]) }));
+  const light = Math.round(suns.reduce((a, x) => a + x.s.h, 0)), late = suns.reduce((a, x) => x.s.set > a.s.set ? x : a, suns[0]);
+  const fotos = Store.all('foto'), reac = Store.all('reazioni');
+  const ranked = fotos.map(f => ({ f, n: reac.filter(r => r.f === f.id).length + (f.top ? 5 : 0) })).sort((a, b) => b.n - a.n).slice(0, 7);
+  const exp = Store.all('spese').filter(e => e.tipo !== 'saldo'), spent = exp.reduce((a, e) => a + toEur(e.amt, e.cur, e.r), 0);
+  const fbs = Store.all('feedback'), favs = {}; fbs.forEach(f => { if (f.giorno != null && f.giorno !== '') favs[f.giorno] = (favs[f.giorno] || 0) + 1; });
+  const fav = Object.entries(favs).sort((a, b) => b[1] - a[1])[0];
+  const quotes = fbs.filter(f => f.momento).slice(0, 2);
+  const names = travellers().map(t => t.nome);
+  const S = [];
+  const P = passport(), useSeen = P.seen.length > 0, cnt2 = c => useSeen ? P.seen.filter(s => s.c === c).length : cnt(c);
+  const diary = Store.all('diario').sort((x, y) => x.day - y.day);
+  S.push(`<div class="sl cov"><div class="covart">${ART.card('benvenuto')}</div><img src="logo.png" alt="" class="rwlogo"><span class="hand">il nostro viaggio</span><h2>${esc(T.titolo)}</h2><p class="lead">${fmtD(T.start)} – ${fmtD(T.end)}</p><p class="lead">${esc(names.join(', '))}</p></div>`);
+  S.push(`<div class="sl">${mapSVG(null, 'rw')}<h2 style="font-size:32px">${DAYS.length} giorni, ${new Set(bases.map(d => d.base)).size} basi</h2><p class="lead">Un anello da Oslo al Preikestolen, su per i fiordi fino a Trollstigen e ritorno.</p></div>`);
+  S.push(`<div class="sl"><span class="hand">in numeri</span>${useSeen ? `<p class="lead">${P.seen.length} tappe timbrate su ${P.all.length}</p>` : ''}<div class="nums"><div><b>${cnt2('cascata')}</b><small>cascate</small></div><div><b>${cnt2('ghiacciaio')}</b><small>ghiacciai</small></div><div><b>${cnt2('traghetto')}</b><small>traghetti e crociere</small></div><div><b>${cnt2('panorama') + cnt2('funivia')}</b><small>panorami dall'alto</small></div></div><p class="lead">${light} ore di luce in ${bases.length} giorni. Il tramonto più tardi: ${esc(late.s.set)} a ${esc(late.d.base)}.</p></div>`);
+  if (ranked.length) S.push({ html: `<div class="sl"><span class="hand">i vostri scatti</span><div class="collage">${ranked.map(r => `<img alt="" data-ref='${esc(JSON.stringify(r.f.thumb || r.f.full))}'>`).join('')}</div><p class="lead">${fotos.length} foto e ${reac.length} cuori.</p></div>`, hyd: true });
+  if (fav || quotes.length) S.push(`<div class="sl"><span class="hand">il momento più bello</span>${fav ? `<h2 style="font-size:34px">${esc(DAYS[+fav[0]].t)}</h2><p class="lead">Il giorno preferito del gruppo (${fav[1]} ${fav[1] === 1 ? 'voto' : 'voti'}).</p>` : ''}${quotes.map(q => `<q>${esc(q.momento.slice(0, 150))}</q><p class="who">${esc(nameOf(q.id))}</p>`).join('')}</div>`);
+  const PT = points(), lb = travellers().map(t => ({ t, p: (PT[t.id] || { tot: 0 }).tot })).sort((x, y) => y.p - x.p);
+  if (lb.some(x => x.p > 0)) S.push(`<div class="sl"><span class="hand">la classifica</span><div class="podium">${lb.slice(0, 3).map((x, i) => `<div class="pd p${i + 1}">${av(x.t.id)}<b>${esc(x.t.nome)}</b><small>${x.p} punti</small><i>${i + 1}</i></div>`).join('')}</div>${gcfg().premio ? `<p class="lead">${esc(lb[0].t.nome)} vince: ${esc(gcfg().premio)}</p>` : ''}</div>`);
+  if (gcfg().voti === 'proclamati') S.push(`<div class="sl"><span class="hand">i premi del viaggio</span><div class="awards rwa">${awardWinners().filter(w => w.ids.length).map(w => `<div class="aw">${cupSVG(36)}<span><small>${esc(w.p.n)}</small><b>${w.ids.map(id => esc(nameOf(id))).join(' e ')}</b></span></div>`).join('')}</div></div>`);
+  const won = P.badges.filter(b => b.done);
+  if (won.length) S.push(`<div class="sl"><span class="hand">i badge del gruppo</span><h2 style="font-size:34px">${won.length} su ${P.badges.length}</h2><div class="rwb">${won.map(b => `<div>${badgeSVG(b, 72)}<small>${esc(b.n)}</small></div>`).join('')}</div></div>`);
+  if (diary.length) S.push(`<div class="sl"><span class="hand">dal diario di bordo</span>${diary.slice(-3).map(e => `<q>${esc(e.txt.slice(0, 140))}</q><p class="who">${esc(nameOf(e.tid))} · ${esc(dayLabel(e.day))}</p>`).join('')}</div>`);
+  if (exp.length) {
+    const bc = {}; exp.forEach(e => bc[e.cat || 'altro'] = (bc[e.cat || 'altro'] || 0) + toEur(e.amt, e.cur, e.r));
+    const top = Object.entries(bc).sort((a, b) => b[1] - a[1])[0];
+    S.push(`<div class="sl"><span class="hand">i conti</span><div class="nums"><div><b style="font-size:30px">${fmtE(spent)}</b><small>spese condivise</small></div><div><b style="font-size:30px">${fmtE(spent / Math.max(1, travellers().length))}</b><small>a testa</small></div></div><p class="lead">La voce più pesante: ${esc((CAT[top[0]] || CAT.altro)[1].toLowerCase())}, ${fmtE(top[1])}.</p></div>`);
+  }
+  const fbMine = Store.get('feedback', me);
+  S.push(`<div class="sl"><img src="logo.png" alt="" class="rwlogo sm"><span class="hand">alla prossima</span><h2>Tusen takk!</h2>${T.prossimi.map(p => `<div class="next"><b>${esc(p.t)}</b><br><span>${esc(p.d)} · ${esc(p.p)}</span></div>`).join('')}${me && !fbMine ? '<button class="btn" type="button" data-rwfb>Lascia il tuo feedback</button>' : ''}</div>`);
+  return S.map(s => typeof s === 'string' ? { html: s } : s);
+}
+function rewind() {
+  rw.slides = rewindSlides(); rw.i = 0; rw.open = true;
+  const w = document.createElement('div'); w.className = 'rw'; w.id = 'rw'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Rewind del viaggio');
+  w.innerHTML = `<div class="bars">${rw.slides.map(() => '<i><b></b></i>').join('')}</div><button class="close" type="button" aria-label="Chiudi">×</button><div class="stage"><button class="zone l" type="button" aria-label="Indietro"></button><button class="zone r" type="button" aria-label="Avanti"></button><div id="rw-s"></div></div>`;
+  document.body.appendChild(w);
+  w.querySelector('.close').onclick = rwClose;
+  w.querySelector('.zone.l').onclick = () => rwGo(rw.i - 1);
+  w.querySelector('.zone.r').onclick = () => rwGo(rw.i + 1);
+  w.addEventListener('keydown', e => { if (e.key === 'ArrowRight') rwGo(rw.i + 1); if (e.key === 'ArrowLeft') rwGo(rw.i - 1); });
+  w.tabIndex = -1; w.focus();
+  rwGo(0);
+}
+function rwGo(n) {
+  const w = $('#rw'); if (!w) return;
+  if (n >= rw.slides.length) return rwClose();
+  rw.i = Math.max(0, n); clearTimeout(rw.timer);
+  const dur = rw.i === 1 ? 7000 : 6000, s = rw.slides[rw.i];
+  w.querySelectorAll('.bars i').forEach((b, k) => { b.className = k < rw.i ? 'done' : k === rw.i ? 'now' : ''; const x = b.firstChild; x.style.animationDuration = dur + 'ms'; x.style.width = ''; });
+  const st = $('#rw-s'); st.innerHTML = s.html;
+  const route = st.querySelector('.route-anim'); if (route) { const len = route.getTotalLength ? route.getTotalLength() : 4000; route.style.setProperty('--len', len); }
+  if (s.hyd) hydrate(st);
+  const fb = st.querySelector('[data-rwfb]'); if (fb) fb.onclick = () => { rwClose(); feedbackSheet(); };
+  rw.timer = setTimeout(() => rwGo(rw.i + 1), dur);
+}
+function rwClose() { clearTimeout(rw.timer); rw.open = false; const w = $('#rw'); if (w) w.remove(); }
+
+// ——— feedback ———
+function feedbackSheet() {
+  const f = Store.get('feedback', me) || {}, st = { stelle: f.stelle || 0, nps: f.nps ?? null, torna: f.torna || '' };
+  sheet('Com\'è andata?', `
+  <label class="f">Il viaggio nel complesso</label><div class="stars" id="f-st">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" aria-pressed="${st.stelle === n}" aria-label="${n} su 5">${n}</button>`).join('')}</div>
+  <label class="f" for="f-day">Il giorno che ti è piaciuto di più</label><select class="i" id="f-day"><option value="">—</option>${DAYS.map((d, i) => `<option value="${i}" ${+f.giorno === i && f.giorno !== '' && f.giorno != null ? 'selected' : ''}>${esc(dayLabel(i))} · ${esc(d.t)}</option>`).join('')}</select>
+  <label class="f" for="f-mom">Il momento più bello</label><textarea class="i" id="f-mom" maxlength="400">${esc(f.momento || '')}</textarea>
+  <label class="f" for="f-mig">Cosa cambieresti</label><textarea class="i" id="f-mig" maxlength="600">${esc(f.migliorare || '')}</textarea>
+  <label class="f">Quanto lo consiglieresti a un amico? (0–10)</label><div class="nps" id="f-nps">${[...Array(11).keys()].map(n => `<button type="button" data-n="${n}" aria-pressed="${st.nps === n}">${n}</button>`).join('')}</div>
+  <label class="f">Rifaresti un viaggio con noi?</label><div class="chips" id="f-tor">${[['si', 'Sì'], ['forse', 'Forse'], ['no', 'No']].map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${st.torna === k}">${v}</button>`).join('')}</div>
+  <p class="err" id="f-err" role="alert"></p>
+  <div class="ft"><button class="btn" type="button" data-save>Invia</button></div>`, {
+    mount: (b, close) => {
+      const pick = (sel, key, attr, cast) => b.querySelector(sel).onclick = ev => { const x = ev.target.closest('button'); if (!x) return; st[key] = cast(x.dataset[attr]); b.querySelectorAll(sel + ' button').forEach(y => y.setAttribute('aria-pressed', y === x)); };
+      pick('#f-st', 'stelle', 'n', Number); pick('#f-nps', 'nps', 'n', Number); pick('#f-tor', 'torna', 'k', String);
+      b.querySelector('[data-save]').onclick = () => {
+        if (!st.stelle) return b.querySelector('#f-err').textContent = 'Dai almeno un voto da 1 a 5.';
+        const dv = b.querySelector('#f-day').value;
+        Store.put('feedback', me, { stelle: st.stelle, giorno: dv === '' ? null : +dv, momento: b.querySelector('#f-mom').value.trim(), migliorare: b.querySelector('#f-mig').value.trim(), nps: st.nps, torna: st.torna, t: Date.now() });
+        close(); toast('Grazie!');
+      };
+    }
+  });
+}
+
+// ——— INFO ———
+let simOpen = false;
+function renderInfo() {
+  const el = $('#v-info'), t = meT(), l = travellers(), cons = (Store.get('consensi', me) || {}).ok, bag = ls('bag') || {};
+  let h = `<h2>Il tuo profilo</h2>`;
+  h += t ? `<div class="person">${av(me).replace('class="av"', 'class="av"')}<span style="flex:1"><b>${esc(t.nome)}</b>${t.org ? ' <span class="tag ok">organizzatore</span>' : ''}<br><span class="small mute">L'app ricorda chi sei su questo dispositivo</span></span><button class="btn sec" type="button" data-act="who">Cambia</button></div>
+  <label class="switch"><input type="checkbox" data-act="consent" ${cons ? 'checked' : ''}><span><b>Le mie foto possono essere usate per raccontare i viaggi</b><br><span class="small mute">Su Instagram e nei materiali dei prossimi viaggi. Puoi cambiare idea quando vuoi.</span></span></label>`
+    : `<button class="btn" type="button" data-act="who">Dimmi chi sei</button>`;
+  h += `<h2>Chi viaggia</h2>${l.map(p => `<div class="person">${av(p.id)}<span style="flex:1"><b>${esc(p.nome)}</b>${p.org ? ' <span class="tag ok">organizzatore</span>' : ''}</span>${isOrg() && p.id !== me ? `<button class="btn ghost" type="button" data-act="tr-del" data-id="${esc(p.id)}">Togli</button>` : ''}</div>`).join('')}
+  ${isOrg() ? `<button class="btn sec" type="button" data-act="tr-add" style="margin-top:10px">+ Aggiungi viaggiatore</button>` : ''}`;
+  h += `<h2>Prenotazioni</h2><ul class="book">${T.prenotazioni.map(([a, b, s, x]) => `<li><b>${esc(a)}</b><small>${esc(b)}</small><span class="tag ${s}">${esc(x)}</span></li>`).join('')}</ul>`;
+  h += `<h2>Valigia</h2><ul class="todo">${T.valigia.map(([k, a, b]) => `<li class="${bag[k] ? 'done' : ''}"><input type="checkbox" data-act="bag" data-k="${k}" id="bg-${k}" ${bag[k] ? 'checked' : ''}><label for="bg-${k}"><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</label></li>`).join('')}</ul>`;
+  h += `<h2>Emergenze in Norvegia</h2><div class="grid2">${T.emergenze.map(([n, w]) => `<div class="box"><a class="sos" href="tel:${n.replace(/\s/g, '')}">${esc(n)}</a><b>${esc(w)}</b></div>`).join('')}</div>`;
+  h += `<h2>Guidare in Norvegia</h2><ul class="tips">${T.guida.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  h += `<h2>Cambio</h2><div class="box conv"><div><label for="nok">Corone (NOK)</label><input id="nok" type="number" inputmode="decimal" value="100"></div><div><label for="eur">Euro (€)</label><input id="eur" type="number" inputmode="decimal"></div>
+  <div style="grid-column:1/-1"><label for="rate">1 € = NOK (indicativo${isOrg() ? ', usato anche per le spese' : ''})</label><input id="rate" type="number" inputmode="decimal" step="0.01" value="${rate()}" style="font-size:17px" ${isOrg() ? '' : 'readonly'}></div></div>`;
+  h += `<h2>Due parole di norvegese</h2><ul class="phr">${T.frasi.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>`;
+  if (isOrg()) {
+    const fbs = Store.all('feedback'), demo = hasDemo();
+    h += `<div class="orgbox"><h2>Strumenti dell'organizzatore</h2>
+    <p class="mute small">Solo tu vedi questa parte.</p>
+    <h3 style="margin-top:14px">Prova l'app in un altro momento</h3><p class="small mute">Cambia la data solo su questo dispositivo, per vedere l'app come sarà durante o dopo il viaggio.</p>
+    <div class="chips wrap">${[['', 'Oggi vero'], [addDays(T.start, -1), 'Vigilia'], [addDays(T.start, 2), 'Durante (G3)'], [addDays(T.start, 8), 'Durante (G9)'], [addDays(T.end, 1), 'Dopo il viaggio']].map(([v, x]) => `<button type="button" data-act="sim" data-v="${v}" aria-pressed="${(ls('sim') || '') === v}">${x}</button>`).join('')}</div>
+    <p class="small mute">Data in uso: <b>${esc(fmtD(today()))}</b></p>
+    <h3 style="margin-top:18px">Cosa aspettano di più</h3>${(() => { const c = SC.map(s => ({ s, n: attese(s.k).length })).filter(x => x.n).sort((x, y) => y.n - x.n).slice(0, 5); return c.length ? `<ol class="small">${c.map(x => `<li>${esc(x.s.n)} · ${x.n} ${x.n === 1 ? 'cuore' : 'cuori'}</li>`).join('')}</ol>` : '<p class="small mute">Ancora nessun "Non vedo l\'ora" nella sezione Scopri.</p>'; })()}
+    <h3 style="margin-top:18px">Rewind</h3><button class="btn sec" type="button" data-act="rewind">Guarda l'anteprima del Rewind</button>
+    <h3 style="margin-top:18px">Feedback ricevuti (${fbs.length})</h3>${fbSummary(fbs)}
+    ${Store.mode === 'local' ? `<h3 style="margin-top:18px">Dati di esempio</h3><p class="small mute">Riempie l'app con spese, foto, avvisi e risposte di prova, segnati come esempio, solo su questo dispositivo.</p>${demo ? `<button class="btn sec" type="button" data-act="demo-clear">Cancella i dati di esempio</button>` : `<button class="btn sec" type="button" data-act="demo-load">Carica i dati di esempio</button>`}` : ''}
+    ${Store.mode === 'firebase' ? `<h3 style="margin-top:18px">Link d'invito per i partecipanti</h3><p class="small mute">Mandalo su WhatsApp: chi lo apre entra nel viaggio. Se cambi codice, chi è già dentro resta dentro.</p><div id="invbox"><p class="small mute">Carico il link…</p></div>
+    <h3 style="margin-top:18px">Alloggi</h3><p class="small mute">Indirizzi e orari stanno nel database, non nel codice pubblico dell'app. Puoi importarli tutti insieme o cambiarli giorno per giorno dal programma.</p><button class="btn sec" type="button" data-act="stays-import">Importa gli alloggi</button>
+    <h3 style="margin-top:18px">Accesso</h3><p class="small mute">Sei entrato come ${esc(Store.userEmail)}.</p><button class="btn ghost" type="button" data-act="org-logout">Esci dall'account organizzatore</button>` : ''}
+    <h3 style="margin-top:18px">Dove stanno i dati</h3><p class="small mute">${Store.mode === 'firebase' ? 'Su Firebase (Google), in Belgio. Li vede solo chi è entrato con il link d\'invito, e tu.' : Store.mode === 'db' ? 'Condivisi tramite claude.ai: li vedono e li modificano le persone che inviti a questa pagina come editor.' : 'Su questo dispositivo (modalità demo). Con la pubblicazione dell\'app, gli stessi dati diventano condivisi tra tutti i partecipanti.'}</p></div>`;
+  }
+  { const org = (travellers().find(t => t.org) || {}).nome || 'l\'organizzatore', mesi = (T.privacy || {}).mesi || 12;
+    h += `<h2>I tuoi dati</h2><details class="priv"><summary>Cosa salva l'app e chi lo vede</summary>
+    <p><b>Cosa salva.</b> Il nome con cui ti presenti, le foto che carichi, le spese, i pagamenti della quota, le risposte sulle attività facoltative, i giochi, il diario e il feedback.</p>
+    <p><b>Chi lo vede.</b> Solo chi partecipa a questo viaggio e ${esc(org)}, che lo organizza. Niente viene venduto o passato ad altri.</p>
+    <p><b>Dove sta.</b> ${Store.mode === 'firebase' ? 'Su Firebase, il servizio di Google che ospita i dati dell\'app, in un centro dati in Belgio. Si entra solo con il link d\'invito del viaggio.' : Store.mode === 'db' ? 'Sullo spazio di claude.ai che ospita questa pagina.' : 'Per ora solo su questo telefono.'}</p>
+    <p><b>Le foto.</b> Fuori dall'app, su Instagram o nei materiali dei prossimi viaggi, finiscono solo se hai attivato l'interruttore in cima a questa pagina. Prima di caricare una foto in cui ci sono altre persone, chiedi a loro.</p>
+    <p><b>Per quanto.</b> I dati restano fino a ${mesi} mesi dopo il rientro, poi vengono cancellati. Restano solo le foto che hai permesso di usare e che sono già state pubblicate.</p>
+    <p><b>I tuoi diritti.</b> Puoi chiedere a ${esc(org)} quando vuoi di vedere, correggere o cancellare i tuoi dati.</p></details>`; }
+  if (Store.mode === 'firebase' && !isOrg()) h += `<p class="small mute" style="margin-top:22px">Sei l'organizzatore? <button class="lnk" type="button" data-act="org-login">Accedi con Google</button></p>`;
+  h += installHTML();
+  h += `<p class="ver">Versione ${esc(T.versione)}${Store.mode === 'firebase' ? '' : ' · prototipo'}. Orari e aperture segnati "da verificare" vanno confermati più vicino alla partenza.</p>`;
+  el.innerHTML = h;
+  const nok = $('#nok'), eur = $('#eur'), rt = $('#rate');
+  const fromN = () => eur.value = r2((+nok.value || 0) / (+rt.value || 1)), fromE = () => nok.value = r2((+eur.value || 0) * (+rt.value || 1));
+  nok.oninput = fromN; eur.oninput = fromE; fromN();
+  rt.oninput = fromN;
+  rt.onchange = () => { if (isOrg() && +rt.value > 0) { Store.put('quote', 'cambio', { r: +rt.value }); toast('Cambio aggiornato per tutti'); } };
+  if ($('#invbox')) inviteBox();
+}
+// ——— invito, accesso organizzatore, import alloggi (solo versione Firebase) ———
+async function inviteBox(fresh) {
+  const box = $('#invbox'); if (!box) return;
+  try {
+    const k = fresh ? await Store.newInvite() : await Store.inviteCode();
+    const url = location.origin + location.pathname + '?k=' + k;
+    box.innerHTML = `<div class="box"><p class="small" style="margin:0 0 8px;word-break:break-all"><b>${esc(url)}</b></p><p class="small mute" style="margin:0 0 10px">Codice: <b>${esc(k)}</b></p>
+    <div class="chips wrap"><button type="button" data-act="inv-copy">Copia</button>${navigator.share ? '<button type="button" data-act="inv-share">Condividi</button>' : ''}<button type="button" data-act="inv-new">Nuovo codice</button></div></div>`;
+    box.dataset.url = url;
+  } catch (e) { box.innerHTML = '<p class="small mute">Non riesco a leggere il link adesso: serve la connessione.</p>'; }
+}
+function staysImportSheet() {
+  sheet('Importa gli alloggi', `<p class="mute">Incolla qui il testo degli alloggi che ti ha preparato Claude. Sostituisce i dati degli stessi giorni.</p><textarea class="i" id="si-t" rows="8" style="font:13px/1.4 monospace"></textarea><p class="err" id="si-err" role="alert"></p><div class="ft"><button class="btn" type="button" data-save>Importa</button></div>`, {
+    mount: (b, close) => b.querySelector('[data-save]').onclick = async () => {
+      let o; try { o = JSON.parse(b.querySelector('#si-t').value); } catch (e) { return b.querySelector('#si-err').textContent = 'Il testo non è nel formato giusto: copialo di nuovo per intero.'; }
+      let n = 0;
+      for (const [k, v] of Object.entries(o || {})) { if (!/^\d+$/.test(k) || !DAYS[+k] || typeof v !== 'object') continue; await Store.put('alloggi', k, { ...v, by: me, t: Date.now() }); n++; }
+      close(); toast(n ? `${n} alloggi importati` : 'Nessun alloggio trovato nel testo');
+    }
+  });
+}
+function joinSheet() {
+  if (document.querySelector('.sheet[data-join]')) return;
+  sheet('Entra nel viaggio', `<p class="mute">Per vedere il viaggio serve il link d'invito che ti ha mandato l'organizzatore: aprilo da questo telefono. Oppure scrivi qui il codice.</p>
+  <label class="f" for="j-k">Codice d'invito</label><input class="i" id="j-k" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" style="text-transform:uppercase;letter-spacing:.1em">
+  <p class="err" id="j-err" role="alert">${esc(Store.joinError)}</p><div class="ft"><button class="btn" type="button" data-join-go>Entra</button></div>
+  <p class="small mute" style="margin-top:18px">Sei l'organizzatore? <button class="lnk" type="button" data-org>Accedi con Google</button></p>`, {
+    lock: true,
+    mount: (b, close) => {
+      b.closest('.sheet').dataset.join = '1';
+      const go = async () => { const btn = b.querySelector('[data-join-go]'); btn.disabled = true; const ok = await Store.join(b.querySelector('#j-k').value); btn.disabled = false; if (ok) { b.closest('.sheet').remove(); afterJoin(); } else b.querySelector('#j-err').textContent = Store.joinError; };
+      b.querySelector('[data-join-go]').onclick = go;
+      b.querySelector('#j-k').onkeydown = e => { if (e.key === 'Enter') go(); };
+      b.querySelector('[data-org]').onclick = () => Store.orgLogin();
+    }
+  });
+}
+function afterJoin() {
+  const j = document.querySelector('.sheet[data-join]'); if (j && Store.member) j.remove();
+  renderAll();
+  if (!me || !tr(me)) { me = null; ls('welcomed') ? whoSheet(true) : welcome(() => whoSheet(true)); }
+}
+// ——— installazione sul telefono ———
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (curView === 'info') renderInfo(); });
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function installHTML() {
+  if (Store.mode !== 'firebase' || standalone()) return '';
+  return `<h2>Mettila sul telefono</h2><div class="box"><p style="margin:0 0 10px">Aggiungi l'app alla schermata Home: si apre come un'app vera e funziona anche senza rete.</p>${installEvt ? `<button class="btn" type="button" data-act="install">Installa l'app</button>` : isIOS() ? `<p class="small mute" style="margin:0">Su iPhone: apri questa pagina con <b>Safari</b>, tocca <b>Condividi</b> (il quadrato con la freccia), poi <b>Aggiungi alla schermata Home</b>.</p>` : `<p class="small mute" style="margin:0">Su Android: menu del browser (i tre puntini), poi <b>Installa app</b> o <b>Aggiungi a schermata Home</b>.</p>`}</div>`;
+}
+function fbSummary(fbs) {
+  if (!fbs.length) return '<p class="small mute">Ancora nessuno. Il modulo compare ai partecipanti dopo il rientro.</p>';
+  const avg = fbs.reduce((a, f) => a + (f.stelle || 0), 0) / fbs.length, n = fbs.filter(f => f.nps != null);
+  const nps = n.length ? Math.round((n.filter(f => f.nps >= 9).length - n.filter(f => f.nps <= 6).length) / n.length * 100) : null;
+  return `<div class="kpis"><div><small>Voto medio</small><b>${avg.toLocaleString('it-IT', { maximumFractionDigits: 1 })} / 5</b></div><div><small>NPS</small><b>${nps == null ? '—' : nps}</b></div><div><small>Tornerebbero</small><b>${fbs.filter(f => f.torna === 'si').length} di ${fbs.length}</b></div></div>
+  ${fbs.map(f => `<div class="fb"><b>${esc(nameOf(f.id))}</b> · ${f.stelle}/5${f.giorno != null ? ' · preferito: ' + esc(DAYS[f.giorno].t) : ''}${f.momento ? `<q>${esc(f.momento)}</q>` : ''}${f.migliorare ? `<p class="small" style="margin:6px 0 0"><b>Da cambiare:</b> ${esc(f.migliorare)}</p>` : ''}</div>`).join('')}`;
+}
+function whoSheet(lock) {
+  const l = travellers();
+  sheet(lock ? 'Benvenuto! Chi sei?' : 'Chi sei?', `<p class="mute">Scegli il tuo nome: l'app lo ricorda su questo dispositivo, così le spese, le foto e le risposte sono a tuo nome.</p>
+  ${l.map(t => `<button class="nudge" type="button" data-t="${esc(t.id)}">${av(t.id)}<b>${esc(t.nome)}</b>${t.org ? '<span class="tag ok">organizzatore</span>' : ''}</button>`).join('')}`, {
+    lock,
+    mount: (b, close) => b.onclick = ev => { const x = ev.target.closest('[data-t]'); if (!x) return; me = x.dataset.t; ls('me', me); b.closest('.sheet').remove(); renderAll(); toast('Ciao ' + nameOf(me) + '!'); }
+  });
+}
+function travellerSheet() {
+  sheet('Nuovo viaggiatore', `<label class="f" for="t-n">Nome</label><input class="i" id="t-n" maxlength="30"><p class="err" id="t-err" role="alert"></p><div class="ft"><button class="btn" type="button" data-save>Aggiungi</button></div>`, {
+    mount: (b, close) => b.querySelector('[data-save]').onclick = async () => {
+      const n = b.querySelector('#t-n').value.trim(); if (!n) return b.querySelector('#t-err').textContent = 'Scrivi il nome.';
+      const l = travellers();
+      let id = n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').slice(0, 20) || 'v'; while (l.some(t => t.id === id)) id += '2';
+      await Store.put('viaggiatori', id, { nome: n, org: false, ord: l.length });
+      close(); toast(n + ' aggiunto');
+    }
+  });
+}
+
+// ——— foglio alloggio e diario ———
+function alloggioSheet(i) {
+  const a = stayOf(i) || {}, d = DAYS[i], base = !!(T.alloggi || {})[i], own = !!Store.get('alloggi', String(i));
+  const F = [['nome', 'Nome dell\'alloggio', d.base], ['ind', 'Indirizzo', 'Via, numero, città'], ['checkin', 'Check-in', 'Es. dalle 16:00'], ['checkout', 'Check-out', 'Es. entro le 11:00'], ['accesso', 'Come si entra', 'Es. cassetta delle chiavi a destra della porta, codice 1234'], ['wifi', 'Rete wifi', ''], ['pw', 'Password wifi', ''], ['host', 'Host', ''], ['tel', 'Telefono dell\'host', '+47 …'], ['note', 'Note', 'Parcheggio, regole della casa, check-out…']];
+  sheet('Alloggio · notte ' + (i + 1), `<p class="small mute">Lo vede tutto il gruppo nel giorno ${i + 1} e, durante il viaggio, nella schermata Oggi.</p>
+  ${F.map(([k, l, ph]) => `<label class="f" for="al-${k}">${l}</label>${k === 'note' || k === 'accesso' ? `<textarea class="i" id="al-${k}" maxlength="400" placeholder="${esc(ph)}">${esc(a[k] || '')}</textarea>` : `<input class="i" id="al-${k}" maxlength="160" placeholder="${esc(ph)}" value="${esc(a[k] || '')}">`}`).join('')}
+  <div class="ft">${own ? `<button class="btn sec" type="button" data-del>${base ? 'Torna ai dati della prenotazione' : 'Svuota'}</button>` : ''}<button class="btn" type="button" data-save>Salva</button></div>`, {
+    mount: (b, close) => {
+      const del = b.querySelector('[data-del]'); if (del) del.onclick = async () => { if (await ask(base ? 'Le modifiche fatte dall\'app verranno tolte: restano i dati della prenotazione.' : 'I dettagli di questo alloggio verranno cancellati per tutti.', base ? 'Ripristina' : 'Svuota')) { Store.del('alloggi', String(i)); close(); } };
+      b.querySelector('[data-save]').onclick = () => {
+        const o = {}; F.forEach(([k]) => { const v = b.querySelector('#al-' + k).value.trim(); if (v) o[k] = v; });
+        if (!Object.keys(o).length) return close();
+        Store.put('alloggi', String(i), { ...o, by: me, t: Date.now() }); close(); toast('Alloggio salvato');
+      };
+    }
+  });
+}
+function diarioSheet(i) {
+  const e = Store.get('diario', i + '_' + me);
+  sheet('Il tuo momento · giorno ' + (i + 1), `<p class="mute">Una frase sola: la cosa che ricorderai di oggi. La leggono gli altri e finisce nel Rewind.</p>
+  <textarea class="i" id="dy-t" maxlength="200" placeholder="Es. Il silenzio in cima al Pulpito">${esc(e ? e.txt : '')}</textarea><p class="small mute" id="dy-n"></p>
+  <div class="ft">${e ? '<button class="btn sec" type="button" data-del>Cancella</button>' : ''}<button class="btn" type="button" data-save>Salva</button></div>`, {
+    mount: (b, close) => {
+      const t = b.querySelector('#dy-t'), n = b.querySelector('#dy-n'), cnt = () => n.textContent = (200 - t.value.length) + ' caratteri liberi';
+      t.oninput = cnt; cnt();
+      const del = b.querySelector('[data-del]'); if (del) del.onclick = () => { Store.del('diario', i + '_' + me); close(); };
+      b.querySelector('[data-save]').onclick = () => { const v = t.value.trim(); if (!v) return close(); Store.put('diario', i + '_' + me, { txt: v, day: i, tid: me, t: Date.now() }); close(); toast('Scritto nel diario'); };
+    }
+  });
+}
+
+// ——— festa per un badge nuovo ———
+let badgeState = null;
+function checkBadges() {
+  const now = passport().badges.filter(b => b.done).map(b => b.k);
+  if (badgeState) {
+    const nw = now.filter(k => !badgeState.includes(k));
+    if (nw.length) { const b = BADGES.find(x => x.k === nw[0]); celebrate(b); }
+  }
+  badgeState = now;
+}
+function celebrate(b) {
+  const w = document.createElement('div'); w.className = 'cele'; w.setAttribute('role', 'status');
+  const r = Math.random, bits = matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : Array.from({ length: 36 }, () => `<i style="left:${(r() * 100).toFixed(0)}%;background:${['#e4682b', '#f6c344', '#7fb3d1', '#3fd1a0', '#fff'][Math.floor(r() * 5)]};animation-delay:${(r() * .4).toFixed(2)}s;animation-duration:${(1.4 + r()).toFixed(2)}s"></i>`).join('');
+  w.innerHTML = `${bits}<div class="cbox">${badgeSVG({ ...b, done: true }, 96)}<span class="hand">Nuovo badge!</span><b>${esc(b.n)}</b><button class="btn" type="button">Evviva</button></div>`;
+  document.body.appendChild(w);
+  const close = () => w.remove(); w.querySelector('button').onclick = close; setTimeout(close, 6000);
+}
+
+// ——— benvenuto ———
+function welcome(done) {
+  const S = [
+    { art: 'benvenuto', logo: true, h: 'Ciao! Benvenuto nell\'app del viaggio', p: `${T.titolo}: ${DAYS.length} giorni tra fiordi, cascate e ghiacciai. Qui trovi tutto, anche senza chiedere su WhatsApp.` },
+    { art: 'preikestolen', h: 'Ogni giorno sai cosa ti aspetta', p: 'Il programma, l\'ora del ritrovo, l\'alloggio di stanotte con indirizzo e orari, la strada in Google Maps e gli avvisi in tempo reale.' },
+    { art: 'geiranger', h: 'Insieme, anche nei conti e nei ricordi', p: 'Spese divise in un tocco, foto del gruppo, un passaporto da timbrare tappa dopo tappa e, alla fine, il Rewind del viaggio.' }
+  ];
+  let k = 0;
+  const w = document.createElement('div'); w.className = 'wel'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'Benvenuto');
+  const draw = () => {
+    const s = S[k];
+    w.innerHTML = `<div class="wart">${ART.card(s.art)}${s.logo ? '<img src="logo.png" alt="Logo" class="wlogo">' : ''}</div>
+    <div class="wtx"><h2>${esc(s.h)}</h2><p>${esc(s.p)}</p>
+    <div class="wdots">${S.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="row" style="justify-content:space-between"><button class="btn ghost" type="button" data-skip>${k < S.length - 1 ? 'Salta' : ''}</button><button class="btn" type="button" data-next>${k < S.length - 1 ? 'Avanti' : 'Iniziamo'}</button></div></div>`;
+    w.querySelector('[data-next]').onclick = () => { if (k < S.length - 1) { k++; draw(); } else end(); };
+    w.querySelector('[data-skip]').onclick = end;
+    if (k) w.querySelector('[data-next]').focus();
+  };
+  const end = () => { w.remove(); ls('welcomed', 1); done && done(); };
+  document.body.appendChild(w); draw();
+}
+
+// ——— dati di esempio (solo modalità demo) ———
+function hasDemo() { return Store.COLS.some(c => Store.all(c).some(d => d.demo)); }
+function paint(seed, kind) {
+  let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const g = c.getContext('2d');
+  const skies = [['#9cc3dc', '#e8f1f5'], ['#f2b48a', '#fbe3c9'], ['#6f8fa6', '#c9d6de'], ['#7fb0d6', '#dceaf2']];
+  const [a, b] = skies[seed % skies.length]; let gr = g.createLinearGradient(0, 0, 0, 600); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, 1200, 900);
+  const layers = [['#5d7488', 380], ['#3f5a6e', 470], ['#2b4253', 560]];
+  layers.forEach(([col, y0], k) => {
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, 900); let x = 0, y = y0 - rnd() * 120;
+    g.lineTo(0, y);
+    while (x < 1200) { x += 60 + rnd() * 120; y = y0 - 60 - rnd() * (260 - k * 60); g.lineTo(x, y); }
+    g.lineTo(1200, 900); g.closePath(); g.fill();
+    if (k === 0) { g.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 6; i++) { const px = rnd() * 1200, py = y0 - 200 + rnd() * 60; g.beginPath(); g.moveTo(px, py); g.lineTo(px + 40, py + 30); g.lineTo(px - 40, py + 30); g.fill(); } }
+  });
+  if (kind === 'cascata') { g.fillStyle = 'rgba(255,255,255,.85)'; const x = 520 + rnd() * 160; g.fillRect(x, 330, 26, 330); g.globalAlpha = .4; g.fillRect(x - 20, 640, 66, 40); g.globalAlpha = 1; }
+  if (kind === 'ghiacciaio') { g.fillStyle = '#d9eef7'; g.beginPath(); g.moveTo(420, 380); g.quadraticCurveTo(600, 330, 780, 380); g.lineTo(700, 680); g.lineTo(500, 680); g.fill(); g.fillStyle = '#9fd0e6'; g.fillRect(560, 420, 80, 240); }
+  if (kind === 'strada') { g.strokeStyle = '#d9d2c4'; g.lineWidth = 14; g.beginPath(); g.moveTo(600, 900); for (let i = 0; i < 8; i++) g.lineTo(i % 2 ? 420 : 780, 860 - i * 50); g.stroke(); }
+  gr = g.createLinearGradient(0, 640, 0, 900); gr.addColorStop(0, '#2c5a73'); gr.addColorStop(1, '#173a4e'); g.fillStyle = gr; g.fillRect(0, 660, 1200, 240);
+  g.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 30; i++) g.fillRect(rnd() * 1200, 680 + rnd() * 200, 40 + rnd() * 80, 2);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .8));
+}
+async function loadDemo() {
+  const D = { demo: true }, now = Date.now(), ids = travellers().map(t => t.id), o = ids.find(i => tr(i).org) || ids[0], p = ids.find(i => i !== o) || o;
+  const put = (c, id, d) => Store.put(c, id, { ...d, ...D });
+  put('avvisi', 'demo1', { txt: 'Benvenuti! Qui trovate gli avvisi del viaggio: orari, cambi di programma e novità.', tipo: 'info', by: o, t: now - 2 * 864e5, day: null });
+  put('avvisi', 'demo2', { txt: 'Trollstigen ancora chiusa: giovedì seguiamo il piano B via E136. Partenza confermata alle 8:30.', tipo: 'cambio', by: o, t: now - 3 * 36e5, day: 8 });
+  put('adesioni', 'soria_' + o, { opt: 'soria', tid: o, v: 'si', t: now }); put('adesioni', 'soria_' + p, { opt: 'soria', tid: p, v: 'forse', t: now });
+  put('adesioni', 'gondola_' + o, { opt: 'gondola', tid: o, v: 'si', t: now }); put('adesioni', 'gondola_' + p, { opt: 'gondola', tid: p, v: 'si', t: now });
+  const eq = (amt, among = ids) => { const c = Math.round(amt * 100), n = among.length, b = Math.floor(c / n); let r = c - b * n; return Object.fromEntries(among.map(i => [i, (b + (r-- > 0 ? 1 : 0)) / 100])); };
+  const E = [['Pieno a Gardermoen', 812, 'NOK', o, 'carburante', 0], ['Spesa al supermercato', 486, 'NOK', p, 'cibo', 1], ['Sessione a Soria Moria', 400, 'NOK', o, 'attivita', 1], ['Pranzo a Stavanger', 690, 'NOK', p, 'cibo', 2], ['Parcheggio Preikestolen', 250, 'NOK', o, 'parcheggi', 2], ['Caffè e kanelbolle', 168, 'NOK', p, 'cibo', 3], ['Pieno a Odda', 905, 'NOK', o, 'carburante', 4], ['Crociera sul Nærøyfjord', 1180, 'NOK', p, 'attivita', 5], ['Cena ad Åndalsnes', 1340, 'NOK', o, 'cibo', 8], ['Assicurazione auto', 96, 'EUR', o, 'altro', 0]];
+  E.forEach(([desc, amt, cur, by, cat, d], k) => put('spese', 'demo-e' + k, { tipo: 'spesa', desc, amt, cur, r: cur === 'EUR' ? 1 : rate(), by, split: eq(amt), mode: 'eq', cat, date: DAYS[d].d, t: now - (20 - k) * 36e5, autore: by }));
+  put('spese', 'demo-e10', { tipo: 'spesa', desc: 'Maglione di lana', amt: 899, cur: 'NOK', r: rate(), by: p, split: { [p]: 899 }, mode: 'eq', cat: 'altro', date: DAYS[6].d, t: now - 5 * 36e5, autore: p });
+  if (p !== o) {
+    put('quote', 'config', { tot: 1250, rate: [{ n: 'Acconto', imp: 400, entro: '2027-02-28' }, { n: 'Saldo', imp: 850, entro: '2027-05-10' }], chi: [p], istr: 'Bonifico o contanti a ' + nameOf(o) + '.' });
+    put('pagamenti', 'demo-p1', { tid: p, imp: 400, date: '2027-02-20', nota: 'Bonifico', t: now });
+  }
+  const P = [[1, 'cascata', 'Il trenino dentro la montagna è stato pazzesco'], [2, 'natura', 'In cima al Preikestolen'], [3, 'cascata', 'Låtefossen ci ha fatto la doccia'], [4, 'cascata', 'Vøringsfossen dalla passerella'], [5, 'natura', 'Nærøyfjord dalla barca'], [6, 'ghiacciaio', 'Il blu del Briksdalsbreen'], [7, 'strada', 'Verso Geiranger'], [8, 'strada', 'Trollstigen, finalmente aperta']];
+  for (const [k, [d, kind, cap]] of P.entries()) {
+    const b = await paint(17 + k * 31, kind), ref = await Store.savePhoto(b);
+    await put('foto', 'demo-f' + k, { by: k % 2 ? p : o, day: d, cap, t: now - (10 - k) * 36e5, w: 1200, h: 900, full: ref, thumb: ref, top: k === 1 || k === 5 });
+  }
+  put('reazioni', 'demo-f1_' + p, { f: 'demo-f1', tid: p }); put('reazioni', 'demo-f1_' + o, { f: 'demo-f1', tid: o }); put('reazioni', 'demo-f5_' + p, { f: 'demo-f5', tid: p }); put('reazioni', 'demo-f3_' + o, { f: 'demo-f3', tid: o });
+  if (p !== o) put('feedback', p, { stelle: 5, giorno: 2, momento: 'Il silenzio in cima al Preikestolen, con il fiordo sotto i piedi.', migliorare: 'Meno ore di guida il secondo giorno.', nps: 10, torna: 'si', t: now });
+  put('consensi', p, { ok: true });
+  DAYS.slice(0, 9).forEach((d, i) => d.stops.forEach((s, j) => { if (!['volo', 'auto'].includes(s.c) && !(i === 3 && j === 4) && !s.opt) put('timbri', stopKey(i, j), { by: (i + j) % 2 ? p : o, t: now - (9 - i) * 864e5 }); }));
+  const DI = [[1, o, 'Uscire dal trenino in cima al Gaustatoppen e vedere mezza Norvegia.'], [2, p, 'Il silenzio in cima al Pulpito, con il fiordo sotto i piedi.'], [2, o, 'Papà più veloce di me in salita. Non lo dirò a nessuno.'], [4, p, 'Camminare dietro la Steinsdalsfossen senza bagnarsi (quasi).'], [6, o, 'Quel blu del ghiaccio non sembra vero.'], [8, p, 'Undici tornanti contati uno per uno.']];
+  DI.forEach(([d, t, txt]) => put('diario', d + '_' + t, { txt, day: d, tid: t, t: now }));
+  const d0 = today();
+  put('giochi', `ind_${addDays(d0, -2)}_${o}`, { g: 'ind', date: addDays(d0, -2), tid: o, k: 'preik', tries: 1, ok: true, pts: 5 });
+  put('giochi', `ind_${addDays(d0, -2)}_${p}`, { g: 'ind', date: addDays(d0, -2), tid: p, k: 'preik', tries: 2, ok: true, pts: 3 });
+  put('giochi', `ind_${addDays(d0, -1)}_${p}`, { g: 'ind', date: addDays(d0, -1), tid: p, k: 'troll', tries: 1, ok: true, pts: 5 });
+  put('giochi', `quiz_${addDays(d0, -1)}_${o}`, { g: 'quiz', date: addDays(d0, -1), tid: o, qi: 0, a: 1, ok: true, pts: 3 });
+  put('giochi', `quiz_${addDays(d0, -1)}_${p}`, { g: 'quiz', date: addDays(d0, -1), tid: p, qi: 0, a: 0, ok: false, pts: 0 });
+  [0, 1, 2, 4, 5, 6, 9, 13].forEach((c, k) => put('giochi', 'bingo_' + c, { g: 'bingo', cell: c, tid: k % 2 ? p : o, t: now - (20 - k) * 6e5 }));
+  put('giochi', `pro_cascate_${o}`, { g: 'pro', q: 'cascate', tid: o, v: 7 }); put('giochi', `pro_cascate_${p}`, { g: 'pro', q: 'cascate', tid: p, v: 10 });
+  put('giochi', `pro_neve_${o}`, { g: 'pro', q: 'neve', tid: o, v: p }); put('giochi', `pro_neve_${p}`, { g: 'pro', q: 'neve', tid: p, v: p });
+  put('giochi', `pro_gausta_${o}`, { g: 'pro', q: 'gausta', tid: o, v: 3 }); put('giochi', `pro_gausta_${p}`, { g: 'pro', q: 'gausta', tid: p, v: -2 });
+  put('giochi', 'pror_neve', { g: 'pror', q: 'neve', v: p }); put('giochi', 'pror_gausta', { g: 'pror', q: 'gausta', v: 1 });
+  put('giochi', 'cfg', { g: 'cfg', premio: 'Sceglie il ristorante dell\'ultima sera (esempio)', voti: 'aperti' });
+  ['fotografo', 'dormiglione', 'risate'].forEach(c => put('giochi', `voto_${c}_${p}`, { g: 'voto', cat: c, tid: p, v: o }));
+  toast('Dati di esempio caricati');
+}
+async function clearDemo() {
+  for (const c of Store.COLS) for (const d of Store.all(c)) if (d.demo) { if (c === 'foto') Store.dropPhoto(d.full); await Store.del(c, d.id); }
+  toast('Dati di esempio cancellati');
+}
+
+// ——— azioni (un solo gestore per tutta l'app) ———
+document.addEventListener('click', async e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act, i = +a.dataset.i;
+  switch (act) {
+    case 'preview': preview = i; renderOggi(); break;
+    case 'g-ind': if (me) indSheet(); break;
+    case 'g-quiz': if (me) quizSheet(); break;
+    case 'g-bingo': if (me) bingoSheet(); break;
+    case 'g-pro': if (me) proSheet(); break;
+    case 'g-premi': if (me) premiSheet(); break;
+    case 'g-premio': premioSheet(); break;
+    case 'scopri-go': scTarget = a.dataset.k; if (curView === 'scopri') { e.preventDefault(); renderScopri(); } break;
+    case 'wish': { const k = a.dataset.k + '_' + me; Store.get('attese', k) ? Store.del('attese', k) : Store.put('attese', k, { k: a.dataset.k, tid: me, t: Date.now() }); break; }
+    case 'car': { const c = $('#car'); if (c) c.scrollBy({ left: (+a.dataset.d) * c.clientWidth * .8, behavior: 'smooth' }); break; }
+    case 'preview-go': preview = i; renderOggi(); setTimeout(() => { const x = $('#anteprima'); x && x.scrollIntoView({ behavior: 'smooth' }); }, 30); break;
+    case 'stamp': {
+      const k = stopKey(i, +a.dataset.j);
+      if (stamp(i, +a.dataset.j)) { if (await ask('Il timbro di questa tappa verrà tolto per tutto il gruppo.', 'Togli il timbro')) Store.del('timbri', k); }
+      else { Store.put('timbri', k, { by: me, t: Date.now() }); a.classList.add('pop'); }
+      break;
+    }
+    case 'allog-edit': alloggioSheet(i); break;
+    case 'diario': diarioSheet(i); break;
+    case 'copy': try { await navigator.clipboard.writeText(a.dataset.v); toast('Password copiata'); } catch (err) { toast('Password: ' + a.dataset.v); } break;
+    case 'receipt': { const e = Store.get('spese', a.dataset.id); if (e && e.foto) viewImage(e.foto, 'Scontrino · ' + e.desc); } break;
+    case 'fact': factIdx[i] = (factIdx[i] || 0) + 1; { const box = a.closest('.day'); if (box) box.outerHTML = dayHTML(DAYS[i], i); } break;
+    case 'acc': openDays.has(i) ? openDays.delete(i) : openDays.add(i); renderProg(); break;
+    case 'open-day': {
+      openDays.add(i);
+      const go = () => setTimeout(() => { const d = $('#day-' + i); d && d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+      if (curView === 'programma') { e.preventDefault(); renderProg(); go(); } else { setTimeout(go, 60); }
+      break;
+    }
+    case 'msel': msel = a.dataset.i === '' ? null : i; renderMap(); break;
+    case 'rsvp': {
+      const k = a.dataset.opt + '_' + me, cur = rsvpOf(a.dataset.opt, me);
+      if (cur === a.dataset.v) Store.del('adesioni', k); else Store.put('adesioni', k, { opt: a.dataset.opt, tid: me, v: a.dataset.v, t: Date.now() });
+      break;
+    }
+    case 'news-new': newsSheet(); break;
+    case 'news-all': showAllNews = !showAllNews; renderOggi(); break;
+    case 'news-del': if (await ask('L\'avviso sparirà per tutti.', 'Elimina')) Store.del('avvisi', a.dataset.id); break;
+    case 'rit-edit': ritSheet(i); break;
+    case 'exp-new': expenseSheet(); break;
+    case 'exp-edit': expenseSheet(a.dataset.id); break;
+    case 'settle': {
+      const amt = +a.dataset.amt, from = a.dataset.from, to = a.dataset.to;
+      if (await ask(`Segniamo che ${nameOf(from)} ha dato ${fmtE(amt)} a ${nameOf(to)}?`, 'Sì, fatto')) {
+        Store.put('spese', Store.newId(), { tipo: 'saldo', desc: 'Pareggio', amt, cur: 'EUR', r: 1, by: from, split: { [to]: amt }, cat: 'altro', date: dayIdx(today()) >= 0 ? today() : T.end, t: Date.now(), autore: me });
+        toast('Pareggio registrato');
+      }
+      break;
+    }
+    case 'sptab': spTab = a.dataset.v; renderSpese(); break;
+    case 'go-quota': spTab = 'quota'; break;
+    case 'quota-edit': quotaSheet(); break;
+    case 'pay-new': paySheet(); break;
+    case 'pay-del': if (await ask('Il pagamento verrà tolto.', 'Elimina')) Store.del('pagamenti', a.dataset.id); break;
+    case 'photo-pick': $('#filein').click(); break;
+    case 'ffilter': fotoFilter = a.dataset.v; renderFoto(); break;
+    case 'lb': lightbox(a.dataset.id); break;
+    case 'rewind': rewind(); break;
+    case 'feedback': feedbackSheet(); break;
+    case 'who': whoSheet(false); break;
+    case 'tr-add': travellerSheet(); break;
+    case 'tr-del': if (await ask(`${nameOf(a.dataset.id)} verrà tolto dalla lista. Spese e foto restano.`, 'Togli')) {
+      const p = tr(a.dataset.id) || {};
+      Store.put('viaggiatori', a.dataset.id, { nome: p.nome || a.dataset.id, org: false, ord: p.ord ?? 99, rimosso: true });
+    } break;
+    case 'sim': ls('sim', a.dataset.v || null); renderAll(); toast('Data in uso: ' + fmtD(today())); break;
+    case 'demo-load': a.disabled = true; await loadDemo(); break;
+    case 'org-login': Store.orgLogin(); break;
+    case 'org-logout': if (await ask('Esci dall\'account organizzatore su questo dispositivo? Per rientrare serve di nuovo l\'accesso con Google.', 'Esci')) Store.logout(); break;
+    case 'inv-copy': try { await navigator.clipboard.writeText($('#invbox').dataset.url); toast('Link copiato'); } catch (e) { toast('Copia non riuscita: tieni premuto sul link'); } break;
+    case 'inv-share': try { await navigator.share({ title: T.titolo, text: 'Ecco l\'app del viaggio ' + T.titolo + ':', url: $('#invbox').dataset.url }); } catch (e) {} break;
+    case 'inv-new': if (await ask('Il vecchio link smette di funzionare per chi non è ancora entrato. Chi è già dentro resta dentro.', 'Cambia codice')) inviteBox(true); break;
+    case 'stays-import': staysImportSheet(); break;
+    case 'install': if (installEvt) { installEvt.prompt(); installEvt = null; } break;
+    case 'demo-clear': if (await ask('Tutti i dati segnati come esempio verranno cancellati da questo dispositivo.', 'Cancella')) clearDemo(); break;
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.target && e.target.id === 'car' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); e.target.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * e.target.clientWidth * .8, behavior: 'smooth' }); }
+});
+document.addEventListener('change', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  if (a.dataset.act === 'todo' || a.dataset.act === 'bag') {
+    const k = a.dataset.act, s = ls(k) || {}; s[a.dataset.k] = a.checked; ls(k, s); a.closest('li').classList.toggle('done', a.checked);
+  }
+  if (a.dataset.act === 'consent') Store.put('consensi', me, { ok: a.checked, t: Date.now() });
+});
+const fileIn = document.createElement('input');
+fileIn.type = 'file'; fileIn.accept = 'image/*'; fileIn.multiple = true; fileIn.id = 'filein'; fileIn.hidden = true;
+document.body.appendChild(fileIn);
+fileIn.onchange = () => { if (fileIn.files.length) uploadSheet([...fileIn.files]); fileIn.value = ''; };
+
+// ——— navigazione e ridisegno ———
+const VIEWS = ['oggi', 'programma', 'mappa', 'spese', 'foto', 'info', 'scopri', 'giochi'];
+let curView = 'oggi';
+const RENDER = { oggi: renderOggi, programma: renderProg, mappa: renderMap, spese: renderSpese, foto: renderFoto, info: renderInfo, scopri: renderScopri, giochi: renderGiochi };
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'oggi';
+  const changed = v !== curView; curView = v;
+  document.querySelectorAll('section[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === v));
+  const tabOf = v === 'mappa' ? 'programma' : v;
+  document.querySelectorAll('nav.tabs a').forEach(a => a.hash === '#' + tabOf ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  RENDER[v](); renderHeader();
+  if (changed) scrollTo(0, 0);
+}
+function renderAll() { RENDER[curView](); renderHeader(); }
+let pend = false, deferred = false;
+function schedule() {
+  if (pend) return; pend = true;
+  requestAnimationFrame(() => {
+    pend = false;
+    const ae = document.activeElement;
+    if (ae && ae.closest('main') && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) { deferred = true; renderHeader(); return; }
+    renderAll();
+  });
+}
+document.addEventListener('focusout', () => { if (deferred) { deferred = false; setTimeout(schedule, 0); } });
+Store.on('*', schedule);
+Store.on('timbri', () => setTimeout(checkBadges, 0));
+Store.on('_status', renderHeader);
+addEventListener('hashchange', route);
+addEventListener('resize', () => { if (curView === 'mappa') renderMap(); });
+
+window.__app = { balances, settleUp, quotaState, passport, routeURL };
+route();
+checkBadges();
+if (Store.firebase) {
+  Store.on('_status', () => { if (Store.status === 'join') joinSheet(); });
+  Store.connect().then(() => { if (Store.status === 'join') joinSheet(); else afterJoin(); });
+  // Se l'organizzatore accede con Google dalla schermata d'invito
+  Store.on('_status', () => { if (Store.member && document.querySelector('.sheet[data-join]')) afterJoin(); });
+} else {
+  if (!me || !tr(me)) { me = null; ls('welcomed') ? whoSheet(true) : welcome(() => whoSheet(true)); }
+  Store.connect().then(() => { if (Store.mode === 'db' && me && !tr(me)) { me = null; whoSheet(true); } });
+}
+}

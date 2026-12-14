@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Viaggi">
+<title>Norvegia 2027</title>
+<meta name="theme-color" content="#1c4a66">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600;700&family=Caveat:wght@600&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <img class="logo" src="logo.png" alt="" width="34" height="34"><h1 id="ttl">Norvegia 2027</h1><span class="motto" id="motto">fiordi, cascate, ghiacciai</span>
+  <span class="sp"></span>
+  <button class="sync" id="sync" type="button" aria-label="Stato dei dati">…</button>
+  <a class="me" id="mebtn" href="#info" aria-label="Il tuo profilo e le informazioni">?</a>
+</header>
+
+<main>
+  <section data-v="oggi" id="v-oggi"><p class="empty">Caricamento…</p></section>
+  <section data-v="programma" id="v-programma"></section>
+  <section data-v="mappa" id="v-mappa">
+    <div id="mseg"></div>
+    <h2>Mappa</h2>
+    <div class="chips" id="mchips"></div>
+    <div class="mapbox"><svg id="map" class="mp" role="img" aria-label="Mappa del percorso in Norvegia"></svg></div>
+    <p class="legend">Quadrati arancio: dove si dorme. Punti blu: tappe. Punti gialli: tappe già timbrate. La linea tratteggiata collega le tappe in ordine, non segue le strade. Tocca un giorno per ingrandire.</p>
+    <div id="mlist"></div>
+    <div id="mpass"></div>
+  </section>
+  <section data-v="spese" id="v-spese"></section>
+  <section data-v="foto" id="v-foto"></section>
+  <section data-v="info" id="v-info"></section>
+  <section data-v="scopri" id="v-scopri"></section>
+  <section data-v="giochi" id="v-giochi"></section>
+</main>
+
+<nav class="tabs" aria-label="Sezioni">
+  <a href="#oggi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Oggi<span class="dot" id="dot-oggi" hidden></span></a>
+  <a href="#programma"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/></svg>Programma<span class="dot" id="dot-programma" hidden></span></a>
+  <a href="#giochi"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Giochi<span class="dot" id="dot-giochi" hidden></span></a>
+  <a href="#spese"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M2 10h20M6 15h4"/></svg>Spese</a>
+  <a href="#foto"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>Foto<span class="dot" id="dot-foto" hidden></span></a>
+</nav>
+
+<div id="layer"></div>
+
+<script src="trip.js"></script>
+<script src="config.js"></script>
+<script src="vendor/firebase.js"></script>
+<script src="art.js"></script>
+<script src="mapdata.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>
