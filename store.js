@@ -5,7 +5,7 @@
 // Ogni raccolta è una mappa id -> documento. Le foto vanno in un archivio a parte.
 (function () {
   const T = window.TRIP;
-  const COLS = ['avvisi', 'ritrovi', 'adesioni', 'spese', 'quote', 'pagamenti', 'foto', 'reazioni', 'feedback', 'consensi', 'viaggiatori', 'alloggi', 'timbri', 'diario', 'attese', 'giochi'];
+  const COLS = ['avvisi', 'ritrovi', 'adesioni', 'spese', 'quote', 'pagamenti', 'foto', 'reazioni', 'feedback', 'consensi', 'viaggiatori', 'alloggi', 'timbri', 'diario', 'attese', 'giochi', 'impostazioni'];
   const cache = {}, subs = {}, unsub = [];
   let mode = 'local', status = 'local', db = null, assets = null, readonly = false;
   const base = 'trips/' + T.id;
@@ -211,6 +211,12 @@
     async pushDevices() {      // solo organizzatore: quanti telefoni ricevono le notifiche
       const s = await FB.getDocs(FB.collection(F.fs, base + '/push'));
       return s.docs.map(d => d.data().dev || '');
+    },
+    // Solo organizzatore: il piano dei promemoria automatici (lo legge il servizio che li manda)
+    async savePlan(items) {
+      if (!useFB || !org || !F) return false;
+      await FB.setDoc(FB.doc(F.fs, base + '/promemoria/piano'), { items, tz: T.tz, t: Date.now() });
+      return true;
     },
     // Dopo aver scelto chi sei: il telefono si registra con il nome giusto (per i promemoria mirati)
     pushRefresh() { registerPush(true).catch(() => {}); },

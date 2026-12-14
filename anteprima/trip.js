@@ -349,5 +349,7 @@ window.TRIP = {
     'Strade di montagna (Suleskarvegen, Saudafjellet, Trollstigen) aprono in tarda primavera: lo stato aggiornato è su vegvesen.no.'
   ],
   frasi: [['Hei', 'Ciao'], ['Takk / Tusen takk', 'Grazie / Grazie mille'], ['Unnskyld', 'Mi scusi'], ['Snakker du engelsk?', 'Parla inglese?'], ['Hvor mye koster det?', 'Quanto costa?'], ['Skål!', 'Salute!']],
-  emergenze: [['112', 'Polizia'], ['113', 'Ambulanza'], ['110', 'Vigili del fuoco'], ['116 117', 'Guardia medica (legevakt)']]
+  emergenze: [['112', 'Polizia'], ['113', 'Ambulanza'], ['110', 'Vigili del fuoco'], ['116 117', 'Guardia medica (legevakt)']],
+  // Fonte: amboslo.esteri.it (dicembre 2026)
+  ambasciata: { n: 'Ambasciata d\'Italia a Oslo', ind: 'Inkognitogata 7, 0258 Oslo', tel: '+47 23 08 49 00', urg: '+47 92 42 42 70' }
 };

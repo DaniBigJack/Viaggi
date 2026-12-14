@@ -305,6 +305,7 @@ function dayHTML(d, i) {
   };
   return `<div class="day" id="day-${i}">${cover(d)}<div class="dayin"><h3>Giorno ${i + 1} · ${esc(d.t)}</h3><p class="sub">${fmtD(d.d)}${d.base ? ' · si dorme a <b>' + esc(d.base) + '</b>' : ''}</p>
   <div class="facts"><div><small>${rit ? 'Partenza' : 'Guida'}</small><b>${esc(rit ? rit.h : d.drive)}</b></div><div><small>Tramonto</small><b>${s.set}</b></div><div><small>Luce</small><b>${s.len}</b></div></div>
+  ${meteoSlot(i)}
   <a class="btn sec wide route" href="${routeURL(i)}" target="_blank" rel="noopener">Percorso del giorno in Google Maps</a>
   <ol class="stops">${d.stops.map(li).join('')}
   ${d.base ? `<li class="base"><span class="n">Notte a ${esc(d.base)}</span><p>Alba ${s.rise} · guida del giorno ${esc(d.drive)}</p>${alloggioHTML(i)}</li>` : ''}</ol>
@@ -323,12 +324,58 @@ function newsHTML() {
   ${list.length ? `<ul class="news">${shown.map(a => `<li class="${esc(a.tipo)}${isOrg() ? ' can' : ''}"><div class="k">${esc(AV_T[a.tipo] || 'Info')} · ${esc(nameOf(a.by))} · ${rel(a.t)}${a.day != null && a.day !== '' ? ' · ' + esc(dayLabel(+a.day)) : ''}</div><p>${esc(a.txt)}</p>${isOrg() ? `<button class="x" type="button" data-act="news-del" data-id="${esc(a.id)}" aria-label="Elimina avviso">×</button>` : ''}</li>`).join('')}</ul>
   ${list.length > 3 ? `<button class="btn ghost" type="button" data-act="news-all">${showAllNews ? 'Mostra meno' : `Vedi tutti (${list.length})`}</button>` : ''}` : `<p class="mute small">Nessun avviso pubblicato. Quello che scrivi qui compare in cima alla schermata di tutti.</p>`}`;
 }
+// ——— meteo: previsioni MET Norway (yr.no), gratuite anche per uso commerciale con citazione della fonte ———
+// Si chiede una volta ogni 2 ore per posto e si tiene in memoria: senza rete resta l'ultima previsione.
+const MET_SYM = [[/thunder/, '⛈️', 'Temporale'], [/snow/, '❄️', 'Neve'], [/sleet/, '🌨️', 'Nevischio'], [/showers/, '🌦️', 'Rovesci'], [/heavyrain/, '🌧️', 'Pioggia forte'], [/lightrain/, '🌧️', 'Pioggia debole'], [/rain/, '🌧️', 'Pioggia'], [/fog/, '🌫️', 'Nebbia'], [/cloudy/, '☁️', 'Nuvoloso'], [/partlycloudy/, '⛅', 'Parzialmente nuvoloso'], [/fair/, '🌤️', 'Poco nuvoloso'], [/clearsky/, '☀️', 'Sereno']];
+const metSym = c => { c = String(c || '').replace(/_(day|night|polartwilight)$/, ''); if (c === 'partlycloudy') return ['⛅', 'Parzialmente nuvoloso']; const m = MET_SYM.find(([r]) => r.test(c)); return m ? [m[1], m[2]] : ['', '']; };
+const tzDate = t => new Intl.DateTimeFormat('sv-SE', { timeZone: T.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+const tzHour = t => +new Intl.DateTimeFormat('en-GB', { timeZone: T.tz, hour: '2-digit', hourCycle: 'h23' }).format(new Date(t));
+const meteoMem = {}, meteoBusy = {};
+function meteoSummaries(series) {
+  const out = {};
+  for (const e of series) {
+    const t = Date.parse(e.time), k = tzDate(t), h = tzHour(t), d = e.data || {}, x = (d.instant || {}).details || {};
+    const o = out[k] || (out[k] = { min: 99, max: -99, mm: 0, sym: '', symH: 99 });
+    if (x.air_temperature != null) { o.min = Math.min(o.min, x.air_temperature); o.max = Math.max(o.max, x.air_temperature); }
+    if (d.next_1_hours) o.mm += (d.next_1_hours.details || {}).precipitation_amount || 0;
+    else if (d.next_6_hours && h % 6 === 0) o.mm += (d.next_6_hours.details || {}).precipitation_amount || 0;
+    const sc = (d.next_6_hours || d.next_1_hours || {}).summary;
+    if (sc && Math.abs(h - 12) < o.symH) { o.sym = sc.symbol_code; o.symH = Math.abs(h - 12); }
+  }
+  for (const k in out) { const o = out[k]; if (o.min > o.max) delete out[k]; else { o.mm = Math.round(o.mm * 10) / 10; delete o.symH; } }
+  return out;
+}
+async function meteoFor(ll) {
+  const k = 'meteo:' + ll[0].toFixed(3) + ',' + ll[1].toFixed(3);
+  let c = meteoMem[k]; if (!c) { try { c = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {} }
+  if (c && Date.now() - c.t < 2 * 36e5) return (meteoMem[k] = c);
+  if (!navigator.onLine) return c || null;
+  if (meteoBusy[k]) return meteoBusy[k];
+  return (meteoBusy[k] = fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${ll[0].toFixed(4)}&lon=${ll[1].toFixed(4)}`)
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(j => { const n = { t: Date.now(), days: meteoSummaries((j.properties || {}).timeseries || []) }; meteoMem[k] = n; try { localStorage.setItem(k, JSON.stringify(n)); } catch (e) {} return n; })
+    .catch(() => c || null).finally(() => { delete meteoBusy[k]; }));
+}
+// Segnaposto nelle schede: si riempiono dopo, quando arriva la previsione (solo nei ~9 giorni coperti)
+const meteoSlot = i => { const d = DAYS[i]; if (!d || !d.ll) return ''; const ahead = (pd(d.d) - pd(realToday())) / 864e5; return ahead >= 0 && ahead <= 9 ? `<div class="meteo" data-meteo="${i}" aria-live="polite"></div>` : ''; };
+const meteoIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { meteoIO.unobserve(e.target); loadMeteo(e.target); } })) : null;
+function fillMeteo() {
+  document.querySelectorAll('[data-meteo]:not([data-done])').forEach(el => { el.dataset.done = '1'; meteoIO ? meteoIO.observe(el) : loadMeteo(el); });
+}
+new MutationObserver(() => fillMeteo()).observe(document.querySelector('main'), { childList: true, subtree: true });
+async function loadMeteo(el) {
+    const i = +el.dataset.meteo, d = DAYS[i], c = await meteoFor(d.ll), x = c && c.days[d.d];
+    if (!x) { el.remove(); return; }
+    const [ic, lab] = metSym(x.sym), old = Date.now() - c.t > 3 * 36e5;
+    el.innerHTML = `<span class="ic" aria-hidden="true">${ic}</span><span><b>${Math.round(x.max)}° / ${Math.round(x.min)}°</b> · ${esc(lab || 'Previsione')}${x.mm >= 0.5 ? ` · ${String(x.mm).replace('.', ',')} mm` : ''}<small>${d.base ? 'a ' + esc(d.base) : ''}${old ? ` · previsione delle ${new Date(c.t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : ''}</small></span>`;
+}
 function tomorrowHTML() {
   const t1 = addDays(today(), 1), i = dayIdx(t1);
   if (i < 0 || !DAYS[i].rit) return '';
   const d = DAYS[i], rit = ritOf(i), first = d.stops[0];
   return `<div class="tomorrow"><div class="k">Domani · ${fmtD(d.d)}${rit.edited ? ' · aggiornato' : ''}</div><div class="h">${esc(rit.h)}</div>
   <p><b>${esc(rit.dove)}</b></p><p>Prima tappa: ${esc(first.n)} · guida ${esc(d.drive)}${d.base ? ' · notte a ' + esc(d.base) : ''}</p>
+  ${meteoSlot(i)}
   ${isOrg() ? `<button class="btn" type="button" data-act="rit-edit" data-i="${i}">Modifica il ritrovo</button>` : ''}</div>`;
 }
 function nudgesHTML() {
@@ -1131,6 +1178,11 @@ function renderInfo() {
     ${Store.mode === 'firebase' ? `<h3 style="margin-top:18px">Link d'invito per i partecipanti</h3><p class="small mute">Mandalo su WhatsApp: chi lo apre entra nel viaggio. Se cambi codice, chi è già dentro resta dentro.</p><div id="invbox"><p class="small mute">Carico il link…</p></div>
     <h3 style="margin-top:18px">Alloggi</h3><p class="small mute">Indirizzi e orari stanno nel database, non nel codice pubblico dell'app. Puoi importarli tutti insieme o cambiarli giorno per giorno dal programma.</p><button class="btn sec" type="button" data-act="stays-import">Importa gli alloggi</button>
     <h3 style="margin-top:18px">Copia del viaggio</h3><p class="small mute">Il database si salva da solo ogni giorno. Questo pulsante ti dà in più un file con tutto il viaggio (spese, pagamenti, risposte, avvisi, diario, link alle foto) da tenere sul telefono o su Drive, per esempio a fine viaggio.</p><button class="btn sec" type="button" data-act="trip-export">Scarica una copia del viaggio</button>
+    <h3 style="margin-top:18px">Il tuo numero per le emergenze</h3><p class="small mute">Compare nella scheda SOS, con i pulsanti Chiama e WhatsApp. Lo vede solo chi è nel viaggio.</p>
+    <div class="row"><input class="i" id="org-tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+39 …" value="${esc((Store.get('impostazioni', 'contatti') || {}).tel || '')}" style="flex:1" aria-label="Il tuo numero di telefono"><button class="btn sec" type="button" data-act="org-tel">Salva</button></div>
+    <h3 style="margin-top:18px">Promemoria automatici</h3><p class="small mute">Partono da soli come notifica, anche se tu non apri l'app. Se cambi un ritrovo, il promemoria si aggiorna.</p>
+    ${[['sera', 'La sera prima (20:00): orario e punto di ritrovo di domani'], ['prima', '45 minuti prima della partenza'], ['quota', 'Rate della quota: 7 giorni prima e il giorno della scadenza, solo a chi non ha ancora pagato']].map(([k, t]) => `<label class="switch"><input type="checkbox" data-prom="${k}" ${promCfg()[k] ? 'checked' : ''}><span>${t}</span></label>`).join('')}
+    <p class="small" style="margin:10px 0 4px"><b>I prossimi</b></p>${nextRemindersHTML()}
     <h3 style="margin-top:18px">Accesso</h3><p class="small mute">Sei entrato come ${esc(Store.userEmail)}.</p><button class="btn ghost" type="button" data-act="org-logout">Esci dall'account organizzatore</button>` : ''}
     <h3 style="margin-top:18px">Dove stanno i dati</h3><p class="small mute">${Store.mode === 'firebase' ? 'Su Firebase (Google), in Belgio. Li vede solo chi è entrato con il link d\'invito, e tu.' : Store.mode === 'db' ? 'Condivisi tramite claude.ai: li vedono e li modificano le persone che inviti a questa pagina come editor.' : 'Su questo dispositivo (modalità demo): quello che fai qui non arriva al viaggio vero, dove si entra solo con il link d\'invito.'}</p></div>`;
   }
@@ -1145,7 +1197,7 @@ function renderInfo() {
   if (Store.mode === 'firebase' && !isOrg()) h += `<p class="small mute" style="margin-top:22px">Sei l'organizzatore? <button class="lnk" type="button" data-act="org-login">Accedi con Google</button></p>`;
   h += pushHTML();
   h += installHTML();
-  h += `<p class="ver">Versione ${esc(T.versione)}${Store.mode === 'firebase' ? '' : ' · prototipo'}. Orari e aperture segnati "da verificare" vanno confermati più vicino alla partenza.</p>`;
+  h += `<p class="ver">Versione ${esc(T.versione)}${Store.mode === 'firebase' ? '' : ' · prototipo'}. Orari e aperture segnati "da verificare" vanno confermati più vicino alla partenza. Previsioni meteo: <a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a> (yr.no), licenza CC BY 4.0.</p>`;
   el.innerHTML = h;
   const nok = $('#nok'), eur = $('#eur'), rt = $('#rate');
   const fromN = () => eur.value = r2((+nok.value || 0) / (+rt.value || 1)), fromE = () => nok.value = r2((+eur.value || 0) * (+rt.value || 1));
@@ -1214,6 +1266,93 @@ function afterJoin() {
   renderAll();
   if (!me || !tr(me)) { me = null; ls('welcomed') ? whoSheet(true) : welcome(() => whoSheet(true)); }
 }
+// ——— scheda emergenza (SOS): sempre a un tocco, funziona anche senza rete ———
+const telHref = n => 'tel:' + String(n).replace(/[^\d+]/g, '');
+function sosSheet() {
+  const c = Store.get('impostazioni', 'contatti') || {}, ph = phase();
+  const i = ph === 'during' ? dayIdx(today()) : ph === 'pre' ? 0 : -1, d = DAYS[i];
+  const st = d && d.base ? stayOf(i) : null, amb = T.ambasciata;
+  const wa = c.tel ? 'https://wa.me/' + String(c.tel).replace(/\D/g, '') : '';
+  sheet('Emergenza', `
+  <div class="sosgrid">${T.emergenze.map(([n, w]) => `<a class="sosn" href="${telHref(n)}"><b>${esc(n)}</b><span>${esc(w)}</span></a>`).join('')}</div>
+  ${c.tel ? `<h3>${esc(c.nome || 'Organizzatore')}, l'organizzatore</h3><div class="row"><a class="btn" href="${telHref(c.tel)}">Chiama</a><a class="btn sec" href="${wa}" target="_blank" rel="noopener">WhatsApp</a></div>` : ''}
+  ${d && d.base ? `<h3>${ph === 'pre' ? 'Prima notte' : 'Stanotte'} · ${esc(d.base)}</h3><p style="margin:0"><b>${esc((st && st.nome) || d.base)}</b>${st && st.ind ? `<br>${esc(st.ind)}` : ''}</p>
+  <div class="row" style="margin-top:8px"><a class="btn sec" href="${st && st.ind ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(st.ind) : gmaps(d.ll)}" target="_blank" rel="noopener">Portami lì</a>${st && st.tel ? `<a class="btn sec" href="${telHref(st.tel)}">Chiama l'alloggio</a>` : ''}</div>` : ''}
+  <h3>Dove sono</h3><p class="small mute" style="margin:0 0 8px">Manda la tua posizione a chi vuoi (organizzatore, gruppo, soccorsi).</p><button class="btn sec" type="button" data-sos-loc>Condividi la mia posizione</button>
+  ${amb ? `<h3>${esc(amb.n)}</h3><p class="small" style="margin:0">${esc(amb.ind)}</p><div class="row" style="margin-top:8px"><a class="btn sec" href="${telHref(amb.tel)}">Centralino</a>${amb.urg ? `<a class="btn sec" href="${telHref(amb.urg)}">Emergenze</a>` : ''}</div>` : ''}`, {
+    mount: b => {
+      b.closest('.sheet').classList.add('sos-sheet');
+      b.querySelector('[data-sos-loc]').onclick = ev => {
+        const btn = ev.currentTarget; if (!navigator.geolocation) return toast('Questo telefono non dà la posizione all\'app');
+        btn.disabled = true; btn.textContent = 'Cerco la posizione…';
+        navigator.geolocation.getCurrentPosition(p => {
+          btn.disabled = false; btn.textContent = 'Condividi la mia posizione';
+          const url = `https://maps.google.com/?q=${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)}`, txt = 'La mia posizione: ' + url;
+          if (navigator.share) navigator.share({ text: txt }).catch(() => {});
+          else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('Posizione copiata: incollala in un messaggio'));
+          else prompt('La tua posizione', txt);
+        }, () => { btn.disabled = false; btn.textContent = 'Condividi la mia posizione'; toast('Posizione non disponibile: controlla che il GPS sia acceso'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+      };
+    }
+  });
+}
+
+// ——— promemoria automatici (li calcola il telefono dell'organizzatore, li manda il servizio ogni 15 minuti) ———
+const PROM_DEF = { sera: true, prima: true, quota: true };
+const promCfg = () => ({ ...PROM_DEF, ...(Store.get('impostazioni', 'promemoria') || {}) });
+function tzOffset(t) {
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: T.tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(t));
+  const g = k => +p.find(x => x.type === k).value;
+  return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'), g('second')) - t;
+}
+// Ora "da orologio" nel fuso del viaggio (es. 20:00 a Oslo) -> istante
+function zoned(ds, hm) {
+  const [y, m, d] = ds.split('-').map(Number), [H, M] = String(hm).split(':').map(Number);
+  const guess = Date.UTC(y, m - 1, d, H, M || 0); let t = guess - tzOffset(guess);
+  const o2 = tzOffset(t); if (guess - o2 !== t) t = guess - o2;
+  return t;
+}
+function reminderPlan() {
+  const cfg = promCfg(), out = [], now = Date.now();
+  DAYS.forEach((d, i) => {
+    const prev = addDays(d.d, -1), first = d.stops[0] || {};
+    if (d.rit) {
+      const r = ritOf(i);
+      if (cfg.sera) out.push({ id: 'sera-' + i, at: zoned(prev, '20:00'), title: `${T.titolo} · Domani`, body: `${fmtD(d.d)}: partenza alle ${r.h}. ${r.dove}. Prima tappa: ${first.n || d.t}.`, url: './#oggi', tag: 'domani' });
+      if (cfg.prima) out.push({ id: 'prima-' + i, at: zoned(d.d, r.h) - 45 * 6e4, title: `${T.titolo} · Si parte alle ${r.h}`, body: `Tra 45 minuti: ${r.dove}.`, url: './#oggi', tag: 'partenza' });
+    } else if (i === 0 && cfg.sera) {
+      out.push({ id: 'sera-0', at: zoned(prev, '20:00'), title: `${T.titolo} · Domani si parte!`, body: `${first.n || d.t}${first.h ? ' alle ' + first.h : ''}. Documenti, caricabatterie e valigia: la lista è nell'app.`, url: './#info', tag: 'domani' });
+    }
+  });
+  const q = Store.get('quote', 'config');
+  if (cfg.quota && q) (q.rate || []).forEach((x, k) => {
+    if (!x.entro) return;
+    const who = (q.chi || []).filter(tid => { const st = quotaState(tid); return st && st.rate[k] && !st.rate[k].ok; });
+    if (!who.length) return;
+    const amt = fmtE(+x.imp || 0);
+    out.push({ id: `quota-${k}-7`, at: zoned(addDays(x.entro, -7), '10:00'), title: `${T.titolo} · ${x.n}`, body: `${x.n} di ${amt} entro ${fmtD(x.entro)}. Come pagare e quanto manca: sezione Spese.`, url: './#spese', tag: 'quota', to: who });
+    out.push({ id: `quota-${k}-0`, at: zoned(x.entro, '10:00'), title: `${T.titolo} · ${x.n} in scadenza oggi`, body: `${x.n} di ${amt}: scade oggi. Se hai già pagato, ignora questo messaggio.`, url: './#spese', tag: 'quota', to: who });
+  });
+  return out.filter(x => x.at > now - 36e5).sort((a, b) => a.at - b.at);
+}
+let planTimer = null;
+function syncPlan() {
+  if (!Store.firebase || !Store.orgAuth || Store.status !== 'db') return;
+  clearTimeout(planTimer);
+  planTimer = setTimeout(async () => {
+    const items = reminderPlan(), sig = JSON.stringify(items);
+    if (sig === ls('planSig')) return;
+    try { if (await Store.savePlan(items)) ls('planSig', sig); } catch (e) { console.warn('piano', e); }
+  }, 3000);
+}
+['ritrovi', 'quote', 'pagamenti', 'impostazioni', '_status'].forEach(c => Store.on(c, syncPlan));
+Store.on('impostazioni', () => { if (curView === 'info' && !document.activeElement.matches('#org-tel')) renderInfo(); });
+function nextRemindersHTML() {
+  const l = reminderPlan().slice(0, 3);
+  if (!l.length) return '<p class="small mute">Nessun promemoria in programma.</p>';
+  return `<ul class="small tolist2">${l.map(x => `<li><b>${new Date(x.at).toLocaleString('it-IT', { timeZone: T.tz, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b> · ${esc(x.title.replace(T.titolo + ' · ', ''))}${x.to ? ` <span class="mute">(a ${x.to.map(nameOf).map(esc).join(', ')})</span>` : ''}</li>`).join('')}</ul>`;
+}
+
 // ——— notifiche ———
 const PUSH_MSG = {
   'ios-install': 'Su iPhone le notifiche arrivano solo all\'app sulla schermata Home. Aggiungila (qui sotto come si fa), aprila dall\'icona e torna qui per attivarle.',
@@ -1515,6 +1654,8 @@ document.addEventListener('click', async e => {
     case 'inv-new': if (await ask('Il vecchio link smette di funzionare per chi non è ancora entrato. Chi è già dentro resta dentro.', 'Cambia codice')) inviteBox(true); break;
     case 'stays-import': staysImportSheet(); break;
     case 'trip-export': tripExport(); break;
+    case 'org-tel': { const v = ($('#org-tel').value || '').trim(); if (v && !/^\+?[\d\s().-]{6,20}$/.test(v)) { toast('Scrivi il numero con il prefisso, es. +39 333 1234567'); break; } Store.put('impostazioni', 'contatti', { tel: v, nome: (meT() || {}).nome || 'Organizzatore', t: Date.now() }); toast(v ? 'Numero salvato: compare nella scheda SOS' : 'Numero tolto dalla scheda SOS'); break; }
+    case 'sos': sosSheet(); break;
     case 'install': if (installEvt) { installEvt.prompt(); installEvt = null; } break;
     case 'push-on': pushOn(); break;
     case 'opt-remind': optRemind(i, a); break;
@@ -1529,6 +1670,8 @@ document.addEventListener('keydown', e => {
   if (e.target && e.target.id === 'car' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); e.target.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * e.target.clientWidth * .8, behavior: 'smooth' }); }
 });
 document.addEventListener('change', e => {
+  const pr = e.target.closest('[data-prom]');
+  if (pr && isOrg()) { Store.put('impostazioni', 'promemoria', { ...promCfg(), [pr.dataset.prom]: pr.checked, t: Date.now() }); toast(pr.checked ? 'Promemoria attivato' : 'Promemoria disattivato'); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   if (a.dataset.act === 'todo' || a.dataset.act === 'bag') {
     const k = a.dataset.act, s = ls(k) || {}; s[a.dataset.k] = a.checked; ls(k, s); a.closest('li').classList.toggle('done', a.checked);

@@ -1,7 +1,7 @@
 // Service worker: tiene l'app sul telefono per usarla anche senza rete.
 // Il numero di versione cambia a ogni pubblicazione: il telefono scarica la nuova versione
 // e l'app mostra "Nuova versione disponibile".
-const VERSION = '04d7eb156d';
+const VERSION = '60e6b455d1';
 const CACHE = 'viaggi-' + VERSION;
 const FILES = [
   "./",
