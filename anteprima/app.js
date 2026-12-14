@@ -221,24 +221,22 @@ $('#sync').onclick = () => toast(Store.mode === 'firebase'
 // ——— il giorno ———
 const factIdx = {};
 function optBox(s) {
-  const o = s.opt, l = travellers();
-  const yes = l.filter(t => rsvpOf(o.id, t.id) === 'si'), maybe = l.filter(t => rsvpOf(o.id, t.id) === 'forse'), mine = rsvpOf(o.id, me);
+  const o = s.opt, l = travellers(), mine = rsvpOf(o.id, me);
   return `<div class="optbox"><p class="meta">${esc(o.prezzo)}<br>${esc(o.entro)}</p>
   ${me ? `<div class="rsvp" role="group" aria-label="Partecipi?">${[['si', 'Partecipo'], ['forse', 'Forse'], ['no', 'No']].map(([v, t]) => `<button type="button" class="${v}" data-act="rsvp" data-opt="${o.id}" data-v="${v}" aria-pressed="${mine === v}">${t}</button>`).join('')}</div>` : ''}
-  <div class="who">${yes.length ? `<span class="avs">${yes.map(t => av(t.id)).join('')}</span> ${yes.length} sì` : 'Ancora nessuna adesione'}${maybe.length ? ` · ${maybe.length} forse` : ''}</div>
-  ${mine === 'no' && !isOrg() ? '<p class="myno">Hai risposto <b>no</b>: lo vedete solo tu e l\'organizzatore. Tocca di nuovo "No" per cambiare.</p>' : ''}
-  ${isOrg() ? optOrgHTML(s, l) : ''}
+  ${rsvpListHTML(s, l)}
   <p class="alt">${esc(o.alt)}</p></div>`;
 }
-// Solo l'organizzatore: chi ha detto sì, forse, no e chi non ha ancora risposto
-function optOrgHTML(s, l) {
-  const o = s.opt, g = { si: [], forse: [], no: [], nr: [] };
-  l.forEach(t => g[rsvpOf(o.id, t.id) || 'nr'].push(t));
-  const row = (k, lab) => g[k].length ? `<li class="${k}"><b>${lab} (${g[k].length})</b> ${g[k].map(t => esc(t.nome)).join(', ')}</li>` : '';
+// Chi ha risposto cosa: lo vedono tutti. Solo le righe con qualcuno dentro, "tu" al posto del proprio nome.
+function rsvpListHTML(s, l) {
+  const g = { si: [], forse: [], no: [], nr: [] };
+  l.forEach(t => g[rsvpOf(s.opt.id, t.id) || 'nr'].push(t));
+  const nm = t => t.id === me ? '<b>tu</b>' : esc(t.nome);
+  const row = (k, lab) => g[k].length ? `<li class="${k}"><span class="k">${lab} · ${g[k].length}</span><span class="v">${g[k].map(nm).join(', ')}</span></li>` : '';
+  const answered = g.si.length + g.forse.length + g.no.length;
   const toRemind = g.nr.filter(t => t.id !== me), past = DAYS[s.i].d < today();
-  return `<div class="orgopt"><p class="h">Risposte di tutti <span class="tag">solo tu</span></p><ul>
-  ${row('si', 'Sì')}${row('forse', 'Forse')}${row('no', 'No')}${row('nr', 'Non ha risposto')}</ul>
-  ${Store.firebase && toRemind.length && !past ? `<button class="btn sec" type="button" data-act="opt-remind" data-i="${s.i}">Ricorda a chi non ha risposto (${toRemind.length})</button>` : ''}</div>`;
+  return `<ul class="rsvpl" aria-label="Risposte">${answered ? row('si', 'Partecipano') + row('forse', 'Forse') + row('no', 'Non partecipano') : '<li class="none">Nessuno ha ancora risposto</li>'}${row('nr', 'Senza risposta')}</ul>
+  ${isOrg() && Store.firebase && toRemind.length && !past ? `<button class="btn sec rmd" type="button" data-act="opt-remind" data-i="${s.i}">Ricorda a chi deve rispondere (${toRemind.length})</button>` : ''}`;
 }
 async function optRemind(i, btn) {
   const s = optStops().find(x => x.i === i); if (!s) return;
