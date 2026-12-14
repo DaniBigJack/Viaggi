@@ -495,3 +495,4 @@ header .logo{width:34px;height:34px;border-radius:50%;flex:none;box-shadow:0 0 0
 .rsvpl .nr .k{color:var(--or2)}
 .rsvpl li.none{display:block;color:var(--mute)}
 .optbox .rmd{margin-top:10px}
+.optsum .go{font:700 22px Montserrat,sans-serif;color:var(--mute)}
