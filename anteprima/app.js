@@ -796,7 +796,7 @@ async function renderLiveMap() {
 function gmSetup() {
   gmState = 'ok';
   // Nomi in italiano dove la mappa li ha (Zagabria, Copenaghen…), altrimenti quelli locali
-  for (const l of gm.getStyle().layers) if (l.type === 'symbol' && l.layout && l.layout['text-field']) { try { gm.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:it'], ['get', 'name:latin'], ['get', 'name']]); } catch (e) {} }
+  for (const l of gm.getStyle().layers) if (l.type === 'symbol' && l.layout && /name/.test(JSON.stringify(l.layout['text-field'] || ''))) { try { gm.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:it'], ['get', 'name:latin'], ['get', 'name']]); } catch (e) {} }
   const g = gmData();
   gm.addSource('route', { type: 'geojson', data: g.lines });
   gm.addSource('stops', { type: 'geojson', data: g.stops });
