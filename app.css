@@ -554,3 +554,18 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tripr small{color:var(--mute)}
 .tripr.cur{outline:2px solid var(--or)}
 .tripr .go{font:700 22px Montserrat,sans-serif;color:var(--mute)}
+/* Missione del giorno */
+.gicon.m{background:#2f7a4e}
+.pendn{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:10px;background:var(--orb);color:#fff;font-size:12px}
+.misday{margin:14px 0 6px}
+.misday .dh{font-weight:700;margin:0 0 6px;color:var(--mute)}
+.misc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}
+.misc>p{margin:6px 0 10px;font-weight:600;line-height:1.35}
+.misc .tag.sq{background:#2f7a4e;color:#fff}.misc .tag.pe{background:var(--fjord);color:#fff}
+.misp{display:flex;gap:10px;align-items:flex-start;margin-top:8px}
+.misth{flex:0 0 72px;height:72px;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--line);cursor:pointer}
+.misth img{width:100%;height:100%;object-fit:cover;display:block}
+.misi{display:flex;flex-direction:column;gap:2px;min-width:0}
+.misi small{color:var(--mute)}
+.misi .row{margin-top:4px;gap:6px}
+.misothers{border-top:1px dashed var(--line);margin-top:10px;padding-top:2px}

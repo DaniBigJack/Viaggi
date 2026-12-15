@@ -185,6 +185,17 @@ window.TRIP = {
     {"k": "zagreb", "day": 6, "n": "Zagabria, Città alta", "hook": "Il tetto a scacchi di San Marco", "txt": "Le tegole colorate disegnano due stemmi; poco lontano il cannone di Grič spara a mezzogiorno.", "w": 1024, "h": 768, "cr": {"a": "Miroslav Vajdić", "l": "CC BY-SA 2.0", "lu": "https://creativecommons.org/licenses/by-sa/2.0/", "u": "https://www.flickr.com/photos/64079936@N08/9014843287"}}],
 
   // ——— Giochi ———
+  // Missione del giorno: s = di squadra (tutti insieme), p = personale. La prova è una foto.
+  missioni: [
+    { s: 'La prima foto di gruppo in Croazia, con una bandiera a scacchi rossi e bianchi da qualche parte nell\'inquadratura.', p: 'Alla prima cena assaggia un piatto o un formaggio della Lika che non hai mai provato, e fotografalo.' },
+    { s: 'Foto di gruppo dal belvedere sopra i laghi inferiori, con il Veliki slap alle spalle.', p: 'Avvista una trota o un\'anatra in uno dei laghi e fotografala.' },
+    { s: 'Foto di gruppo sul battello che risale la Krka verso le cascate.', p: 'Trova uno dei vecchi mulini ad acqua lungo il sentiero di Skradinski buk e fotografa la macina.' },
+    { s: 'Foto di gruppo davanti all\'Occhio della Terra, dal punto in cui si vede la forma dell\'occhio.', p: 'Dalla fortezza di Nutjak, una foto con il canyon della Cetina sotto di te.' },
+    { s: 'Foto di gruppo su un ponticello di legno di Rastoke, con una cascatella che passa sotto.', p: 'Compra qualcosa di fatto a Rastoke, come la farina dei mulini o un dolce, e fotografalo.' },
+    { s: 'Foto di gruppo nel punto più stretto del canyon, al Vražji prolaz o al Kamačnik.', p: 'Fotografa la cascata di Zeleni vir dall\'ingresso della grotta da cui nasce la sorgente.' },
+    { s: 'Foto di gruppo davanti al tetto a scacchi della chiesa di San Marco.', p: 'Fatti fotografare dentro la funicolare: 66 metri di binario, una delle più corte del mondo.' },
+    { s: 'Ultima foto di gruppo prima del volo: ognuno mima il suo momento preferito del viaggio.', p: 'Fotografa il souvenir più strano che porti a casa.' }
+  ],
   // Quiz del giorno: domande dai fatti già verificati della sezione "Lo sapevi?"
   quiz: [
     { q: 'Quanto è alto il Veliki slap di Plitvice?', o: ['38 metri', '78 metri', '138 metri'], a: 1, x: 'Salta per 78 metri: è la cascata più alta della Croazia.' },

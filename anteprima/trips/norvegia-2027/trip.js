@@ -257,6 +257,20 @@ window.TRIP = {
 
 
   // ——— Giochi ———
+  // Missione del giorno: s = di squadra (tutti insieme), p = personale. La prova è una foto.
+  missioni: [
+    { s: 'La prima foto di gruppo in Norvegia, con la luce della sera che non vuole finire.', p: 'Fotografa il primo cartello con una lettera che in italiano non esiste: æ, ø o å.' },
+    { s: 'Foto di gruppo davanti alla chiesa di legno di Heddal, tutti con le braccia unite sopra la testa a punta, come i suoi tetti.', p: 'Una foto in cima al Gaustatoppen con mezza Norvegia alle spalle.' },
+    { s: 'Foto di gruppo sul Preikestolen, seduti ad almeno due metri dal bordo.', p: 'Trova lungo il sentiero una "T" rossa dipinta su una roccia: è il segnavia dei sentieri norvegesi.' },
+    { s: 'Foto di gruppo sul ponte di un traghetto, con il fiordo alle spalle.', p: 'Fatti fotografare con la nebbiolina di Låtefossen in faccia.' },
+    { s: 'Foto di gruppo dietro la cascata Steinsdalsfossen, con l\'acqua che scende davanti a voi.', p: 'Assaggia un succo o un sidro di mele dell\'Hardanger e fotografa la bottiglia.' },
+    { s: 'Foto di gruppo sul battello del Nærøyfjord: ognuno indica una cascata diversa.', p: 'Sullo Stegastein, una foto in punta alla passerella, sospeso sopra l\'Aurlandsfjord.' },
+    { s: 'Foto di gruppo con il ghiaccio blu alle spalle, senza superare corde e cartelli.', p: 'Trova lungo il sentiero del ghiacciaio un sasso a forma di cuore. Fotografalo e lascialo dov\'è.' },
+    { s: 'Foto di gruppo all\'Ørnesvingen, con il Geirangerfjord sotto di voi.', p: 'Passa dietro la cascata Storsæterfossen e fatti fotografare con il getto alle spalle.' },
+    { s: 'Foto di gruppo con un troll: statua, cartello o souvenir, purché sia un troll.', p: 'Dal belvedere della Trollstigen, una foto con tutti i tornanti nell\'inquadratura.' },
+    { s: 'Foto di gruppo nel Dovrefjell con un bue muschiato sullo sfondo, a più di 200 metri.', p: 'Fotografa un waffle o un kanelbolle prima del primo morso.' },
+    { s: 'Ultima foto di gruppo prima del volo: ognuno mima il suo momento preferito del viaggio.', p: 'Fotografa il souvenir più strano che porti a casa.' }
+  ],
   // Quiz del giorno: domande dai fatti già verificati della sezione "Lo sapevi?"
   quiz: [
     { q: 'Quanto è alto il Preikestolen sopra il Lysefjord?', o: ['302 metri', '604 metri', '1.004 metri'], a: 1, x: 'Il Pulpito è un terrazzo di roccia a 604 metri sopra il Lysefjord.' },

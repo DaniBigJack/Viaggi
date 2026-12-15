@@ -393,7 +393,7 @@ function tomorrowHTML() {
 function nudgesHTML() {
   if (!me) return '';
   const out = [];
-  const dt = dailyTodo(); if (dt && phase() !== 'post') out.push(`<a class="nudge" href="#giochi"><span><b>Giochi di oggi</b><br><span class="small mute">Indovina il posto e il quiz del giorno</span></span><span class="n">${dt}</span></a>`);
+  const dt = dailyTodo(); if (dt && phase() !== 'post') out.push(`<a class="nudge" href="#giochi"><span><b>Giochi di oggi</b><br><span class="small mute">La missione e il quiz del giorno</span></span><span class="n">${dt}</span></a>`);
   const open = openOpts();
   if (open.length) out.push(`<a class="nudge" href="#programma"><span><b>Attività facoltative</b><br><span class="small mute">Dicci se partecipi</span></span><span class="n">${open.length}</span></a>`);
   const q = quotaState(me);
@@ -475,7 +475,12 @@ const G = id => Store.get('giochi', id);
 const GA = () => Store.all('giochi');
 const gcfg = () => G('cfg') || {};
 const dayN = () => Math.max(0, Math.round((pd(today()) - pd(PC_START)) / 864e5));
-const indOfDay = () => SC[(dayN() * 7 + 3) % SC.length];
+// Missioni: una di squadra e una personale per giorno, la prova è una foto confermata da un altro del gruppo
+const MIS = () => T.missioni || [];
+const misNow = () => { const i = dayIdx(today()); return phase() === 'post' ? DAYS.length - 1 : i; };
+const misOk = g => !!g && (g.ok || []).some(x => x !== g.tid);
+const misDoc = (d, kind, tid) => G(kind === 's' ? `mis_${d}_s` : `mis_${d}_p_${tid}`);
+const misPending = () => GA().filter(g => g.g === 'mis' && g.tid !== me && !misOk(g) && !(g.ok || []).includes(me));
 const quizIdx = () => dayN() % T.quiz.length;
 const cupSVG = (s = 40, c = '#f6c344') => `<svg viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true"><path d="M14 8h20v8a10 10 0 0 1-20 0z" fill="${c}"/><path d="M14 11H8a6 6 0 0 0 6 8M34 11h6a6 6 0 0 1-6 8" stroke="${c}" stroke-width="3" fill="none"/><rect x="21" y="25" width="6" height="8" fill="${c}"/><rect x="15" y="33" width="18" height="6" rx="2" fill="${c}"/></svg>`;
 const BL = (() => { const L = []; for (let r = 0; r < 4; r++) L.push([0, 1, 2, 3].map(c => r * 4 + c)); for (let c = 0; c < 4; c++) L.push([0, 1, 2, 3].map(r => r * 4 + c)); L.push([0, 5, 10, 15], [3, 6, 9, 12]); return L; })();
@@ -500,9 +505,12 @@ function awardWinners() {
 }
 const votingOpen = () => (gcfg().voti === 'aperti') || (gcfg().voti !== 'proclamati' && today() >= T.end);
 function points() {
-  const P = {}, add = (t, k, v) => { if (!t) return; P[t] = P[t] || { tot: 0, ind: 0, quiz: 0, bingo: 0, pro: 0, premi: 0 }; P[t][k] += v; P[t].tot += v; };
-  travellers().forEach(t => add(t.id, 'ind', 0));
-  for (const g of GA()) if (g.g === 'ind' || g.g === 'quiz') add(g.tid, g.g, g.pts || 0);
+  const P = {}, add = (t, k, v) => { if (!t) return; P[t] = P[t] || { tot: 0, mis: 0, quiz: 0, bingo: 0, pro: 0, premi: 0 }; P[t][k] += v; P[t].tot += v; };
+  const tl = travellers(); tl.forEach(t => add(t.id, 'mis', 0));
+  for (const g of GA()) {
+    if (g.g === 'quiz') add(g.tid, 'quiz', g.pts || 0);
+    else if (g.g === 'mis' && misOk(g)) { if (g.kind === 's') tl.forEach(t => add(t.id, 'mis', 3)); else add(g.tid, 'mis', 5); }
+  }
   for (let i = 0; i < 16; i++) { const c = bingoCell(i); if (c) add(c.tid, 'bingo', 2); }
   bingoLines().forEach(l => add(l.by, 'bingo', 5));
   for (const q of T.pronostici) {
@@ -517,14 +525,18 @@ function points() {
 }
 function trophies(tid) {
   const mine = GA().filter(g => g.tid === tid), out = [];
-  if (mine.filter(g => g.g === 'ind' && g.ok && g.tries === 1).length >= 3) out.push('Occhio di falco');
+  if (mine.filter(g => g.g === 'mis' && g.kind === 'p' && misOk(g)).length >= 3) out.push('Agente speciale');
   if (mine.filter(g => g.g === 'quiz' && g.ok).length >= 5) out.push('Enciclopedia');
   if ([...Array(16).keys()].filter(i => (bingoCell(i) || {}).tid === tid).length >= 4) out.push('Avvistatore');
   const P = points()[tid]; if (P && P.pro >= 10) out.push('Profeta');
   return out;
 }
-const gamesReady = () => SC.length > 0 && T.quiz.length > 0 && T.bingo.length >= 16;
-const dailyTodo = () => me && gamesReady() ? [!G(`ind_${today()}_${me}`), !G(`quiz_${today()}_${me}`)].filter(Boolean).length : 0;
+const gamesReady = () => T.quiz.length > 0 && T.bingo.length >= 16;
+const dailyTodo = () => {
+  if (!me || !gamesReady()) return 0;
+  const i = dayIdx(today()), m = MIS()[i];
+  return [!G(`quiz_${today()}_${me}`), m && !misDoc(i, 'p', me), misPending().length > 0].filter(Boolean).length;
+};
 
 function leaderboardHTML(compact) {
   const P = points(), rows = travellers().map(t => ({ t, p: P[t.id] || { tot: 0 } })).sort((a, b) => b.p.tot - a.p.tot);
@@ -535,7 +547,7 @@ function leaderboardHTML(compact) {
 }
 function renderGiochi() {
   if (!gamesReady()) { $('#v-giochi').innerHTML = `<div class="ghead"><span class="hand">si gioca!</span><h2>Giochi</h2><p class="mute">I giochi di questo viaggio arrivano insieme al programma completo: foto dei luoghi, quiz e bingo della strada.</p></div>`; return; }
-  const el = $('#v-giochi'), s = indOfDay(), q = T.quiz[quizIdx()], ind = G(`ind_${today()}_${me}`), qz = G(`quiz_${today()}_${me}`);
+  const el = $('#v-giochi'), q = T.quiz[quizIdx()], qz = G(`quiz_${today()}_${me}`);
   const nb = [...Array(16).keys()].filter(bingoCell).length, lines = bingoLines().length;
   const nPro = T.pronostici.filter(x => { const a = G(`pro_${x.id}_${me}`); return a && a.v !== '' && a.v != null; }).length;
   const cf = gcfg(), P = passport();
@@ -543,7 +555,7 @@ function renderGiochi() {
   <div class="h2row"><h2>Classifica</h2>${isOrg() ? `<button class="btn sec" type="button" data-act="g-premio">${cf.premio ? 'Cambia premio' : '+ Premio'}</button>` : ''}</div>${leaderboardHTML()}
   <h2>Gioco del giorno</h2>
   <div class="games">
-    <button class="gcard g1" type="button" data-act="g-ind"><span class="gimg"><img src="${imgURL(s.k)}" alt="" style="transform:scale(${ind ? 1 : 3})"></span><span class="gtx"><small>Ogni giorno una foto</small><b>Indovina il posto</b><span>${ind ? (ind.ok ? `Indovinato! +${ind.pts} punti` : 'Oggi non è andata. Domani si riprova') : 'Una foto da vicinissimo: riconosci il posto?'}</span></span></button>
+    ${MIS().length ? misCardHTML() : ''}
     <button class="gcard g2" type="button" data-act="g-quiz"><span class="gicon">?</span><span class="gtx"><small>Ogni giorno una domanda</small><b>Quiz del viaggio</b><span>${qz ? (qz.ok ? 'Risposta giusta! +3 punti' : 'Risposta sbagliata, domani un\'altra') : esc(q.q)}</span></span></button>
   </div>
   <h2>Tutto il viaggio</h2>
@@ -553,43 +565,73 @@ function renderGiochi() {
     <button class="gcard" type="button" data-act="g-premi"><span class="gicon c">${cupSVG(34, '#fff')}</span><span class="gtx"><small>${cf.voti === 'proclamati' ? 'Vincitori proclamati' : votingOpen() ? 'Votazioni aperte' : 'Si vota l\'ultima sera'}</small><b>Premi di fine viaggio</b><span>Miglior fotografo, Dormiglione d'oro, Navigatore ufficiale…</span></span></button>
     <a class="gcard" href="#mappa"><span class="gicon s">${P.seen.length}<small>/${P.all.length}</small></span><span class="gtx"><small>Timbri e badge del gruppo</small><b>Passaporto</b><span>${P.badges.filter(b => b.done).length} badge su ${P.badges.length}</span></span></a>
   </div>
-  <p class="small mute" style="margin-top:18px">Punti: indovina il posto 5, 3 o 1 · quiz 3 · bingo 2 a casella e 5 a riga · pronostico più vicino 5 · ogni premio vinto 5. Trofei personali: Occhio di falco, Enciclopedia, Avvistatore, Profeta.</p>`;
+  <p class="small mute" style="margin-top:18px">Punti: missione personale 5 · missione di squadra 3 a testa · quiz 3 · bingo 2 a casella e 5 a riga · pronostico più vicino 5 · ogni premio vinto 5. Trofei personali: Agente speciale, Enciclopedia, Avvistatore, Profeta.</p>`;
 }
 
-// ——— Indovina il posto ———
-function indSheet() {
-  const s = indOfDay(), done = G(`ind_${today()}_${me}`);
-  const others = SC.filter(x => x.k !== s.k), r = rngSeed(dayN() + 11), pick = [];
-  while (pick.length < 3) { const x = others[Math.floor(r() * others.length)]; if (!pick.includes(x)) pick.push(x); }
-  const opts = [s, ...pick].sort((a, b) => (a.k + dayN()).localeCompare(b.k + dayN()));
-  const Z = [3, 1.9, 1];
-  let tries = 0, wrong = new Set();
-  sheet('Indovina il posto', `<div class="zoom"><img src="${imgURL(s.k)}" alt="Foto da indovinare" id="z-img" style="transform:scale(${done ? 1 : Z[0]})"></div>
-  <p class="mute small" id="z-msg">${done ? '' : 'Prima prova: 5 punti. Seconda: 3. Terza: 1.'}</p>
-  <div class="opts" id="z-opts">${opts.map(o => `<button type="button" data-k="${o.k}" ${done ? 'disabled' : ''} class="${done && o.k === s.k ? 'right' : ''}">${esc(o.n)}</button>`).join('')}</div>
-  <div id="z-end">${done ? endHTML(done.ok, done.pts) : ''}</div>`, {
+// ——— Missione del giorno ———
+const flagSVG = `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M14 6v38" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M15 8h22l-5 7 5 7H15z" fill="#fff"/></svg>`;
+function misCardHTML() {
+  const i = misNow(), m = MIS()[i], ph = phase();
+  let sm, txt;
+  if (ph === 'pre' || i < 0 || !m) { sm = `Dal ${fmtD(T.start)}, ogni giorno`; txt = 'Una sfida di squadra e una personale. La prova è una foto, la conferma un altro del gruppo.'; }
+  else if (ph === 'post') { const n = GA().filter(g => g.g === 'mis' && misOk(g)).length; sm = 'Viaggio concluso'; txt = `${n} ${n === 1 ? 'missione compiuta' : 'missioni compiute'}. Rivedile qui.`; }
+  else { const sq = misOk(misDoc(i, 's')), mine = misDoc(i, 'p', me); sm = `Oggi · G${i + 1}`; txt = `${sq ? '✓ ' : ''}Squadra: ${m.s} · ${mine ? (misOk(mine) ? '✓ la tua è fatta' : 'la tua aspetta una conferma') : 'più una tutta tua'}`; }
+  const pend = misPending().length;
+  return `<button class="gcard" type="button" data-act="g-mis"><span class="gicon m">${flagSVG}</span><span class="gtx"><small>${esc(sm)}</small><b>Missione del giorno</b><span>${esc(txt)}${pend ? ` <b class="pendn">${pend} da confermare</b>` : ''}</span></span></button>`;
+}
+function misSheet() {
+  let input = null, upFor = null;
+  const proofHTML = (g, label) => {
+    const ok = misOk(g), canOk = me && g.tid !== me && !ok && !(g.ok || []).includes(me), canRedo = g.tid === me || isOrg();
+    const who = (g.ok || []).filter(x => x !== g.tid).map(nameOf);
+    return `<div class="misp"><button type="button" class="misth" data-view="${esc(g.id)}" aria-label="Foto della missione di ${esc(nameOf(g.tid))}"><img alt="" data-ref='${esc(JSON.stringify(g.thumb || g.full))}'></button>
+      <span class="misi"><b>${esc(label || nameOf(g.tid))}</b><small>${ok ? `✓ Confermata da ${esc(who.join(', '))}` : 'Aspetta la conferma di un altro del gruppo'}</small>
+      <span class="row">${canOk ? `<button class="btn sec" type="button" data-ok="${esc(g.id)}">Confermo ✓</button>` : ''}${canRedo ? `<button class="btn ghost" type="button" data-redo="${esc(g.id)}">${g.tid === me ? 'Rifai' : 'Togli'}</button>` : ''}</span></span></div>`;
+  };
+  const upBtn = (d, kind, txt) => Store.canUpload ? `<button class="btn" type="button" data-up="${d}|${kind}">${txt}</button>` : '<p class="small mute">Per caricare la prova serve la versione online dell\'app.</p>';
+  const dayHTML = (d, open) => {
+    const m = MIS()[d]; if (!m) return '';
+    const sq = misDoc(d, 's'), mine = misDoc(d, 'p', me);
+    const others = GA().filter(g => g.g === 'mis' && g.kind === 'p' && g.d === d && g.tid !== me).sort((a, b) => a.t - b.t);
+    return `<div class="misday"><p class="dh">${esc(dayLabel(d))} · ${esc(DAYS[d].t)}</p>
+      <div class="misc"><span class="tag sq">Di squadra · 3 punti a testa</span><p>${esc(m.s)}</p>${sq ? proofHTML(sq, 'Prova caricata da ' + nameOf(sq.tid)) : open ? upBtn(d, 's', 'Fatto! Carica la foto') : ''}</div>
+      <div class="misc"><span class="tag pe">Personale · 5 punti</span><p>${esc(m.p)}</p>${me ? (mine ? proofHTML(mine, 'La tua prova') : open ? upBtn(d, 'p', 'Fatto! Carica la foto') : '') : ''}
+      ${others.length ? `<div class="misothers">${others.map(g => proofHTML(g)).join('')}</div>` : ''}</div></div>`;
+  };
+  const body = () => {
+    const i = misNow(), ph = phase();
+    if (ph === 'pre' || i < 0) return `<p class="mute">Ogni giorno del viaggio ci sono due missioni: una <b>di squadra</b>, da fare tutti insieme, e una <b>personale</b>. La prova è una foto, che finisce anche nell'album del gruppo; vale quando un altro del gruppo la conferma.</p><p class="small mute">Si parte il ${fmtD(T.start)}. Ecco la prima, per farsi un'idea:</p>${dayHTML(0, false)}`;
+    const days = [...Array(i + 1).keys()].reverse();
+    return `<p class="small mute">La prova è una foto, che finisce anche nell'album del gruppo. Vale quando un altro del gruppo la conferma. Le missioni dei giorni passati si possono ancora completare.</p>${days.map(d => dayHTML(d, true)).join('')}`;
+  };
+  sheet('Missione del giorno', `<div id="mis-b">${body()}</div><input type="file" accept="image/*" id="mis-f" hidden>`, {
     mount: (b) => {
-      if (done) return;
-      const img = b.querySelector('#z-img'), msg = b.querySelector('#z-msg');
-      b.querySelector('#z-opts').onclick = async ev => {
-        const x = ev.target.closest('button'); if (!x || x.disabled) return;
-        tries++;
-        if (x.dataset.k === s.k) { const pts = [5, 3, 1][tries - 1]; x.classList.add('right'); finish(true, pts); }
-        else {
-          x.classList.add('wrong'); x.disabled = true; wrong.add(x.dataset.k);
-          if (tries >= 3) { b.querySelector(`[data-k="${s.k}"]`).classList.add('right'); finish(false, 0); }
-          else { img.style.transform = `scale(${Z[tries]})`; msg.textContent = tries === 1 ? 'No! Allargo un po\' la foto: ora vale 3 punti.' : 'Ultima prova, foto intera: vale 1 punto.'; }
-        }
+      const box = b.querySelector('#mis-b'); input = b.querySelector('#mis-f');
+      const redraw = () => { box.innerHTML = body(); hydrate(box); };
+      hydrate(box);
+      box.onclick = async ev => {
+        const up = ev.target.closest('[data-up]'), okb = ev.target.closest('[data-ok]'), rd = ev.target.closest('[data-redo]'), vw = ev.target.closest('[data-view]');
+        if (up) { upFor = up.dataset.up.split('|'); input.value = ''; input.click(); }
+        else if (okb) { const g = G(okb.dataset.ok); if (!g) return; await Store.put('giochi', g.id, { ...g, ok: [...new Set([...(g.ok || []), me])] }); toast(g.kind === 's' ? 'Confermata: 3 punti a testa' : `Confermata: 5 punti a ${nameOf(g.tid)}`); redraw(); }
+        else if (rd) { if (await ask('La prova di questa missione viene tolta. La foto resta nell\'album.', rd.dataset.redo.endsWith('_s') || G(rd.dataset.redo).tid !== me ? 'Togli' : 'Rifai')) { await Store.del('giochi', rd.dataset.redo); redraw(); } }
+        else if (vw) { const g = G(vw.dataset.view); g && viewImage(g.full, 'Missione · ' + nameOf(g.tid)); }
       };
-      function finish(ok, pts) {
-        img.style.transform = 'scale(1)'; b.querySelectorAll('#z-opts button').forEach(y => y.disabled = true); msg.textContent = '';
-        Store.put('giochi', `ind_${today()}_${me}`, { g: 'ind', date: today(), tid: me, k: s.k, tries, ok, pts });
-        b.querySelector('#z-end').innerHTML = endHTML(ok, pts);
-        if (ok && tries === 1) party(cupSVG(80), 'Al primo colpo!', `+${pts} punti`);
-      }
+      input.onchange = async () => {
+        const f = input.files && input.files[0]; if (!f || !upFor) return;
+        const [d, kind] = [+upFor[0], upFor[1]], m = MIS()[d], id = kind === 's' ? `mis_${d}_s` : `mis_${d}_p_${me}`;
+        if (G(id)) { toast('Qualcuno ha già caricato la prova'); return redraw(); }
+        box.querySelectorAll('[data-up]').forEach(x => x.disabled = true); toast('Carico la foto…');
+        try {
+          const full = await compress(f, 1600, .82), th = await compress(f, 480, .74);
+          const fr = await Store.savePhoto(full.b), tr_ = await Store.savePhoto(th.b), fid = Store.newId(), now = Date.now();
+          await Store.put('foto', fid, { by: me, day: d, cap: 'Missione: ' + (kind === 's' ? m.s : m.p), t: now, w: full.w, h: full.h, full: fr, thumb: tr_, top: false, mis: true });
+          await Store.put('giochi', id, { g: 'mis', d, kind, tid: me, foto: fid, full: fr, thumb: tr_, ok: [], t: now });
+          toast('Prova caricata: ora serve la conferma di un altro del gruppo');
+        } catch (e) { console.warn(e); toast('La foto non è stata caricata. Riprova'); }
+        redraw();
+      };
     }
   });
-  function endHTML(ok, pts) { return `<div class="gend ${ok ? 'ok' : ''}"><b>${ok ? `Era ${esc(s.n)}! +${pts} punti` : `Era ${esc(s.n)}`}</b><p>${esc(s.hook)}. Domani una nuova foto.</p><p class="credit">${credit(s)}</p><a class="btn sec" href="#scopri" data-act="scopri-go" data-k="${s.k}">Scopri il posto →</a></div>`; }
 }
 function rngSeed(seed) { let x = seed * 9301 + 49297; return () => ((x = (x * 9301 + 49297) % 233280) / 233280); }
 
@@ -1712,9 +1754,9 @@ async function loadDemo() {
   const DI = [[1, o, 'Uscire dal trenino in cima al Gaustatoppen e vedere mezza Norvegia.'], [2, p, 'Il silenzio in cima al Pulpito, con il fiordo sotto i piedi.'], [2, o, 'Papà più veloce di me in salita. Non lo dirò a nessuno.'], [4, p, 'Camminare dietro la Steinsdalsfossen senza bagnarsi (quasi).'], [6, o, 'Quel blu del ghiaccio non sembra vero.'], [8, p, 'Undici tornanti contati uno per uno.']];
   DI.forEach(([d, t, txt]) => put('diario', d + '_' + t, { txt, day: d, tid: t, t: now }));
   const d0 = today();
-  put('giochi', `ind_${addDays(d0, -2)}_${o}`, { g: 'ind', date: addDays(d0, -2), tid: o, k: 'preik', tries: 1, ok: true, pts: 5 });
-  put('giochi', `ind_${addDays(d0, -2)}_${p}`, { g: 'ind', date: addDays(d0, -2), tid: p, k: 'preik', tries: 2, ok: true, pts: 3 });
-  put('giochi', `ind_${addDays(d0, -1)}_${p}`, { g: 'ind', date: addDays(d0, -1), tid: p, k: 'troll', tries: 1, ok: true, pts: 5 });
+  { const f2 = G('demo-f1') || Store.get('foto', 'demo-f1'), f3 = Store.get('foto', 'demo-f3');
+    if (f2) put('giochi', 'mis_2_s', { g: 'mis', d: 2, kind: 's', tid: o, foto: 'demo-f1', full: f2.full, thumb: f2.thumb, ok: [p], t: now });
+    if (f3) put('giochi', `mis_3_p_${p}`, { g: 'mis', d: 3, kind: 'p', tid: p, foto: 'demo-f3', full: f3.full, thumb: f3.thumb, ok: [], t: now }); }
   put('giochi', `quiz_${addDays(d0, -1)}_${o}`, { g: 'quiz', date: addDays(d0, -1), tid: o, qi: 0, a: 1, ok: true, pts: 3 });
   put('giochi', `quiz_${addDays(d0, -1)}_${p}`, { g: 'quiz', date: addDays(d0, -1), tid: p, qi: 0, a: 0, ok: false, pts: 0 });
   [0, 1, 2, 4, 5, 6, 9, 13].forEach((c, k) => put('giochi', 'bingo_' + c, { g: 'bingo', cell: c, tid: k % 2 ? p : o, t: now - (20 - k) * 6e5 }));
@@ -1737,7 +1779,7 @@ document.addEventListener('click', async e => {
   const act = a.dataset.act, i = +a.dataset.i;
   switch (act) {
     case 'preview': preview = i; renderOggi(); break;
-    case 'g-ind': if (me) indSheet(); break;
+    case 'g-mis': misSheet(); break;
     case 'g-quiz': if (me) quizSheet(); break;
     case 'g-bingo': if (me) bingoSheet(); break;
     case 'g-pro': if (me) proSheet(); break;
