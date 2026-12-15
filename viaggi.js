@@ -3,5 +3,5 @@
 // Il primo 'attivo' è quello che si apre con i vecchi link d'invito senza viaggio indicato.
 window.VIAGGI = [
   { id: 'no27', dir: 'trips/norvegia-2027', titolo: 'Norvegia 2027', date: '26 maggio – 5 giugno 2027', motto: 'fiordi, cascate, ghiacciai', foto: 'geir', stato: 'attivo' },
-  { id: 'hr27', dir: 'trips/croazia-2027', titolo: 'Croazia 2027', date: '22–29 giugno 2027', motto: 'laghi, cascate, canyon', foto: '', stato: 'bozza' }
+  { id: 'hr27', dir: 'trips/croazia-2027', titolo: 'Croazia 2027', date: '22–29 giugno 2027', motto: 'laghi, cascate, canyon', foto: 'plit', stato: 'attivo' }
 ];
