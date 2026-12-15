@@ -19,6 +19,9 @@ window.TRIP = {
   lingua: 'norvegese',
   giro: 'Telemark, Preikestolen, Hardanger, Sognefjord, Geiranger e Trollstigen',
   benvenuto: ['preikestolen', 'geiranger'],
+  // Pannello d'ingresso: foto di copertina e frasi (una diversa ogni giorno)
+  copertina: 'geir',
+  slogan: ['Dove le cascate scendono dal cielo e il sole non vuole tramontare.', 'Undici giorni tra fiordi, ghiacciai e strade dei troll.', 'Il Nord, come non l\'hai mai visto.', 'Prepara il fiato: ogni curva è una cartolina.'],
   formula: 'anello da Oslo in auto',
   rewind: 'Un anello da Oslo al Preikestolen, su per i fiordi fino a Trollstigen e ritorno.',   // illustrazioni delle schermate di benvenuto
   demo: true,                                 // ha i dati di esempio per la modalità demo

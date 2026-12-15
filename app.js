@@ -1453,10 +1453,12 @@ function afterJoin() {
   const j = document.querySelector('.sheet[data-join]'); if (j && Store.member) j.remove();
   renderAll();
   if (!me || !tr(me)) { me = null; ls('welcomed') ? whoSheet(true) : welcome(() => whoSheet(true)); }
+  else if (ls('welcomed') && splashDue()) splash();
 }
 // Cambio viaggio dal titolo in alto (si vede solo se su questo telefono c'è più di un viaggio)
 function tripsSheet() {
   const last = VIAGGIO.id;
+  document.addEventListener('click', e => { const a = e.target.closest('.tripr'); if (a && !a.classList.contains('cur')) try { sessionStorage.setItem('apri-viaggio', new URLSearchParams(a.getAttribute('href').slice(1)).get('v')); } catch (x) {} }, { once: true });
   sheet('I tuoi viaggi', `<div class="trips">${myTrips().map(v => `<a class="tripr${v.id === last ? ' cur' : ''}" href="?v=${encodeURIComponent(v.id)}"${v.id === last ? ' aria-current="true"' : ''}>
     <span class="tx"><b>${esc(v.titolo)}</b><small>${esc(v.date)}${v.stato === 'bozza' ? ' · bozza, la vedi solo tu' : ''}</small></span>${v.id === last ? '<span class="tag ok">aperto</span>' : '<span class="go" aria-hidden="true">›</span>'}</a>`).join('')}</div>
     <p class="small mute" style="margin-top:12px">Quando apri l'app dall'icona ti mostra sempre questo elenco; i link d'invito e le notifiche portano direttamente al loro viaggio.</p>`);
@@ -1686,6 +1688,28 @@ function celebrate(b) {
 }
 
 // ——— benvenuto ———
+// Pannello d'ingresso: si vede aprendo un viaggio dal menu dei viaggi
+function splash() {
+  const ph = phase(), di = dayIdx(today()), n = DAYS.length;
+  const dayPic = ph === 'during' && di >= 0 ? SC.find(x => x.day === di) : null;
+  const pic = dayPic || SC.find(x => x.k === T.copertina) || SC[0];
+  const sl = (T.slogan || [])[dayN() % Math.max(1, (T.slogan || []).length)] || T.motto || '';
+  const left = Math.round((pd(T.start) - pd(today())) / 864e5);
+  const chip = ph === 'pre' ? (left === 1 ? 'Si parte domani!' : `Mancano <b>${left}</b> giorni`) : ph === 'during' && di >= 0 ? `Giorno <b>${di + 1}</b> di ${n} · ${esc(DAYS[di].t)}` : 'Il viaggio è finito, i ricordi no';
+  const go = ph === 'post' ? 'Rivivi il viaggio' : 'Vai a oggi';
+  const w = document.createElement('div'); w.className = 'spl'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', T.titolo);
+  w.innerHTML = `${pic ? `<img class="splimg" src="${imgURL(pic.k)}" alt="">` : `<div class="splimg">${ART.card((T.benvenuto || [])[0] || 'benvenuto')}</div>`}<div class="splsh"></div>
+  <div class="spltop"><img src="logo.png" alt="" width="40" height="40"><span>${greet()}${me ? ', ' + esc(nameOf(me)) : ''}</span></div>
+  <div class="spltx"><span class="hand">${esc(VIAGGIO.date || '')}</span><h1>${esc(T.titolo)}</h1><p class="splsl">${esc(sl)}</p><p class="splchip">${chip}</p>
+  <button class="btn splgo" type="button" data-go>${go} <span aria-hidden="true">→</span></button><button class="splalt" type="button" data-prog>Guarda il programma</button>
+  ${pic ? `<p class="splcr">Foto: ${esc(pic.n)} · ${esc(pic.cr.a)}, ${esc(pic.cr.l)}</p>` : ''}</div>`;
+  const close = h => { w.classList.add('out'); setTimeout(() => w.remove(), 280); location.hash = h; };
+  w.querySelector('[data-go]').onclick = () => close('#oggi');
+  w.querySelector('[data-prog]').onclick = () => close('#programma');
+  w.addEventListener('keydown', e => { if (e.key === 'Escape') close('#oggi'); });
+  document.body.appendChild(w); w.querySelector('[data-go]').focus({ focusVisible: false });
+}
+const splashDue = () => { try { const v = sessionStorage.getItem('apri-viaggio'); if (v === VIAGGIO.id) { sessionStorage.removeItem('apri-viaggio'); return true; } } catch (e) {} return false; };
 function welcome(done) {
   const S = [
     { art: 'benvenuto', logo: true, h: 'Ciao! Benvenuto nell\'app del viaggio', p: `${T.titolo}: ${DAYS.length} giorni${T.motto ? ' tra ' + T.motto.replace(/, ([^,]*)$/, ' e $1') : ''}. Qui trovi tutto, anche senza chiedere su WhatsApp.` },
@@ -1934,13 +1958,14 @@ if (Store.firebase) {
     me = 'ospite'; ls('me', me);
     if (T.demo && !ls('demo-ospite')) { ls('demo-ospite', 1); await loadDemo(); }
     renderAll();
-    if (!ls('welcomed')) welcome(() => renderAll());
+    if (!ls('welcomed')) welcome(() => renderAll()); else if (splashDue()) splash();
   })();
   const gb = document.createElement('div'); gb.className = 'guestbar'; gb.setAttribute('role', 'status');
   gb.innerHTML = `<span><b>Modalità ospite</b> · niente arriva al viaggio vero</span><a href="./">Tutti i viaggi</a>`;
   document.querySelector('header').after(gb);
 } else {
   if (!me || !tr(me)) { me = null; ls('welcomed') ? whoSheet(true) : welcome(() => whoSheet(true)); }
+  else if (ls('welcomed') && splashDue()) splash();
   Store.connect().then(() => { if (Store.mode === 'db' && me && !tr(me)) { me = null; whoSheet(true); } });
 }
 }

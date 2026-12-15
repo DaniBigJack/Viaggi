@@ -22,6 +22,9 @@ window.TRIP = {
   lingua: 'croato',
   giro: 'Plitvice, Krka, la Cetina, Rastoke, il Gorski kotar e Zagabria',
   benvenuto: ['laghi', 'krka'],
+  // Pannello d'ingresso: foto di copertina e frasi (una diversa ogni giorno)
+  copertina: 'plit',
+  slogan: ['La Croazia che non sta sul mare: laghi, cascate e canyon.', 'Sedici laghi turchesi, una settimana da raccontare.', 'Acqua ovunque, e nemmeno una spiaggia in vista.', 'Otto giorni in cui è l\'acqua a decidere la strada.'],
   formula: 'anello da Zagabria in auto',
   rewind: 'Da Zagabria ai laghi di Plitvice, giù fino alla Krka e alla Cetina, poi su per Rastoke e i canyon del Gorski kotar, e ritorno.',
   valuta: { cod: 'EUR', simbolo: '€', nome: 'euro', cambio: 1 },
