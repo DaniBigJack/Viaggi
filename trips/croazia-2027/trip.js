@@ -24,8 +24,8 @@ window.TRIP = {
   benvenuto: ['laghi', 'krka'],
   // Pannello d'ingresso: foto di copertina e frasi (una diversa ogni giorno)
   copertina: 'plit',
-  // Nomi sulla mappa grande di Oggi: c = città di riferimento, l = luogo del viaggio
-  etichette: [['Plitvice', 44.88, 15.62, 'l'], ['Krka', 43.805, 15.964, 'l'], ['Rastoke', 45.120, 15.586, 'l'], ['Cetina', 43.977, 16.430, 'l'], ['Gorski kotar', 45.40, 14.90, 'l'], ['Zagabria', 45.815, 15.982, 'c'], ['Zara', 44.119, 15.231, 'c'], ['Spalato', 43.508, 16.440, 'c'], ['Fiume', 45.327, 14.442, 'c']],
+  // Nomi delle città sulla mappa grande di Oggi
+  etichette: [['Zagabria', 45.815, 15.982, 'c'], ['Zara', 44.119, 15.231, 'c'], ['Spalato', 43.508, 16.440, 'c'], ['Fiume', 45.327, 14.442, 'c'], ['Karlovac', 45.487, 15.548, 'c']],
   slogan: ['La Croazia che non sta sul mare: laghi, cascate e canyon.', 'Sedici laghi turchesi, una settimana da raccontare.', 'Acqua ovunque, e nemmeno una spiaggia in vista.', 'Otto giorni in cui è l\'acqua a decidere la strada.'],
   formula: 'anello da Zagabria in auto',
   rewind: 'Da Zagabria ai laghi di Plitvice, giù fino alla Krka e alla Cetina, poi su per Rastoke e i canyon del Gorski kotar, e ritorno.',

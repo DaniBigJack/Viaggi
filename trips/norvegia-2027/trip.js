@@ -21,8 +21,8 @@ window.TRIP = {
   benvenuto: ['preikestolen', 'geiranger'],
   // Pannello d'ingresso: foto di copertina e frasi (una diversa ogni giorno)
   copertina: 'geir',
-  // Nomi sulla mappa grande di Oggi: c = città di riferimento, l = luogo del viaggio
-  etichette: [['Preikestolen', 58.986, 6.190, 'l'], ['Geiranger', 62.101, 7.206, 'l'], ['Trollstigen', 62.453, 7.666, 'l'], ['Nærøyfjord', 60.88, 6.85, 'l'], ['Oslo', 59.913, 10.752, 'c'], ['Bergen', 60.392, 5.324, 'c'], ['Stavanger', 58.970, 5.733, 'c']],
+  // Nomi delle città sulla mappa grande di Oggi
+  etichette: [['Oslo', 59.913, 10.752, 'c'], ['Bergen', 60.392, 5.324, 'c'], ['Stavanger', 58.970, 5.733, 'c'], ['Ålesund', 62.472, 6.155, 'c']],
   slogan: ['Dove le cascate scendono dal cielo e il sole non vuole tramontare.', 'Undici giorni tra fiordi, ghiacciai e strade dei troll.', 'Il Nord, come non l\'hai mai visto.', 'Prepara il fiato: ogni curva è una cartolina.'],
   formula: 'anello da Oslo in auto',
   rewind: 'Un anello da Oslo al Preikestolen, su per i fiordi fino a Trollstigen e ritorno.',   // illustrazioni delle schermate di benvenuto
