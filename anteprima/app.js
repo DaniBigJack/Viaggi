@@ -1696,7 +1696,7 @@ function splash() {
   const sl = (T.slogan || [])[dayN() % Math.max(1, (T.slogan || []).length)] || T.motto || '';
   const left = Math.round((pd(T.start) - pd(today())) / 864e5);
   const chip = ph === 'pre' ? (left === 1 ? 'Si parte domani!' : `Mancano <b>${left}</b> giorni`) : ph === 'during' && di >= 0 ? `Giorno <b>${di + 1}</b> di ${n} · ${esc(DAYS[di].t)}` : 'Il viaggio è finito, i ricordi no';
-  const go = ph === 'post' ? 'Rivivi il viaggio' : 'Vai a oggi';
+  const go = ph === 'post' ? 'Rivivi il viaggio' : ph === 'during' ? 'Andiamo' : 'Entra nel viaggio';
   const w = document.createElement('div'); w.className = 'spl'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', T.titolo);
   w.innerHTML = `${pic ? `<img class="splimg" src="${imgURL(pic.k)}" alt="">` : `<div class="splimg">${ART.card((T.benvenuto || [])[0] || 'benvenuto')}</div>`}<div class="splsh"></div>
   <div class="spltop"><img src="logo.png" alt="" width="40" height="40"><span>${greet()}${me ? ', ' + esc(nameOf(me)) : ''}</span></div>
