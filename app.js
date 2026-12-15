@@ -205,7 +205,9 @@ function quotaState(tid) {
 // ——— testata e punti ———
 const SYNC = { local: 'Demo', connecting: 'Connessione…', slow: 'In attesa…', db: 'Condiviso', error: 'Offline', offline: 'Offline', join: 'Invito' };
 function renderHeader() {
-  $('#ttl').textContent = T.titolo; $('#motto').textContent = T.motto;
+  if (myTrips().length > 1) $('#ttl').innerHTML = `<button type="button" class="ttlbtn" data-act="trips" aria-haspopup="dialog" aria-label="${esc(T.titolo)}: cambia viaggio"><span>${esc(T.titolo)}</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  else $('#ttl').textContent = T.titolo;
+  $('#motto').textContent = T.motto;
   const s = $('#sync'); s.textContent = Store.readonly ? 'Sola lettura' : SYNC[Store.status] || 'Demo'; s.classList.toggle('on', Store.status === 'db');
   const b = $('#mebtn'); const t = meT();
   b.textContent = t ? ini(t.nome) : '?'; b.style.background = t ? colorOf(me) : 'transparent';
@@ -1331,7 +1333,6 @@ function renderInfo() {
     <p><b>Per quanto.</b> I dati restano fino a ${mesi} mesi dopo il rientro, poi vengono cancellati. Restano solo le foto che hai permesso di usare e che sono già state pubblicate.</p>
     <p><b>I tuoi diritti.</b> Puoi chiedere a ${esc(org)} quando vuoi di vedere, correggere o cancellare i tuoi dati.</p></details>`; }
   if (Store.mode === 'firebase' && !isOrg()) h += `<p class="small mute" style="margin-top:22px">Sei l'organizzatore? <button class="lnk" type="button" data-act="org-login">Accedi con Google</button></p>`;
-  if (myTrips().length > 1) h += `<p style="margin-top:22px"><a class="btn sec" href="?viaggi">I miei viaggi (${myTrips().length})</a></p>`;
   h += pushHTML();
   h += installHTML();
   h += `<p class="ver">Versione ${esc(T.versione)}${Store.mode === 'firebase' ? '' : ' · prototipo'}. Orari e aperture segnati "da verificare" vanno confermati più vicino alla partenza. Previsioni meteo: <a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a> (yr.no), licenza CC BY 4.0.</p>`;
@@ -1403,6 +1404,14 @@ function afterJoin() {
   renderAll();
   if (!me || !tr(me)) { me = null; ls('welcomed') ? whoSheet(true) : welcome(() => whoSheet(true)); }
 }
+// Cambio viaggio dal titolo in alto (si vede solo se su questo telefono c'è più di un viaggio)
+function tripsSheet() {
+  const last = VIAGGIO.id;
+  sheet('I tuoi viaggi', `<div class="trips">${myTrips().map(v => `<a class="tripr${v.id === last ? ' cur' : ''}" href="?v=${encodeURIComponent(v.id)}"${v.id === last ? ' aria-current="true"' : ''}>
+    <span class="tx"><b>${esc(v.titolo)}</b><small>${esc(v.date)}${v.stato === 'bozza' ? ' · bozza, la vedi solo tu' : ''}</small></span>${v.id === last ? '<span class="tag ok">aperto</span>' : '<span class="go" aria-hidden="true">›</span>'}</a>`).join('')}</div>
+    <p class="small mute" style="margin-top:12px">Quando apri l'app dall'icona ti mostra sempre questo elenco; i link d'invito e le notifiche portano direttamente al loro viaggio.</p>`);
+}
+
 // ——— scheda emergenza (SOS): sempre a un tocco, funziona anche senza rete ———
 const telHref = n => 'tel:' + String(n).replace(/[^\d+]/g, '');
 function sosSheet() {
@@ -1798,6 +1807,7 @@ document.addEventListener('click', async e => {
     case 'trip-export': tripExport(); break;
     case 'org-tel': { const v = ($('#org-tel').value || '').trim(); if (v && !/^\+?[\d\s().-]{6,20}$/.test(v)) { toast('Scrivi il numero con il prefisso, es. +39 333 1234567'); break; } Store.put('impostazioni', 'contatti', { tel: v, nome: (meT() || {}).nome || 'Organizzatore', t: Date.now() }); toast(v ? 'Numero salvato: compare nella scheda SOS' : 'Numero tolto dalla scheda SOS'); break; }
     case 'sos': sosSheet(); break;
+    case 'trips': tripsSheet(); break;
     case 'install': if (installEvt) { installEvt.prompt(); installEvt = null; } break;
     case 'push-on': pushOn(); break;
     case 'opt-remind': optRemind(i, a); break;
