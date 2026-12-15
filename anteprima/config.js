@@ -17,3 +17,5 @@ window.PUSH = {
 // La copia di prova (cartella /anteprima/) usa dati separati, così le prove non toccano il viaggio vero.
 window.ANTEPRIMA = /\/anteprima\//.test(location.pathname);
 if (window.ANTEPRIMA && window.TRIP) window.TRIP.id += '-prova';
+// Modalità ospite: copia locale del viaggio, con dati separati da quelli di chi partecipa davvero
+if (window.OSPITE && window.TRIP) window.TRIP.id += '-ospite';

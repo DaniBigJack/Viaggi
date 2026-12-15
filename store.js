@@ -15,7 +15,7 @@
   // L'organizzatore non è scritto nel codice (che è pubblico): lo riconoscono le regole di sicurezza.
   // Se un account Google riesce a leggere il codice d'invito, è l'organizzatore.
   let org = false;
-  const useFB = !!window.FB && !!window.FIREBASE_CONFIG && location.protocol !== 'file:' && !/[?&]demo\b/.test(location.search) && !(window.claude && typeof window.claude.use === 'function');
+  const useFB = !!window.FB && !!window.FIREBASE_CONFIG && location.protocol !== 'file:' && !window.OSPITE && !/[?&]demo\b/.test(location.search) && !(window.claude && typeof window.claude.use === 'function');
   let F = null;           // { auth, fs, st }
   let user = null;        // utente Firebase (anonimo o Google)
   let member = false;     // ha accesso a questo viaggio

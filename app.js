@@ -222,6 +222,7 @@ $('#sync').onclick = () => toast(Store.mode === 'firebase'
   ? ({ db: 'Tutto sincronizzato con il gruppo.', offline: 'Senza rete: puoi usare l\'app e aggiungere spese, si sincronizza appena torna il segnale.', error: 'Senza rete: quello che aggiungi si sincronizza appena torna il segnale.', join: 'Serve il link d\'invito dell\'organizzatore.' }[Store.status] || 'Collegamento in corso…')
   : Store.mode === 'db'
   ? 'I dati sono condivisi con chi ha accesso a questa pagina su claude.ai.'
+  : window.OSPITE ? 'Modalità ospite: quello che fai resta su questo telefono e non arriva al viaggio vero.'
   : 'Modalità demo: i dati restano su questo dispositivo e non arrivano al viaggio vero.');
 
 // ——— il giorno ———
@@ -600,6 +601,7 @@ function misSheet() {
   };
   const body = () => {
     const i = misNow(), ph = phase();
+    if (window.OSPITE) return `<p class="small mute">Sei ospite: puoi provare tutte le missioni del viaggio, con una foto qualsiasi. Per la conferma serve un altro del gruppo, quindi qui resteranno in attesa.</p>${DAYS.map((_, d) => dayHTML(d, true)).join('')}`;
     if (ph === 'pre' || i < 0) return `<p class="mute">Ogni giorno del viaggio ci sono due missioni: una <b>di squadra</b>, da fare tutti insieme, e una <b>personale</b>. La prova è una foto, che finisce anche nell'album del gruppo; vale quando un altro del gruppo la conferma.</p><p class="small mute">Si parte il ${fmtD(T.start)}. Ecco la prima, per farsi un'idea:</p>${dayHTML(0, false)}`;
     const days = [...Array(i + 1).keys()].reverse();
     return `<p class="small mute">La prova è una foto, che finisce anche nell'album del gruppo. Vale quando un altro del gruppo la conferma. Le missioni dei giorni passati si possono ancora completare.</p>${days.map(d => dayHTML(d, true)).join('')}`;
@@ -1542,7 +1544,8 @@ function syncPlan() {
 ['ritrovi', 'quote', 'pagamenti', 'impostazioni', '_status'].forEach(c => Store.on(c, syncPlan));
 // Telefono dell'organizzatore: in "I miei viaggi" vede tutti i viaggi, anche quelli in preparazione
 Store.on('_status', () => { if (Store.orgAuth) { try { localStorage.setItem('org-device', '1'); } catch (e) {} } });
-const myTrips = () => { const L = window.VIAGGI || [], org = (() => { try { return localStorage.getItem('org-device') === '1'; } catch (e) { return false; } })(); return L.filter(v => (v.stato !== 'bozza' || org) && (org || (() => { try { return localStorage.getItem('invito:' + v.id); } catch (e) { return null; } })())); };
+const myTrips = () => window.OSPITE ? (window.VIAGGI || []).filter(v => v.stato === 'attivo') : myTripsReal();
+const myTripsReal = () => { const L = window.VIAGGI || [], org = (() => { try { return localStorage.getItem('org-device') === '1'; } catch (e) { return false; } })(); return L.filter(v => (v.stato !== 'bozza' || org) && (org || (() => { try { return localStorage.getItem('invito:' + v.id); } catch (e) { return null; } })())); };
 const tripLink = (h = '') => './?v=' + encodeURIComponent(VIAGGIO.id) + h;
 Store.on('impostazioni', () => { if (curView === 'info' && !document.activeElement.matches('#org-tel')) renderInfo(); });
 function nextRemindersHTML() {
@@ -1924,6 +1927,18 @@ if (Store.firebase) {
   if (navigator.onLine && 'serviceWorker' in navigator) setTimeout(() => SC.forEach((x, k) => setTimeout(() => fetch(imgURL(x.k)).catch(() => {}), k * 300)), 15000);
   // Se l'organizzatore accede con Google dalla schermata d'invito
   Store.on('_status', () => { if (Store.member && document.querySelector('.sheet[data-join]')) afterJoin(); });
+} else if (window.OSPITE) {
+  // Ospite: entra come "Ospite", senza scegliere un nome; i viaggi con dati di esempio partono già pieni
+  (async () => {
+    if (!tr('ospite')) await Store.put('viaggiatori', 'ospite', { nome: 'Ospite', org: false, ord: 99 });
+    me = 'ospite'; ls('me', me);
+    if (T.demo && !ls('demo-ospite')) { ls('demo-ospite', 1); await loadDemo(); }
+    renderAll();
+    if (!ls('welcomed')) welcome(() => renderAll());
+  })();
+  const gb = document.createElement('div'); gb.className = 'guestbar'; gb.setAttribute('role', 'status');
+  gb.innerHTML = `<span><b>Modalità ospite</b> · niente arriva al viaggio vero</span><a href="./">Tutti i viaggi</a>`;
+  document.querySelector('header').after(gb);
 } else {
   if (!me || !tr(me)) { me = null; ls('welcomed') ? whoSheet(true) : welcome(() => whoSheet(true)); }
   Store.connect().then(() => { if (Store.mode === 'db' && me && !tr(me)) { me = null; whoSheet(true); } });

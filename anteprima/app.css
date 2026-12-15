@@ -569,3 +569,7 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .misi small{color:var(--mute)}
 .misi .row{margin-top:4px;gap:6px}
 .misothers{border-top:1px dashed var(--line);margin-top:10px;padding-top:2px}
+/* Modalità ospite */
+.guestbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 16px;background:#7a4c8e;color:#fff;font-size:13px;position:sticky;top:0;z-index:5}
+.guestbar a{color:#fff;font-weight:700;white-space:nowrap}
+.guestintro{background:light-dark(#efe6f4,#2c2133);border-radius:14px;padding:12px 14px;line-height:1.45}
