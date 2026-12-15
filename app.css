@@ -631,3 +631,8 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .mp .rarr{fill:#ffb98a;stroke:#163c54;stroke-width:1px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 @media (prefers-reduced-motion:no-preference){.mp .route-flow{animation:rflow 1.4s linear infinite}}
 @keyframes rflow{to{stroke-dashoffset:-22}}
+/* Punto di partenza sulla mappa grande */
+.mp text.ml-p{font-weight:800;fill:#fff;letter-spacing:.02em}
+.mp .spulse{fill:none;stroke:#fff;stroke-width:2px;vector-effect:non-scaling-stroke;opacity:.7;transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:no-preference){.mp .spulse{animation:spulse 2s ease-out infinite}}
+@keyframes spulse{from{transform:scale(.7);opacity:.9}to{transform:scale(1.9);opacity:0}}
