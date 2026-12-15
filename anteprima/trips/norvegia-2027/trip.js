@@ -40,12 +40,12 @@ window.TRIP = {
   days: [
     { d: '2027-05-26', art: 'arrivo', t: 'Arrivo a Oslo', base: 'Notodden', ll: [59.559, 9.259], drive: '2h15',
       stops: [
-        { n: 'Atterraggio a Oslo Gardermoen', c: 'volo', h: '20:15', ll: [60.198, 11.100], p: 'Volo da Palermo, poi ritiro dell\'auto a noleggio.', s: 'check', why: 'volo da acquistare' },
-        { n: 'Trasferimento a Notodden', c: 'auto', ll: [59.559, 9.259], p: 'Circa 2h15 di guida, arrivo verso le 23:30. Le chiavi sono in una cassetta di sicurezza: il check-in è possibile fino a mezzanotte.', s: 'check', why: 'avvisare l\'host dell\'orario' }
+        { n: 'Atterraggio a Oslo Gardermoen', c: 'volo', h: '14:20', ll: [60.198, 11.100], p: 'Volo da Palermo delle 7:20, con scalo a Roma. Poi ritiro dell\'auto a noleggio.', s: 'check', why: 'acquisto da confermare' },
+        { n: 'Trasferimento a Notodden', c: 'auto', ll: [59.559, 9.259], p: 'Circa 2h15 di guida, arrivo verso le 17:30. Le chiavi sono in una cassetta di sicurezza: il check-in è dalle 15 a mezzanotte. Serata libera a Notodden.', s: 'check', why: 'avvisare l\'host dell\'orario' }
       ],
       sap: [
         'In Norvegia vale l\'allemannsretten, il diritto di accesso alla natura: si può camminare e piantare la tenda sui terreni non coltivati, restando ad almeno 150 metri da case e baite.',
-        'A fine maggio a Oslo il sole tramonta dopo le 22: il primo trasferimento si fa quasi tutto con la luce.',
+        'A fine maggio a Oslo il sole tramonta dopo le 22: la prima sera c\'è luce per una passeggiata fino a tardi.',
         "Notodden è la città dove nel 1905 nacque Norsk Hydro: le sue fabbriche e quelle di Rjukan sono patrimonio UNESCO dal 2015, come culla dell'industria norvegese.",
         "Ogni estate Notodden ospita uno dei principali festival blues del Nord Europa, nato nel 1988: per qualche giorno la cittadina industriale diventa il Mississippi del Nord.",
         "L'affettaformaggio, l'ostehøvel, l'ha inventato un falegname di Lillehammer, che ne chiese il brevetto nel 1925: oggi è in ogni cucina, accanto al brunost, il formaggio marrone che sa di caramello.",
@@ -225,7 +225,7 @@ window.TRIP = {
       rit: { h: '10:45', dove: 'Check-out entro le 11, poi 45 minuti fino a Gardermoen' },
       stops: [
         { n: 'Riconsegna auto', c: 'auto', ll: [60.198, 11.100], p: 'Pieno e foto del cruscotto alla riconsegna.' },
-        { n: 'Volo Oslo – Palermo', c: 'volo', h: '16:45', ll: [60.198, 11.100], p: 'Si torna a casa.' }
+        { n: 'Volo Oslo – Palermo', c: 'volo', h: '16:45', ll: [60.198, 11.100], p: 'Scalo a Roma, arrivo a Palermo alle 22:30.' }
       ],
       sap: [
         'Tusen takk vuol dire "mille grazie": è il modo giusto per salutare la Norvegia.',
@@ -325,8 +325,8 @@ window.TRIP = {
   ],
   // Promemoria dell'organizzatore prima della partenza
   todo: [
-    ['volo', 'Acquistare il volo', 'Trovato a 204 €, 26 maggio – 5 giugno', 'ora'],
-    ['orari', 'Concordare l\'orario d\'arrivo con gli host', 'Notodden (arrivo verso le 23:30), Sogndal e Oslo', 'mag'],
+    ['volo', 'Acquistare il volo', 'Andata 7:20 → 14:20, ritorno 16:45 → 22:30, scalo a Roma', 'ora'],
+    ['orari', 'Concordare l\'orario d\'arrivo con gli host', 'Notodden (arrivo verso le 17:30), Sogndal e Oslo', 'mag'],
     ['auto', 'Prenotare l\'auto a noleggio', 'Ritiro e riconsegna a Gardermoen', 'gen'],
     ['safari', 'Chiedere a Dovre & Lesja Aktiv se il safari del 4 giugno è attivo', 'A maggio–giugno nascono i piccoli', 'feb'],
     ['soria', 'Prenotare la sessione a Soria Moria', 'Giovedì 27 maggio, pomeriggio', 'apr'],
@@ -345,7 +345,7 @@ window.TRIP = {
     ['power', 'Powerbank e cavo per l\'auto', 'Mappe offline sul telefono']
   ],
   prenotazioni: [
-    ['Volo Palermo – Oslo', '26 mag, arrivo 20:15 · rientro 5 giu, 16:45', 'check', 'da acquistare'],
+    ['Volo Palermo – Oslo', '26 mag 7:20 → 14:20 · rientro 5 giu 16:45 → 22:30, scalo a Roma', 'check', 'da acquistare'],
     ['Auto a noleggio', 'Oslo Gardermoen, 26 mag – 5 giu', 'check', 'da prenotare'],
     ['Notte 1 · Notodden', 'mer 26 mag · Gårdsopphold Notodden', 'ok', 'confermata'],
     ['Notte 2 · Tjørhom', 'gio 27 mag · Sirdal fjellpark', 'ok', 'confermata'],
