@@ -129,17 +129,25 @@ function mapSVG(sel, mode, width) {
   const [vx, , vw] = vb, fs = vw / (width || 380) * 13, r = fs * .42, hero = mode === 'hero' || mode === 'rw';
   const on = s => sel == null || s.i === sel;
   const L = [];
+  if (hero) (T.etichette || []).forEach(([t, la, lo, k]) => L.push({ p: xy([la, lo]), t, f: fs * (k === 'c' ? .86 : .95), o: r * (k === 'c' ? 2 : 1.6), k }));
   if (!hero) {
     bases.forEach(d => { const i = DAYS.indexOf(d); if (sel == null || i === sel) L.push({ p: xy(d.ll), t: d.base.split(' /')[0], f: fs, o: r * 2.2 }); });
     if (sel != null) DAYS[sel].stops.forEach(s => L.push({ p: xy(s.ll), t: s.n.split(',')[0].replace(/^(Traghetto|Strada) /, '').split(' – ')[0], f: fs * .85, o: r * 1.6 }));
   }
   const box = [], dots = [...all.filter(on).map(s => xy(s.ll)), ...bases.map(d => xy(d.ll))];
   const hit = b => b[0] < vx || b[2] > vx + vw || box.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]) || dots.some(([x, y]) => x > b[0] && x < b[2] && y > b[1] && y < b[3]);
+  const hitL = b => b[0] < vx || b[2] > vx + vw || box.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]);   // nomi della mappa grande: possono passare sopra i puntini
   const labels = L.map(l => {
     const w = l.t.length * l.f * .6, [x, y] = l.p;
-    for (const [bx, a] of [[x + l.o, 'start'], [x - l.o, 'end']]) {
-      const b = a === 'start' ? [bx, y - l.f * .7, bx + w, y + l.f * .5] : [bx - w, y - l.f * .7, bx, y + l.f * .5];
-      if (!hit(b)) { box.push(b); return `<text x="${bx}" y="${y + l.f * .35}" font-size="${l.f}" text-anchor="${a}">${esc(l.t)}</text>`; }
+    const tries = [[x + l.o, y, 'start'], [x - l.o, y, 'end']];
+    if (l.k) tries.push([x, y - l.o - l.f * .35, 'middle'], [x, y + l.o + l.f * .75, 'middle']);
+    for (const [bx, by, a] of tries) {
+      const x0 = a === 'start' ? bx : a === 'end' ? bx - w : bx - w / 2, b = [x0, by - l.f * .7, x0 + w, by + l.f * .5];
+      if (!(l.k ? hitL(b) : hit(b)) && b[1] > vb[1] && b[3] < vb[1] + vb[3]) {
+        box.push(b);
+        const dot = l.k === 'c' ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * .8).toFixed(1)}" fill="#fff" stroke="#163c54" stroke-width="1" vector-effect="non-scaling-stroke"/>` : '';
+        return dot + `<text x="${bx.toFixed(1)}" y="${(by + l.f * .35).toFixed(1)}" font-size="${l.f.toFixed(1)}" text-anchor="${a}"${l.k ? ` class="ml ml-${l.k}" style="stroke-width:${(l.f * .32).toFixed(1)}px"` : ''}>${esc(l.t)}</text>`;
+      }
     }
     return '';
   }).join('');

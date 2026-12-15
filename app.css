@@ -623,3 +623,7 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 }
 @keyframes kb1{from{transform:scale(1.14) translate(2%,1%)}to{transform:scale(1.02) translate(0,0)}}
 @keyframes kb2{from{transform:scale(1.02) translate(-1%,0)}to{transform:scale(1.14) translate(1%,-2%)}}
+/* Nomi sulla mappa grande */
+.mp text.ml{font-family:Montserrat,sans-serif;paint-order:stroke;stroke:#163c54;stroke-linejoin:round}
+.mp text.ml-l{font-weight:800;fill:#ffd7b8}
+.mp text.ml-c{font-weight:600;fill:#e8f1f6}
