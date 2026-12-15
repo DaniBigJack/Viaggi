@@ -424,7 +424,7 @@ function renderOggi() {
   if (ph === 'pre') {
     const left = Math.round((pd(T.start) - pd(td)) / 864e5), done = ls('todo') || {};
     h += `<div class="hero"><p class="hi">${greet()}${nm ? ', ' + esc(nm) : ''}</p><div class="big">${left === 1 ? 'Domani!' : left + ' giorni'}</div><p>alla partenza, ${fmtD(T.start)} ${T.start.slice(0, 4)}. ${DAYS.length} giorni${T.giro ? ' tra ' + esc(T.giro) : ''}.</p>${mapSVG(null, 'hero')}</div>`;
-    h += newsHTML() + tomorrowHTML() + pushNudgeHTML() + nudgesHTML() + carouselHTML() + postcardHTML();
+    h += newsHTML() + tomorrowHTML() + pushNudgeHTML() + nudgesHTML() + reelHTML();
     if (isOrg()) { const left = T.todo.filter(([k]) => !done[k]).length; h += `<details class="orgtodo"><summary><b>Da organizzare</b><span class="n">${left ? left + ' da fare' : 'tutto fatto'}</span></summary><ul class="todo">${T.todo.map(([k, a, b, w]) => `<li class="${done[k] ? 'done' : ''}"><input type="checkbox" data-act="todo" data-k="${k}" id="td-${k}" ${done[k] ? 'checked' : ''}><label for="td-${k}"><b>${esc(a)}</b><small>${esc(b)}</small></label><span class="when">${esc(w)}</span></li>`).join('')}</ul></details>`; }
     h += `<a class="tolist" href="#programma">Il programma completo, giorno per giorno <span aria-hidden="true">→</span></a>`;
   } else if (ph === 'during') {
@@ -447,6 +447,7 @@ function renderOggi() {
     h += `<h2>Le prossime partenze</h2>${T.prossimi.map(p => `<div class="card"><b>${esc(p.t)}</b> · <span class="mute">${esc(p.d)}</span><br>${esc(p.p)}</div>`).join('')}`;
   }
   el.innerHTML = h;
+  reelMount(el);
   if (curView === 'oggi') { const mx = Math.max(0, ...Store.all('avvisi').map(a => a.t)); if (mx > (ls('seenAvvisi') || 0)) ls('seenAvvisi', mx); }
 }
 
@@ -455,6 +456,60 @@ const SC = T.scopri || [];
 const imgURL = k => VIAGGIO.dir + '/img/' + k + '.jpg';
 const credit = s => `Foto: ${/^https:\/\//.test(s.cr.u) ? `<a href="${esc(s.cr.u)}" target="_blank" rel="noopener">${esc(s.cr.a)}</a>` : esc(s.cr.a)} · ${/^https:\/\//.test(s.cr.lu) ? `<a href="${esc(s.cr.lu)}" target="_blank" rel="noopener">${esc(s.cr.l)}</a>` : esc(s.cr.l)}`;
 const attese = k => Store.all('attese').filter(a => a.k === k);
+// ——— Trailer del viaggio: le foto dei luoghi in sequenza, come un video ———
+const REEL_MS = 5200;
+let reelI = 0, reelTimer = null, reelObs = null;
+function reelHTML() {
+  if (SC.length < 2) return '';
+  const L = [...SC].sort((a, b) => a.day - b.day);
+  return `<h2>Il trailer del viaggio</h2><div class="reel" id="reel" role="region" aria-roledescription="presentazione" aria-label="Il trailer del viaggio: ${L.length} luoghi in sequenza">
+    <div class="rbars" aria-hidden="true">${L.map(() => '<i><b></b></i>').join('')}</div>
+    ${L.map((x, k) => `<figure class="rsl" data-k="${esc(x.k)}" aria-hidden="true"><img src="${imgURL(x.k)}" alt="" ${k > 1 ? 'loading="lazy"' : ''}><figcaption><small>Giorno ${x.day + 1} · ${esc(x.n)}</small><b>${esc(x.hook)}</b></figcaption></figure>`).join('')}
+    <button class="rtap rprev" type="button" aria-label="Foto precedente"></button><button class="rtap rnext" type="button" aria-label="Foto successiva"></button>
+    <button class="rplay" type="button" aria-label="Metti in pausa">❚❚</button>
+    <a class="rgo" href="#scopri" data-act="scopri-go" data-k="">Scopri →</a></div>
+  <a class="tolist" href="#scopri">Tutti ${artN(L.length)} luoghi, uno per uno <span aria-hidden="true">→</span></a>`;
+}
+function reelMount(root) {
+  clearTimeout(reelTimer); if (reelObs) reelObs.disconnect();
+  const r = root.querySelector('#reel'); if (!r) return;
+  const S = [...r.querySelectorAll('.rsl')], B = [...r.querySelectorAll('.rbars i')], go = r.querySelector('.rgo'), pb = r.querySelector('.rplay');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let paused = false, visible = true, started = 0, left = REEL_MS;
+  reelI = reelI % S.length;
+  const show = (i, keep) => {
+    reelI = (i + S.length) % S.length;
+    S.forEach((x, k) => { x.classList.toggle('on', k === reelI); x.classList.toggle('kb2', k % 2 === 1); x.setAttribute('aria-hidden', k !== reelI); });
+    B.forEach((b, k) => { b.className = k < reelI ? 'done' : k === reelI ? 'now' : ''; });
+    go.dataset.k = S[reelI].dataset.k; go.setAttribute('aria-label', 'Scopri ' + S[reelI].querySelector('small').textContent);
+    const nx = S[(reelI + 1) % S.length].querySelector('img'); nx.loading = 'eager';
+    if (!keep) left = REEL_MS;
+    run();
+  };
+  const run = () => {
+    clearTimeout(reelTimer);
+    const on = !paused && visible && !document.hidden && curView === 'oggi';
+    r.classList.toggle('paused', !on);
+    if (!on) return;
+    started = Date.now();
+    B[reelI].firstChild.style.animationDuration = REEL_MS + 'ms';
+    reelTimer = setTimeout(() => show(reelI + 1), left);
+  };
+  const halt = () => { if (started) left = Math.max(400, left - (Date.now() - started)); started = 0; clearTimeout(reelTimer); r.classList.add('paused'); };
+  r.querySelector('.rprev').onclick = () => show(reelI - 1);
+  r.querySelector('.rnext').onclick = () => show(reelI + 1);
+  pb.onclick = () => { paused = !paused; pb.textContent = paused ? '▶' : '❚❚'; pb.setAttribute('aria-label', paused ? 'Riprendi' : 'Metti in pausa'); if (paused) halt(); else run(); };
+  // tenendo premuto si ferma, come nelle storie
+  let hold = null;
+  r.addEventListener('pointerdown', e => { if (e.target.closest('.rplay,.rgo')) return; hold = setTimeout(() => { hold = 'on'; halt(); }, 220); });
+  const up = e => { if (hold === 'on') { hold = null; r.dataset.held = '1'; if (!paused) run(); } else { clearTimeout(hold); hold = null; } };
+  r.addEventListener('pointerup', up); r.addEventListener('pointercancel', up);
+  r.addEventListener('click', e => { if (r.dataset.held) { e.stopPropagation(); e.preventDefault(); delete r.dataset.held; } }, true);
+  if ('IntersectionObserver' in window) { reelObs = new IntersectionObserver(es => { visible = es[0].isIntersecting; visible ? run() : halt(); }, { threshold: .35 }); reelObs.observe(r); }
+  if (still) r.classList.add('still');
+  show(reelI, false);
+}
+document.addEventListener('visibilitychange', () => { const r = document.getElementById('reel'); if (r && !document.hidden && curView === 'oggi') reelMount(document.getElementById('v-oggi')); else clearTimeout(reelTimer); });
 function carouselHTML() {
   if (!SC.length) return '';
   return `<div class="h2row"><h2>Dove andiamo</h2><button class="cbtn" type="button" data-act="car" data-d="-1" aria-label="Foto precedente">‹</button><button class="cbtn" type="button" data-act="car" data-d="1" aria-label="Foto successiva">›</button></div>
