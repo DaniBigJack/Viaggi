@@ -31,6 +31,8 @@
   function sky(stops) { const g = grad(stops); return { def: g.def, svg: `<rect width="400" height="240" fill="url(#${g.id})"/>` }; }
   function stars(n, seed, maxY) { const r = rng(seed); let s = ''; for (let i = 0; i < n; i++) s += `<circle cx="${(r() * 400).toFixed(0)}" cy="${(r() * maxY).toFixed(0)}" r="${(.5 + r() * 1.1).toFixed(1)}" fill="#fff" opacity="${(.4 + r() * .6).toFixed(2)}"/>`; return s; }
   function falls(x, y1, y2, w) { return `<path d="M${x},${y1} C${x + 2},${(y1 + y2) / 2} ${x - 2},${(y1 + y2) / 2} ${x + 1},${y2}" stroke="#fff" stroke-width="${w}" stroke-linecap="round" fill="none" opacity=".95"/><path d="M${x + w * .3},${y1 + 4} L${x + w * .3},${y2}" stroke="${C.mist}" stroke-width="${w * .35}" opacity=".7"/><ellipse cx="${x + 1}" cy="${y2 + 2}" rx="${w * 2.2}" ry="${w * .8}" fill="#fff" opacity=".55"/>`; }
+  // velo d'acqua largo (cascate di travertino): tante righe bianche verticali
+  function veil(x1, x2, y1, y2) { const r = rng(Math.round(x1 * 7 + y1)); let o = `<path d="M${x1},${y1} L${x2},${y1} L${x2 + 2},${y2} L${x1 - 2},${y2}Z" fill="#fff" opacity=".55"/>`; for (let x = x1 + 1; x < x2; x += 2 + r() * 2) o += `<line x1="${x.toFixed(1)}" y1="${y1}" x2="${(x + (r() - .5) * 2).toFixed(1)}" y2="${y2}" stroke="#fff" stroke-width="${(.6 + r()).toFixed(1)}" opacity="${(.5 + r() * .5).toFixed(2)}"/>`; return o + `<ellipse cx="${(x1 + x2) / 2}" cy="${y2}" rx="${(x2 - x1) / 2 + 4}" ry="2.6" fill="#fff" opacity=".6"/>`; }
   function sun(x, y, r, c, glow) { return `<circle cx="${x}" cy="${y}" r="${r * 2.2}" fill="${glow}" opacity=".35"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`; }
   function wrap(defs, body, label) { return `<svg viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}" preserveAspectRatio="xMidYMid slice"><defs>${defs.join('')}</defs>${body}</svg>`; }
   function birds(x, y) { return `<path d="M${x},${y} q4,-4 8,0 q4,-4 8,0 M${x + 22},${y - 8} q3,-3 6,0 q3,-3 6,0" stroke="${C.deep}" stroke-width="1.4" fill="none" opacity=".6"/>`; }
@@ -43,7 +45,7 @@
         range(198, [[60, 40, 160], [180, 30, 180], [320, 46, 200]], '#2a4a62') + range(200, [[120, 18, 200], [300, 22, 220]], '#1b3a4f') +
         w.svg + lights +
         `<g transform="translate(250 70) rotate(12)"><path d="M0,0 L46,0 Q54,0 56,3 Q54,6 46,6 L0,6 Z" fill="#fff"/><path d="M20,3 L8,-14 L14,-14 L32,3Z M20,4 L10,18 L15,18 L30,4Z M2,3 L-4,-6 L1,-6 L7,3Z" fill="#fff"/></g>` +
-        `<path d="M250,70 Q170,40 60,52" stroke="#fff" stroke-width="1" stroke-dasharray="3 4" fill="none" opacity=".5"/>`, 'Aereo in arrivo su Oslo al tramonto');
+        `<path d="M250,70 Q170,40 60,52" stroke="#fff" stroke-width="1" stroke-dasharray="3 4" fill="none" opacity=".5"/>`, 'Aereo in arrivo al tramonto');
     },
     telemark() {
       const s = sky([[0, '#86b8d6'], [1, '#e8f2f6']]);
@@ -143,6 +145,69 @@
         range(170, [[260, 110, 300]], '#c4d6e0', 40) + range(176, [[90, 60, 240], [380, 50, 200]], '#8da3ae', 40) +
         `<path d="M0,180 Q200,168 400,182 L400,240 L0,240Z" fill="url(#${g.id})"/>` + ox +
         `<path d="M0,226 Q200,214 400,228 L400,240 L0,240Z" fill="#5f6b4a"/>`, 'Bue muschiato sul Dovrefjell');
+    },
+
+    // ——— Croazia ———
+    laghi() {
+      const s = sky([[0, '#8cc4dc'], [1, '#e6f3ee']]), r = rng(31);
+      let trees = '';
+      for (let i = 0; i < 30; i++) { const x = r() * 400, y = 84 + r() * 18, h = 16 + r() * 20; trees += `<path d="M${x.toFixed(0)},${(y - h).toFixed(0)} L${(x + 7).toFixed(0)},${y.toFixed(0)} L${(x - 7).toFixed(0)},${y.toFixed(0)}Z" fill="${r() > .5 ? '#2f6b4c' : '#3f7d58'}"/>`; }
+      const tier = (y, c, seed) => { const q = rng(seed); let v = ''; for (let i = 0; i < 6; i++) { const x = 20 + i * 66 + q() * 20, w = 18 + q() * 22; v += veil(x, x + w, y, y + 16); } return `<path d="M0,${y - 22} Q200,${y - 30} 400,${y - 20} L400,${y + 1} Q200,${y - 6} 0,${y + 2}Z" fill="${c}"/><path d="M0,${y + 2} Q200,${y - 6} 400,${y + 1} L400,${y + 5} Q200,${y - 2} 0,${y + 6}Z" fill="#c9d8a8"/>` + v; };
+      return wrap([s.def], s.svg + sun(330, 36, 12, '#fff7dc', '#fff0bf') + range(104, [[90, 44, 260], [300, 36, 260]], '#8fb59a') + trees +
+        `<path d="M0,96 L60,92 L66,150 L0,150Z" fill="#d6d2c4"/>` + veil(30, 44, 96, 146) +
+        tier(130, '#5fc4bc', 3) + tier(172, '#3fb0b0', 5) + `<path d="M0,170 Q200,162 400,172 L400,240 L0,240Z" fill="#1f8a96"/>` + tier(214, '#1f8a96', 7) +
+        `<path d="M30,232 Q200,214 380,226" stroke="#a07a4a" stroke-width="5" fill="none"/>` +
+        Array.from({ length: 15 }, (_, i) => { const x = 40 + i * 23, y = 230 - Math.sin((x - 30) / 350 * Math.PI) * 9 - (x - 30) / 350 * 4; return `<line x1="${x}" y1="${(y - 1).toFixed(0)}" x2="${x}" y2="${(y + 8).toFixed(0)}" stroke="#7a5a34" stroke-width="1.6"/>`; }).join(''), 'Laghi a terrazze con cascate e passerella di legno');
+    },
+    krka() {
+      const s = sky([[0, '#9cc9e0'], [1, '#f1f6ef']]), w = water(186, '#2f9aa0', '#1d6f78', 41), r = rng(43);
+      let trees = ''; for (let i = 0; i < 26; i++) { const x = r() * 400, y = 96 + r() * 8, h = 16 + r() * 20; trees += `<ellipse cx="${x.toFixed(0)}" cy="${(y - h / 2).toFixed(0)}" rx="${(9 + r() * 7).toFixed(0)}" ry="${(h / 2).toFixed(0)}" fill="${r() > .5 ? '#4f7f4a' : '#6a9a58'}"/>`; }
+      let steps = '';
+      [[100, 30, 370], [124, 20, 380], [148, 10, 390], [168, 0, 400]].forEach(([y, a, b], k) => {
+        steps += `<path d="M${a},${y} Q200,${y - 10} ${b},${y} L${b},${y + 6} Q200,${y - 4} ${a},${y + 6}Z" fill="${k % 2 ? '#7fa36a' : '#93b77a'}"/>`;
+        for (let x = a + 6; x < b - 20; x += 26 + r() * 18) { const wd = 12 + r() * 20; steps += veil(x, Math.min(b - 4, x + wd), y + 3, y + 22); }
+      });
+      return wrap([s.def, w.def], s.svg + birds(300, 40) + range(100, [[100, 34, 260], [320, 28, 240]], '#9db58a') + trees + steps + w.svg +
+        `<ellipse cx="200" cy="190" rx="190" ry="5" fill="#fff" opacity=".5"/>`, 'Cascate di travertino della Krka');
+    },
+    grotta() {
+      const g = grad([[0, '#241b28'], [1, '#3f3230']]), r = rng(51);
+      let st = '';
+      for (let i = 0; i < 26; i++) { const x = r() * 400, h = 16 + r() * 56, w = 5 + r() * 10; st += `<path d="M${(x - w).toFixed(0)},0 Q${x.toFixed(0)},${(h * .6).toFixed(0)} ${x.toFixed(0)},${h.toFixed(0)} Q${x.toFixed(0)},${(h * .6).toFixed(0)} ${(x + w).toFixed(0)},0Z" fill="${r() > .5 ? '#a88a70' : '#8a6e5a'}"/>`; }
+      for (let i = 0; i < 14; i++) { const x = r() * 400, h = 14 + r() * 46, w = 6 + r() * 10; st += `<path d="M${(x - w).toFixed(0)},214 Q${x.toFixed(0)},${(214 - h * .6).toFixed(0)} ${x.toFixed(0)},${(214 - h).toFixed(0)} Q${x.toFixed(0)},${(214 - h * .6).toFixed(0)} ${(x + w).toFixed(0)},214Z" fill="#b49478"/>`; }
+      const col = x => `<path d="M${x - 14},0 Q${x - 4},60 ${x - 6},110 Q${x - 12},170 ${x - 18},214 L${x + 18},214 Q${x + 10},170 ${x + 6},110 Q${x + 4},60 ${x + 14},0Z" fill="#c4a283"/><path d="M${x - 2},10 Q${x + 2},110 ${x - 4},210" stroke="#e2c8a8" stroke-width="2" fill="none" opacity=".6"/>`;
+      return wrap([g.def], `<rect width="400" height="240" fill="url(#${g.id})"/><circle cx="250" cy="150" r="120" fill="#ffcf8a" opacity=".12"/><circle cx="250" cy="150" r="70" fill="#ffcf8a" opacity=".12"/>` + st + col(110) + col(300) +
+        `<rect y="212" width="400" height="28" fill="#2e2422"/><path d="M0,206 L400,198" stroke="#c9a27a" stroke-width="2"/>` +
+        Array.from({ length: 9 }, (_, i) => `<line x1="${20 + i * 46}" y1="${205 - i}" x2="${20 + i * 46}" y2="${220 - i}" stroke="#c9a27a" stroke-width="1.6"/><circle cx="${20 + i * 46}" cy="${203 - i}" r="2.4" fill="#ffd28a"/>`).join(''), 'Grotta con stalattiti, colonne e passerella illuminata');
+    },
+    rastoke() {
+      const s = sky([[0, '#a8d0e4'], [1, '#f4f1e6']]), w = water(190, '#3aa6a8', '#1e7680', 61);
+      const house = (x, y, sc, c) => `<g transform="translate(${x} ${y}) scale(${sc})"><rect x="0" y="0" width="44" height="30" fill="${c}"/><path d="M-6,2 L22,-26 L50,2Z" fill="#5a3a26"/><rect x="8" y="10" width="8" height="8" fill="#f3e3b0"/><rect x="28" y="10" width="8" height="8" fill="#f3e3b0"/><rect x="2" y="30" width="4" height="22" fill="#4a3220"/><rect x="38" y="30" width="4" height="22" fill="#4a3220"/></g>`;
+      const wheel = (x, y) => `<g transform="translate(${x} ${y})"><circle r="16" fill="none" stroke="#4a3220" stroke-width="3"/>${[0, 45, 90, 135].map(a => `<line x1="${(16 * Math.cos(a * Math.PI / 180)).toFixed(1)}" y1="${(16 * Math.sin(a * Math.PI / 180)).toFixed(1)}" x2="${(-16 * Math.cos(a * Math.PI / 180)).toFixed(1)}" y2="${(-16 * Math.sin(a * Math.PI / 180)).toFixed(1)}" stroke="#4a3220" stroke-width="2"/>`).join('')}</g>`;
+      return wrap([s.def, w.def], s.svg + range(130, [[120, 40, 300], [330, 34, 240]], '#8fb58a') + `<rect y="126" width="400" height="44" fill="#6f9f62"/>` +
+        `<path d="M0,166 Q200,158 400,168 L400,174 Q200,164 0,172Z" fill="#c9d8a8"/>` +
+        house(40, 108, 1, '#d8c7a0') + house(150, 96, 1.1, '#e4d6b2') + house(290, 110, .95, '#cdb98e') +
+        `<path d="M0,170 Q200,162 400,172 L400,192 L0,192Z" fill="#4fb4b0"/>` + w.svg +
+        veil(96, 130, 170, 194) + veil(236, 270, 170, 194) + veil(340, 372, 172, 194) + veil(20, 40, 172, 194) + wheel(196, 180), 'Case e mulini di legno sopra le cascatelle di Rastoke');
+    },
+    canyon() {
+      const s = sky([[0, '#b8dcd0'], [1, '#e9f2ea']]), w = water(206, '#3f8f7c', '#245a4c', 71);
+      return wrap([s.def, w.def], s.svg +
+        `<path d="M0,0 L150,0 Q130,60 150,110 Q120,160 160,206 L0,206Z" fill="#5d6f60"/><path d="M400,0 L250,0 Q272,70 246,120 Q284,170 240,206 L400,206Z" fill="#4c5e52"/>` +
+        `<path d="M0,0 L110,0 Q96,80 120,206 L0,206Z" fill="#3f5246"/><path d="M400,0 L292,0 Q306,90 280,206 L400,206Z" fill="#33463b"/>` +
+        `<ellipse cx="60" cy="40" rx="40" ry="22" fill="#3f7d58"/><ellipse cx="350" cy="30" rx="44" ry="24" fill="#2f6b4c"/>` + veil(188, 210, 40, 204) + w.svg +
+        `<path d="M118,178 L282,170" stroke="#a07a4a" stroke-width="5"/>` + Array.from({ length: 9 }, (_, i) => `<line x1="${124 + i * 19}" y1="${178 - i}" x2="${124 + i * 19}" y2="${162 - i}" stroke="#7a5a34" stroke-width="1.6"/>`).join('') +
+        `<path d="M124,162 L276,154" stroke="#7a5a34" stroke-width="1.6"/>`, 'Gola stretta con cascata e passerella di legno');
+    },
+    zagabria() {
+      const s = sky([[0, '#7fb2d4'], [1, '#f6e2c4']]), cid = 'c' + (++uid);
+      let tiles = ''; for (let y = 0; y < 6; y++) for (let x = 0; x < 16; x++) tiles += `<rect x="${158 + x * 8}" y="${116 + y * 8}" width="8" height="8" fill="${(x + y) % 2 ? '#c8402e' : '#f2efe6'}"/>`;
+      const roof = 'M162,160 L190,116 L262,116 L276,160Z';
+      return `<svg viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="La chiesa di San Marco con il tetto a scacchi e la funicolare" preserveAspectRatio="xMidYMid slice"><defs>${s.def}<clipPath id="${cid}"><path d="${roof}"/></clipPath></defs>` + s.svg + sun(60, 50, 12, '#fff6d8', '#ffe6a8') +
+        `<g fill="#cfc4b0"><rect x="300" y="60" width="16" height="120"/><path d="M296,62 L308,8 L320,62Z"/><rect x="330" y="60" width="16" height="120"/><path d="M326,62 L338,8 L350,62Z"/><rect x="290" y="120" width="70" height="60"/></g>` +
+        `<rect x="0" y="180" width="400" height="60" fill="#b9a88a"/>` +
+        `<g><rect x="168" y="160" width="100" height="40" fill="#efe6d2"/><path d="${roof}" fill="#c8402e"/><g clip-path="url(#${cid})">${tiles}</g><rect x="240" y="80" width="22" height="80" fill="#efe6d2"/><path d="M236,82 L251,52 L266,82Z" fill="#6a7a6a"/><rect x="208" y="176" width="16" height="24" rx="8" fill="#5a4030"/></g>` +
+        `<path d="M20,236 L120,170" stroke="#5a4a40" stroke-width="3"/><g transform="translate(64 196) rotate(-34)"><rect x="-14" y="-10" width="28" height="18" rx="3" fill="#2f6aa6"/><rect x="-10" y="-6" width="8" height="7" fill="#dfeef8"/><rect x="2" y="-6" width="8" height="7" fill="#dfeef8"/></g></svg>`;
     },
     rientro() {
       const s = sky([[0, '#2b5675'], [.6, '#e48a5a'], [1, '#f7c99c']]);

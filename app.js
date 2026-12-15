@@ -265,7 +265,11 @@ const BADGES = [
   { k: 'vette', n: 'Sopra le nuvole', cats: ['funivia', 'panorama'], c: '#6b5fa8', g: 'M2 19l7-11 4 6 3-4 6 9z' },
   { k: 'pulpito', n: 'Pulpito conquistato', cats: ['trekking'], c: '#2f8f83', g: 'M4 20V10h9l3 3v7M13 10V4' },
   { k: 'natura', n: 'Spirito selvaggio', cats: ['natura', 'fauna'], c: '#5f7a3a', g: 'M12 3l4 7h-2l4 6h-5v5h-2v-5H6l4-6H8z' },
-  { k: 'sauna', n: 'Vichingo della sauna', cats: ['sauna'], c: '#8a5a3a', g: 'M5 20h14M7 20v-7h10v7M9 10c0-2 2-2 2-4M13 10c0-2 2-2 2-4' }
+  { k: 'sauna', n: 'Vichingo della sauna', cats: ['sauna'], c: '#8a5a3a', g: 'M5 20h14M7 20v-7h10v7M9 10c0-2 2-2 2-4M13 10c0-2 2-2 2-4' },
+  { k: 'laghi', n: 'Occhi di smeraldo', cats: ['lago'], c: '#1f8a7a', g: 'M3 15c3-2 6 2 9 0s6 2 9 0M3 19c3-2 6 2 9 0s6 2 9 0M12 4l3 6H9z' },
+  { k: 'grotte', n: 'Esploratore di grotte', cats: ['grotta'], c: '#5a4a6e', g: 'M4 20c0-8 4-14 8-14s8 6 8 14M9 20v-4M15 20v-3M12 6v4' },
+  { k: 'canyon', n: 'Re dei canyon', cats: ['canyon'], c: '#7a5230', g: 'M4 4l4 16M20 4l-4 16M10 20c1-3 3-3 4 0' },
+  { k: 'storia', n: 'Custode della storia', cats: ['fortezza', 'citta'], c: '#9a6b2f', g: 'M4 20h16M6 20v-8M10 20v-8M14 20v-8M18 20v-8M3 11l9-6 9 6z' }
 ];
 const stopKey = (i, j) => i + '-' + j;
 const stamp = (i, j) => Store.get('timbri', stopKey(i, j));
@@ -276,6 +280,8 @@ function passport() {
   return { all, seen, badges };
 }
 const badgeSVG = (b, size = 56) => `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="${b.done ? b.c : 'var(--card)'}" stroke="${b.done ? '#fff' : 'var(--line)'}" stroke-width="2" ${b.done ? '' : 'stroke-dasharray="4 3"'}/><circle cx="24" cy="24" r="17" fill="none" stroke="${b.done ? 'rgba(255,255,255,.35)' : 'var(--line)'}" stroke-width="1"/><g transform="translate(12 12)" fill="none" stroke="${b.done ? '#fff' : 'var(--mute)'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${b.g}"/></g></svg>`;
+// articolo davanti a un numero: "gli 8", "gli 11", "i 17"
+const artN = n => (/^(8\d*|11|11\d{3})$/.test(String(n)) ? 'gli ' : 'i ') + n;
 const greet = () => { const h = new Date().getHours(); return h < 5 ? 'Buonanotte' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'; };
 function routeURL(i) {
   const d = DAYS[i], from = i ? DAYS[i - 1].ll : d.stops[0].ll, to = d.base ? d.ll : d.stops[d.stops.length - 1].ll;
@@ -452,7 +458,7 @@ function carouselHTML() {
   if (!SC.length) return '';
   return `<div class="h2row"><h2>Dove andiamo</h2><button class="cbtn" type="button" data-act="car" data-d="-1" aria-label="Foto precedente">‹</button><button class="cbtn" type="button" data-act="car" data-d="1" aria-label="Foto successiva">›</button></div>
   <div class="car" id="car" tabindex="0" aria-label="Foto dei luoghi del viaggio">${SC.map(s => `<a class="cc" href="#scopri" data-act="scopri-go" data-k="${s.k}"><img src="${imgURL(s.k)}" alt="${esc(s.n)}" loading="lazy"><span class="ccx"><small>Giorno ${s.day + 1}</small><b>${esc(s.n)}</b><span class="hand">${esc(s.hook)}</span></span></a>`).join('')}
-  <a class="cc more" href="#scopri"><span class="ccx"><b>Tutti i ${SC.length} luoghi</b><span class="hand">scopri il viaggio in foto →</span></span></a></div>`;
+  <a class="cc more" href="#scopri"><span class="ccx"><b>Tutti ${artN(SC.length)} luoghi</b><span class="hand">scopri il viaggio in foto →</span></span></a></div>`;
 }
 let scTarget = null;
 function renderScopri() {
@@ -708,7 +714,7 @@ const segPM = v => `<nav class="seg pm" aria-label="Programma o mappa"><a href="
 function renderProg() {
   const el = $('#v-programma'), opts = optStops(), l = travellers();
   el.innerHTML = `${segPM('programma')}<h2>Programma</h2><p style="margin-top:-6px" class="mute">${fmtD(T.start)} – ${fmtD(T.end)} · ${DAYS.length} giorni, ${DAYS.filter(d => d.base).length} notti${T.formula ? ', ' + esc(T.formula) : ''}</p>
-  ${SC.length ? `<a class="scban" href="#scopri">${SC.slice(0, 3).map(s => `<img src="${imgURL(s.k)}" alt="" loading="lazy">`).join('')}<span><b>Scopri i ${SC.length} luoghi in foto</b><span class="hand">prima di partire →</span></span></a>` : ''}
+  ${SC.length ? `<a class="scban" href="#scopri">${SC.slice(0, 3).map(s => `<img src="${imgURL(s.k)}" alt="" loading="lazy">`).join('')}<span><b>Scopri ${artN(SC.length)} luoghi in foto</b><span class="hand">prima di partire →</span></span></a>` : ''}
   ${opts.length ? `<h2>Attività facoltative</h2>${opts.map(s => { const y = l.filter(t => rsvpOf(s.opt.id, t.id) === 'si').length, f = l.filter(t => rsvpOf(s.opt.id, t.id) === 'forse').length, m = rsvpOf(s.opt.id, me); return `<a class="optsum" href="#programma" data-act="open-day" data-i="${s.i}"><span><b>${esc(s.n)}</b><br><small>${esc(dayLabel(s.i))} · ${m ? 'hai risposto: ' + (m === 'si' ? 'partecipo' : m) : '<span style="color:var(--or2);font-weight:700">manca la tua risposta</span>'}</small></span>${isOrg() ? `<span class="cnt">${y}/${l.length}<small>${f ? f + ' forse' : 'sì'}</small></span>` : '<span class="go" aria-hidden="true">›</span>'}</a>`; }).join('')}` : ''}
   <h2>Giorno per giorno</h2><div id="acc">${DAYS.map((d, i) => { const risk = d.stops.some(x => x.s === 'risk'); const o = openDays.has(i); return `<div class="acc${o ? ' open' : ''}"><button type="button" data-act="acc" data-i="${i}" aria-expanded="${o}"><span class="num">${pd(d.d).getDate()}<small>${pd(d.d).toLocaleDateString('it-IT', { month: 'short' })}</small></span>${cover(d, 'thumb')}<span><span class="ti">${esc(d.t)}</span>${risk ? ' <span class="tag risk">a rischio</span>' : ''}<br><span class="ro">${d.base ? 'Notte a ' + esc(d.base) : 'Volo di rientro'}</span></span><span class="chev">›</span></button><div class="body">${o ? dayHTML(d, i) : ''}</div></div>`; }).join('')}</div>`;
 }
@@ -1216,7 +1222,7 @@ function rewindSlides() {
   const diary = Store.all('diario').sort((x, y) => x.day - y.day);
   S.push(`<div class="sl cov"><div class="covart">${ART.card('benvenuto')}</div><img src="logo.png" alt="" class="rwlogo"><span class="hand">il nostro viaggio</span><h2>${esc(T.titolo)}</h2><p class="lead">${fmtD(T.start)} – ${fmtD(T.end)}</p><p class="lead">${esc(names.join(', '))}</p></div>`);
   S.push(`<div class="sl">${mapSVG(null, 'rw')}<h2 style="font-size:32px">${DAYS.length} giorni, ${new Set(bases.map(d => d.base)).size} basi</h2>${T.rewind ? `<p class="lead">${esc(T.rewind)}</p>` : ''}</div>`);
-  S.push(`<div class="sl"><span class="hand">in numeri</span>${useSeen ? `<p class="lead">${P.seen.length} tappe timbrate su ${P.all.length}</p>` : ''}<div class="nums"><div><b>${cnt2('cascata')}</b><small>cascate</small></div><div><b>${cnt2('ghiacciaio')}</b><small>ghiacciai</small></div><div><b>${cnt2('traghetto')}</b><small>traghetti e crociere</small></div><div><b>${cnt2('panorama') + cnt2('funivia')}</b><small>panorami dall'alto</small></div></div><p class="lead">${light} ore di luce in ${bases.length} giorni. Il tramonto più tardi: ${esc(late.s.set)} a ${esc(late.d.base)}.</p></div>`);
+  S.push(`<div class="sl"><span class="hand">in numeri</span>${useSeen ? `<p class="lead">${P.seen.length} tappe timbrate su ${P.all.length}</p>` : ''}<div class="nums">${(T.numeri || [['cascate', ['cascata']], ['ghiacciai', ['ghiacciaio']], ['traghetti e crociere', ['traghetto']], ['panorami dall\'alto', ['panorama', 'funivia']]]).map(([l, cs]) => `<div><b>${cs.reduce((a, c) => a + cnt2(c), 0)}</b><small>${esc(l)}</small></div>`).join('')}</div><p class="lead">${light} ore di luce in ${bases.length} giorni. Il tramonto più tardi: ${esc(late.s.set)} a ${esc(late.d.base)}.</p></div>`);
   if (ranked.length) S.push({ html: `<div class="sl"><span class="hand">i vostri scatti</span><div class="collage">${ranked.map(r => `<img alt="" data-ref='${esc(JSON.stringify(r.f.thumb || r.f.full))}'>`).join('')}</div><p class="lead">${fotos.length} foto e ${reac.length} cuori.</p></div>`, hyd: true });
   if (fav || quotes.length) S.push(`<div class="sl"><span class="hand">il momento più bello</span>${fav ? `<h2 style="font-size:34px">${esc(DAYS[+fav[0]].t)}</h2><p class="lead">Il giorno preferito del gruppo (${fav[1]} ${fav[1] === 1 ? 'voto' : 'voti'}).</p>` : ''}${quotes.map(q => `<q>${esc(q.momento.slice(0, 150))}</q><p class="who">${esc(nameOf(q.id))}</p>`).join('')}</div>`);
   const PT = points(), lb = travellers().map(t => ({ t, p: (PT[t.id] || { tot: 0 }).tot })).sort((x, y) => y.p - x.p);
