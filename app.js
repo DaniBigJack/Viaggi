@@ -27,7 +27,10 @@ const r2 = n => Math.round(n * 100) / 100;
 const fmtE = n => (Math.abs(n) < 0.005 ? 0 : n).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
 const fmtK = n => Math.round(n).toLocaleString('it-IT') + ' ' + T.valuta.simbolo;
 const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('trip:' + T.id + ':ui:' + k)); localStorage.setItem('trip:' + T.id + ':ui:' + k, JSON.stringify(v)); } catch (e) { return null; } };
-const gmaps = ll => `https://www.google.com/maps/dir/?api=1&destination=${ll[0]},${ll[1]}`;
+// "Portami lì": apre il punto su Google Maps (da lì, se serve, si chiedono le indicazioni)
+const gmaps = ll => `https://www.google.com/maps/search/?api=1&query=${ll[0]},${ll[1]}`;
+const gnav = ll => `https://www.google.com/maps/dir/?api=1&destination=${ll[0]},${ll[1]}`;   // "Naviga": indicazioni stradali
+const gmapsAddr = a => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`;
 function rel(t) {
   const s = (Date.now() - t) / 1000;
   if (s < 60) return 'adesso';
@@ -321,7 +324,7 @@ function alloggioHTML(i, big) {
   if (!a) return isOrg() ? `<button class="btn ghost" type="button" data-act="allog-edit" data-i="${i}">+ Dettagli dell'alloggio (indirizzo, check-in, wifi)</button>` : '';
   return `<div class="stay${big ? ' big' : ''}">${big ? `<div class="k">Stanotte · ${esc(d.base)}</div>` : ''}<b class="nm">${esc(a.nome || d.base)}</b>${a.ind ? `<p>${esc(a.ind)}</p>` : ''}
   <dl>${a.checkin ? `<div><dt>Check-in</dt><dd>${esc(a.checkin)}</dd></div>` : ''}${a.checkout ? `<div><dt>Check-out</dt><dd>${esc(a.checkout)}</dd></div>` : ''}${a.accesso ? `<div><dt>Come si entra</dt><dd>${esc(a.accesso)}</dd></div>` : ''}${a.wifi ? `<div><dt>Wifi</dt><dd>${esc(a.wifi)}${a.pw ? ` · <button class="copy" type="button" data-act="copy" data-v="${esc(a.pw)}">Copia password</button>` : ''}</dd></div>` : ''}${a.host || a.tel ? `<div><dt>${a.host ? 'Host' : 'Telefono'}</dt><dd>${a.host ? esc(a.host) : ''}${a.host && a.tel ? ' · ' : ''}${a.tel ? `<a href="tel:${esc(a.tel.replace(/\s/g, ''))}">${esc(a.tel)}</a>` : ''}</dd></div>` : ''}${a.note ? `<div><dt>Note</dt><dd>${esc(a.note)}</dd></div>` : ''}</dl>
-  <div class="row">${a.ind ? `<a class="btn sec" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(a.ind)}" target="_blank" rel="noopener">Portami lì</a>` : `<a class="btn sec" href="${gmaps(d.ll)}" target="_blank" rel="noopener">Portami lì</a>`}${isOrg() ? `<button class="btn ghost" type="button" data-act="allog-edit" data-i="${i}">Modifica</button>` : ''}${a.demo ? '<span class="small mute">esempio</span>' : ''}</div></div>`;
+  <div class="row">${a.ind ? `<a class="btn sec" href="${gmapsAddr(a.ind)}" target="_blank" rel="noopener">Portami lì</a>` : `<a class="btn sec" href="${gmaps(d.ll)}" target="_blank" rel="noopener">Portami lì</a>`}${isOrg() ? `<button class="btn ghost" type="button" data-act="allog-edit" data-i="${i}">Modifica</button>` : ''}${a.demo ? '<span class="small mute">esempio</span>' : ''}</div></div>`;
 }
 function diaryHTML(i) {
   const list = travellers().map(t => ({ t, e: Store.get('diario', i + '_' + t.id) })).filter(x => x.e);
@@ -338,7 +341,7 @@ function dayHTML(d, i) {
     const st = stamp(i, j), stampable = !['volo', 'auto'].includes(x.c);
     return `<li class="${x.opt ? 'opt' : ''}${st ? ' seen' : ''}">${x.foto ? `<a class="sthumb" href="#scopri" data-act="scopri-go" data-k="${x.foto}" aria-label="Foto di ${esc(x.n)}"><img src="${imgURL(x.foto)}" alt="" loading="lazy"></a>` : ''}${x.h ? `<div class="t">${esc(x.h)}</div>` : ''}<span class="n">${esc(x.n)}</span>${x.s && (x.s === 'risk' || isOrg()) ? ` <span class="tag ${x.s}">${esc(x.why)}</span>` : ''}${x.opt ? ' <span class="tag opt">facoltativa</span>' : ''}<p>${esc(x.p)}</p>
     ${x.trek ? `<div class="trek"><div><b>${esc(x.trek.km)}</b><small>andata e ritorno</small></div><div><b>${esc(x.trek.su)}</b><small>dislivello</small></div><div><b>${esc(x.trek.ore)}</b><small>a piedi</small></div><div><b>${esc(x.trek.diff)}</b><small>difficoltà</small></div></div>` : ''}
-    ${x.opt ? optBox({ ...x, i }) : ''}<div class="row acts"><a class="nav" href="${gmaps(x.ll)}" target="_blank" rel="noopener">Naviga →</a>${stampable && me ? `<button class="stampbtn" type="button" data-act="stamp" data-i="${i}" data-j="${j}" aria-pressed="${!!st}">${st ? `<span class="ink">✓</span> Visto${st.by ? ' · ' + esc(nameOf(st.by)) : ''}` : 'Ci siamo stati'}</button>` : ''}</div></li>`;
+    ${x.opt ? optBox({ ...x, i }) : ''}<div class="row acts"><a class="nav" href="${gnav(x.ll)}" target="_blank" rel="noopener">Naviga →</a>${stampable && me ? `<button class="stampbtn" type="button" data-act="stamp" data-i="${i}" data-j="${j}" aria-pressed="${!!st}">${st ? `<span class="ink">✓</span> Visto${st.by ? ' · ' + esc(nameOf(st.by)) : ''}` : 'Ci siamo stati'}</button>` : ''}</div></li>`;
   };
   return `<div class="day" id="day-${i}">${cover(d)}<div class="dayin"><h3>Giorno ${i + 1} · ${esc(d.t)}</h3><p class="sub">${fmtD(d.d)}${d.base ? ' · si dorme a <b>' + esc(d.base) + '</b>' : ''}</p>
   <div class="facts"><div><small>${rit ? 'Partenza' : 'Guida'}</small><b>${esc(rit ? rit.h : d.drive)}</b></div><div><small>Tramonto</small><b>${s.set}</b></div><div><small>Luce</small><b>${s.len}</b></div></div>
@@ -1554,7 +1557,7 @@ function sosSheet() {
   <div class="sosgrid">${T.emergenze.map(([n, w]) => `<a class="sosn" href="${telHref(n)}"><b>${esc(n)}</b><span>${esc(w)}</span></a>`).join('')}</div>
   ${c.tel ? `<h3>${esc(c.nome || 'Organizzatore')}, l'organizzatore</h3><div class="row"><a class="btn" href="${telHref(c.tel)}">Chiama</a><a class="btn sec" href="${wa}" target="_blank" rel="noopener">WhatsApp</a></div>` : ''}
   ${d && d.base ? `<h3>${ph === 'pre' ? 'Prima notte' : 'Stanotte'} · ${esc(d.base)}</h3><p style="margin:0"><b>${esc((st && st.nome) || d.base)}</b>${st && st.ind ? `<br>${esc(st.ind)}` : ''}</p>
-  <div class="row" style="margin-top:8px"><a class="btn sec" href="${st && st.ind ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(st.ind) : gmaps(d.ll)}" target="_blank" rel="noopener">Portami lì</a>${st && st.tel ? `<a class="btn sec" href="${telHref(st.tel)}">Chiama l'alloggio</a>` : ''}</div>` : ''}
+  <div class="row" style="margin-top:8px"><a class="btn sec" href="${st && st.ind ? gmapsAddr(st.ind) : gmaps(d.ll)}" target="_blank" rel="noopener">Portami lì</a>${st && st.tel ? `<a class="btn sec" href="${telHref(st.tel)}">Chiama l'alloggio</a>` : ''}</div>` : ''}
   <h3>Dove sono</h3><p class="small mute" style="margin:0 0 8px">Manda la tua posizione a chi vuoi (organizzatore, gruppo, soccorsi).</p><button class="btn sec" type="button" data-sos-loc>Condividi la mia posizione</button>
   ${amb ? `<h3>${esc(amb.n)}</h3><p class="small" style="margin:0">${esc(amb.ind)}</p><div class="row" style="margin-top:8px"><a class="btn sec" href="${telHref(amb.tel)}">Centralino</a>${amb.urg ? `<a class="btn sec" href="${telHref(amb.urg)}">Emergenze</a>` : ''}</div>` : ''}`, {
     mount: b => {
@@ -1778,7 +1781,7 @@ function splash() {
   const go = ph === 'post' ? 'Rivivi il viaggio' : 'Entra nel viaggio';
   const w = document.createElement('div'); w.className = 'spl'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', T.titolo);
   w.innerHTML = `${pic ? `<img class="splimg" src="${imgURL(pic.k)}" alt="">` : `<div class="splimg">${ART.card((T.benvenuto || [])[0] || 'benvenuto')}</div>`}<div class="splsh"></div>
-  <div class="spltop"><img src="logo.png" alt="" width="40" height="40"><span>${greet()}${me ? ', ' + esc(nameOf(me)) : ''}</span></div>
+  <div class="spltop"><img src="logo.png" alt="" width="40" height="40"><span>${greet()}${me && tr(me) ? ', ' + esc(nameOf(me)) : ''}</span></div>
   <div class="spltx"><span class="hand">${esc(VIAGGIO.date || '')}</span><h1>${esc(T.titolo)}</h1><p class="splsl">${esc(sl)}</p><p class="splchip">${chip}</p>
   <button class="btn splgo" type="button" data-go>${go} <span aria-hidden="true">→</span></button><button class="splalt" type="button" data-prog>Guarda il programma</button>
   ${pic ? `<p class="splcr">Foto: ${esc(pic.n)} · ${esc(pic.cr.a)}, ${esc(pic.cr.l)}</p>` : ''}</div>`;
@@ -2021,6 +2024,8 @@ addEventListener('hashchange', route);
 addEventListener('resize', () => { if (curView === 'mappa') renderMap(); });
 
 window.__app = { balances, settleUp, quotaState, passport, routeURL };
+// Il pannello di benvenuto va su prima di tutto il resto, così non si intravede Oggi
+if (ls('welcomed') && splashDue()) splash();
 route();
 checkBadges();
 if (Store.firebase) {
