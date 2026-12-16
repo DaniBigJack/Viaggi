@@ -485,7 +485,7 @@ const imgURL = k => VIAGGIO.dir + '/img/' + k + '.jpg';
 const credit = s => `Foto: ${/^https:\/\//.test(s.cr.u) ? `<a href="${esc(s.cr.u)}" target="_blank" rel="noopener">${esc(s.cr.a)}</a>` : esc(s.cr.a)} · ${/^https:\/\//.test(s.cr.lu) ? `<a href="${esc(s.cr.lu)}" target="_blank" rel="noopener">${esc(s.cr.l)}</a>` : esc(s.cr.l)}`;
 const attese = k => Store.all('attese').filter(a => a.k === k);
 // ——— Trailer del viaggio: le foto dei luoghi in sequenza, come un video ———
-const REEL_MS = 5200;
+const REEL_MS = 3500;
 let reelI = 0, reelTimer = null, reelObs = null;
 function reelHTML() {
   if (SC.length < 2) return '';
