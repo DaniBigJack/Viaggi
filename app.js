@@ -235,6 +235,7 @@ function renderHeader() {
   if (myTrips().length > 1) $('#ttl').innerHTML = `<button type="button" class="ttlbtn" data-act="trips" aria-haspopup="dialog" aria-label="${esc(T.titolo)}: cambia viaggio"><span>${esc(T.titolo)}</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
   else $('#ttl').textContent = T.titolo;
   $('#motto').textContent = T.motto;
+  $('#hubbtn').hidden = !isOrg() || !!window.OSPITE;   // solo l'organizzatore: torna all'elenco dei viaggi
   const s = $('#sync'); s.textContent = Store.readonly ? 'Sola lettura' : SYNC[Store.status] || 'Demo'; s.classList.toggle('on', Store.status === 'db');
   const b = $('#mebtn'); const t = meT();
   b.textContent = t ? ini(t.nome) : '?'; b.style.background = t ? colorOf(me) : 'transparent';

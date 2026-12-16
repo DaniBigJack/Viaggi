@@ -636,3 +636,8 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .mp .spulse{fill:none;stroke:#fff;stroke-width:2px;vector-effect:non-scaling-stroke;opacity:.7;transform-box:fill-box;transform-origin:center}
 @media (prefers-reduced-motion:no-preference){.mp .spulse{animation:spulse 2s ease-out infinite}}
 @keyframes spulse{from{transform:scale(.7);opacity:.9}to{transform:scale(1.9);opacity:0}}
+/* Pulsante elenco viaggi (solo organizzatore) */
+.hubbtn{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.14);color:#fff}
+.hubbtn svg{fill:currentColor}
+.hubbtn[hidden]{display:none}
+.hubbtn:active{background:rgba(255,255,255,.28)}
