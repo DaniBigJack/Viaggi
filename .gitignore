@@ -1,2 +1,11 @@
 node_modules/
 .DS_Store
+
+# Screenshot di prova: nella cartella principale servono solo i loghi
+/*.png
+/*.jpg
+!/logo.png
+/anteprima/*.png
+/anteprima/*.jpg
+!/anteprima/logo.png
+*.ics
