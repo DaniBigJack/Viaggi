@@ -641,3 +641,24 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hubbtn svg{fill:currentColor}
 .hubbtn[hidden]{display:none}
 .hubbtn:active{background:rgba(255,255,255,.28)}
+/* Sondaggi negli avvisi */
+.poll{display:flex;flex-direction:column;gap:6px;margin:10px 0 2px}
+.popt{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 15px 'Open Sans',sans-serif;text-align:left;cursor:pointer}
+.popt.on{border-color:var(--orb)}
+.popt .pbar{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--orb) 16%,transparent);transition:width .35s}
+.popt .ptx,.popt .pn,.popt .pwho{position:relative}
+.popt .ptx{flex:1}
+.popt .pn{font:800 15px Montserrat,sans-serif}
+.popt .pwho{flex-basis:100%;font-size:12px;color:var(--mute)}
+.poll small{font-size:12px}
+/* Condividi come storia, calendario */
+.shr{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);font:700 14px Montserrat,sans-serif;cursor:pointer;color:var(--ink)}
+.shr.cal{margin:2px 0 8px}
+.reelacts{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0 10px}
+.reelacts .tolist{margin:8px 0 0}
+/* Prima di partire */
+.pcount{font:800 13px Montserrat,sans-serif;padding:2px 8px;border-radius:10px;background:var(--line);vertical-align:middle;margin-left:6px}
+.prepall{margin:4px 0 16px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.prepall summary{cursor:pointer;font-weight:700}
+.preptab p{margin:10px 0 0;display:flex;flex-direction:column}
+.preptab small{color:var(--mute)}

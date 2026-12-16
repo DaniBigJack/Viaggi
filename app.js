@@ -357,12 +357,21 @@ function dayHTML(d, i) {
 
 // ——— OGGI ———
 let showAllNews = false, preview = 0;
+// Sondaggio dentro un avviso: si vota toccando un'opzione, si cambia idea toccandone un'altra
+const pollVotes = aid => Store.all('reazioni').filter(r => r.poll === aid);
+function pollHTML(a) {
+  const V = pollVotes(a.id), mine = V.find(v => v.tid === me), n = V.length, tot = travellers().length;
+  return `<div class="poll" role="group" aria-label="Sondaggio">${a.opts.map((o, k) => {
+    const who = V.filter(v => v.o === k), pct = n ? Math.round(who.length / n * 100) : 0, on = mine && mine.o === k;
+    return `<button type="button" class="popt${on ? ' on' : ''}" data-act="vote" data-a="${esc(a.id)}" data-o="${k}" aria-pressed="${!!on}"${me ? '' : ' disabled'}><span class="pbar" style="width:${pct}%"></span><span class="ptx">${on ? '✓ ' : ''}${esc(o)}</span><span class="pn">${who.length || ''}</span>${who.length ? `<span class="pwho">${who.map(v => esc(nameOf(v.tid))).join(', ')}</span>` : ''}</button>`;
+  }).join('')}<small class="mute">${n} su ${tot} ${n === 1 ? 'ha votato' : 'hanno votato'}${mine ? ' · tocca di nuovo per togliere il voto' : ''}</small></div>`;
+}
 function newsHTML() {
   const pin = a => a.tipo === 'urgente' && Date.now() - a.t < 864e5 ? 1 : 0;
   const list = Store.all('avvisi').sort((a, b) => (pin(b) - pin(a)) || (b.t - a.t)), shown = showAllNews ? list : list.slice(0, 3);
   if (!list.length && !isOrg()) return '';
   return `<div class="h2row"><h2>Comunicazioni</h2>${isOrg() ? `<button class="btn sec" type="button" data-act="news-new">+ Avviso</button>` : ''}</div>
-  ${list.length ? `<ul class="news">${shown.map(a => `<li class="${esc(a.tipo)}${isOrg() ? ' can' : ''}"><div class="k">${esc(AV_T[a.tipo] || 'Info')} · ${esc(nameOf(a.by))} · ${rel(a.t)}${a.day != null && a.day !== '' ? ' · ' + esc(dayLabel(+a.day)) : ''}</div><p>${esc(a.txt)}</p>${isOrg() ? `<button class="x" type="button" data-act="news-del" data-id="${esc(a.id)}" aria-label="Elimina avviso">×</button>` : ''}</li>`).join('')}</ul>
+  ${list.length ? `<ul class="news">${shown.map(a => `<li class="${esc(a.tipo)}${isOrg() ? ' can' : ''}"><div class="k">${esc(AV_T[a.tipo] || 'Info')} · ${esc(nameOf(a.by))} · ${rel(a.t)}${a.day != null && a.day !== '' ? ' · ' + esc(dayLabel(+a.day)) : ''}</div><p>${esc(a.txt)}</p>${a.opts && a.opts.length ? pollHTML(a) : ''}${isOrg() ? `<button class="x" type="button" data-act="news-del" data-id="${esc(a.id)}" aria-label="Elimina avviso">×</button>` : ''}</li>`).join('')}</ul>
   ${list.length > 3 ? `<button class="btn ghost" type="button" data-act="news-all">${showAllNews ? 'Mostra meno' : `Vedi tutti (${list.length})`}</button>` : ''}` : `<p class="mute small">Nessun avviso pubblicato. Quello che scrivi qui compare in cima alla schermata di tutti.</p>`}`;
 }
 // ——— meteo: previsioni MET Norway (yr.no), gratuite anche per uso commerciale con citazione della fonte ———
@@ -496,7 +505,7 @@ function reelHTML() {
     <button class="rtap rprev" type="button" aria-label="Foto precedente"></button><button class="rtap rnext" type="button" aria-label="Foto successiva"></button>
     <button class="rplay" type="button" aria-label="Metti in pausa">❚❚</button>
     <a class="rgo" href="#scopri" data-act="scopri-go" data-k="">Scopri →</a></div>
-  <a class="tolist" href="#scopri">Tutti ${artN(L.length)} luoghi, uno per uno <span aria-hidden="true">→</span></a>`;
+  <div class="reelacts"><a class="tolist" href="#scopri">Tutti ${artN(L.length)} luoghi, uno per uno <span aria-hidden="true">→</span></a><button class="shr" type="button" data-act="story-count">${shareSVG} Conto alla rovescia in una storia</button></div>`;
 }
 function reelMount(root) {
   clearTimeout(reelTimer); if (reelObs) reelObs.disconnect();
@@ -545,11 +554,78 @@ function carouselHTML() {
   <a class="cc more" href="#scopri"><span class="ccx"><b>Tutti ${artN(SC.length)} luoghi</b><span class="hand">scopri il viaggio in foto →</span></span></a></div>`;
 }
 let scTarget = null;
+// ——— Immagine da storia (1080×1920) da condividere su Instagram o WhatsApp ———
+async function storyShare({ img, kicker, title, line, file, cr }) {
+  toast('Preparo l\'immagine…');
+  try {
+    await Promise.all(['800 92px Montserrat', '700 40px Montserrat', '600 52px Caveat'].map(f => document.fonts.load(f).catch(() => {})));
+    const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    const load = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+    x.fillStyle = '#0d2233'; x.fillRect(0, 0, W, H);
+    if (img) { const p = await load(img), sc = Math.max(W / p.width, H / p.height), w = p.width * sc, h = p.height * sc; x.drawImage(p, (W - w) / 2, (H - h) / 2, w, h); }
+    let g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,20,30,.55)'); g.addColorStop(.22, 'rgba(8,20,30,0)'); g.addColorStop(.5, 'rgba(8,20,30,.1)'); g.addColorStop(1, 'rgba(8,20,30,.92)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    try { const lg = await load('logo.png'); x.save(); x.beginPath(); x.arc(130, 150, 62, 0, 7); x.clip(); x.drawImage(lg, 68, 88, 124, 124); x.restore(); } catch (e) {}
+    x.fillStyle = '#fff'; x.font = '800 44px Montserrat, sans-serif'; x.textBaseline = 'middle'; x.fillText(T.titolo, 222, 132);
+    x.font = '600 34px Montserrat, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillText(VIAGGIO.date || '', 222, 182);
+    const wrap = (t, max) => { const out = []; let ln = ''; for (const w of String(t).split(' ')) { const tr = ln ? ln + ' ' + w : w; if (x.measureText(tr).width > max && ln) { out.push(ln); ln = w; } else ln = tr; } if (ln) out.push(ln); return out; };
+    x.textBaseline = 'alphabetic'; let y = H - 230;
+    x.font = '600 40px Montserrat, sans-serif'; const L3 = line ? wrap(line, W - 160) : [];
+    x.font = '800 96px Montserrat, sans-serif'; const L2 = wrap(title, W - 160);
+    y -= L3.length * 56 + L2.length * 108;
+    x.fillStyle = '#ffd7b8'; x.font = '600 58px Caveat, cursive'; x.fillText(kicker, 80, y - 40);
+    x.fillStyle = '#fff'; x.font = '800 96px Montserrat, sans-serif'; x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 24;
+    L2.forEach(l => { y += 108; x.fillText(l, 80, y); }); x.shadowBlur = 0;
+    x.font = '600 40px Montserrat, sans-serif'; x.fillStyle = 'rgba(255,255,255,.92)'; y += 20; L3.forEach(l => { y += 56; x.fillText(l, 80, y); });
+    x.fillStyle = '#e4682b'; x.fillRect(80, H - 150, 120, 10);
+    if (cr) { x.font = '400 24px "Open Sans", sans-serif'; x.fillStyle = 'rgba(255,255,255,.7)'; x.textAlign = 'right'; x.fillText(`Foto: ${cr.a} · ${cr.l}`.slice(0, 80), W - 60, H - 60); x.textAlign = 'left'; }
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)), f = new File([blob], (file || 'storia') + '.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: T.titolo }); } catch (e) { if (e.name !== 'AbortError') throw e; } }
+    else { const u = URL.createObjectURL(blob), l = document.createElement('a'); l.href = u; l.download = f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Immagine salvata: la trovi nei download'); }
+  } catch (e) { console.warn(e); toast('Non sono riuscito a preparare l\'immagine'); }
+}
+const storyPlace = k => { const s = SC.find(x => x.k === k); if (s) storyShare({ img: imgURL(s.k), kicker: `Giorno ${s.day + 1} · ${s.n}`, title: s.hook, line: '', file: s.k, cr: s.cr }); };
+const storyCountdown = () => { const left = Math.round((pd(T.start) - pd(today())) / 864e5), pic = SC.find(x => x.k === T.copertina) || SC[0];
+  storyShare({ img: pic && imgURL(pic.k), kicker: left > 1 ? 'il conto alla rovescia' : 'ci siamo', title: left > 1 ? `Mancano ${left} giorni` : left === 1 ? 'Si parte domani!' : 'Si parte!', line: (T.slogan || [])[0] || T.motto, file: 'conto-alla-rovescia', cr: pic && pic.cr }); };
+// ——— Il viaggio nel calendario del telefono: un evento per giorno, più l'orario di ritrovo ———
+function calendarExport() {
+  const pad = n => String(n).padStart(2, '0'), d8 = ds => ds.replace(/-/g, '');
+  const utc = ms => { const d = new Date(ms); return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}00Z`; };
+  const txt = v => String(v || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
+  const fold = l => l.length <= 74 ? l : l.match(/.{1,74}/g).join('\r\n ');
+  const next = ds => { const [y, m, d] = ds.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10); };
+  const now = utc(Date.now()), L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Viaggi//' + T.id + '//IT', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + txt(T.titolo)];
+  DAYS.forEach((d, i) => {
+    const stops = d.stops.map(x => (x.h ? x.h + ' ' : '') + x.n).join('\n');
+    L.push('BEGIN:VEVENT', `UID:${T.id}-g${i}@viaggi`, 'DTSTAMP:' + now, 'DTSTART;VALUE=DATE:' + d8(d.d), 'DTEND;VALUE=DATE:' + d8(next(d.d)),
+      'SUMMARY:' + txt(`${T.titolo} · G${i + 1} ${d.t}`), 'DESCRIPTION:' + txt(stops + (d.base ? '\nSi dorme a ' + d.base : '')), ...(d.base ? ['LOCATION:' + txt(d.base)] : []), 'TRANSP:TRANSPARENT', 'END:VEVENT');
+    const r = typeof ritOf === 'function' ? ritOf(i) : d.rit;
+    if (r && r.h) { const st = zoned(d.d, r.h); L.push('BEGIN:VEVENT', `UID:${T.id}-r${i}@viaggi`, 'DTSTAMP:' + now, 'DTSTART:' + utc(st), 'DTEND:' + utc(st + 15 * 6e4), 'SUMMARY:' + txt('Ritrovo · ' + d.t), 'DESCRIPTION:' + txt(r.dove || ''), 'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:' + txt('Ritrovo tra 30 minuti'), 'END:VALARM', 'END:VEVENT'); }
+  });
+  L.push('END:VCALENDAR');
+  const blob = new Blob([L.map(fold).join('\r\n')], { type: 'text/calendar;charset=utf-8' }), u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = T.titolo.toLowerCase().replace(/\s+/g, '-') + '.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 8000);
+  toast('Apri il file per aggiungere i giorni al calendario');
+}
+// ——— Prima di partire: ognuno spunta i suoi documenti, l'organizzatore vede chi è pronto ———
+const PREP_DEF = [['doc', 'Carta d\'identità o passaporto valido', 'Controlla la scadenza: deve coprire tutto il viaggio'], ['team', 'Tessera sanitaria europea', 'Quella con il retro blu: vale come assistenza sanitaria in Europa'], ['ass', 'Assicurazione di viaggio', 'Consigliata: copre spese mediche, bagagli e annullamento'], ['checkin', 'Check-in del volo fatto', 'Di solito si apre 24–48 ore prima']];
+const PREP = () => T.preparativi || PREP_DEF;
+let prepOpen = false;
+document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('.prepall')) prepOpen = e.target.open; }, true);
+const prepDone = (k, tid) => !!Store.get('attese', `prep_${k}_${tid}`);
+function prepHTML() {
+  if (!me || phase() === 'post') return '';
+  const L = PREP(), mine = L.filter(([k]) => prepDone(k, me)).length, tl = travellers();
+  let h = `<h2>Prima di partire <span class="pcount">${mine}/${L.length}</span></h2><ul class="todo prep">${L.map(([k, a, b]) => { const on = prepDone(k, me); return `<li class="${on ? 'done' : ''}"><input type="checkbox" data-act="prep" data-k="${k}" id="pp-${k}" ${on ? 'checked' : ''}><label for="pp-${k}"><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</label></li>`; }).join('')}</ul>`;
+  if (isOrg() && tl.length > 1) {
+    h += `<details class="prepall"${prepOpen ? ' open' : ''}><summary>Chi è pronto <span class="mute small">· ${tl.filter(t => L.every(([k]) => prepDone(k, t.id))).length} su ${tl.length} con tutto spuntato</span></summary><div class="preptab">${L.map(([k, a]) => { const miss = tl.filter(t => !prepDone(k, t.id)); return `<p><b>${esc(a)}</b><small>${miss.length ? 'Manca: ' + miss.map(t => esc(t.nome)).join(', ') : '✓ Tutti'}</small></p>`; }).join('')}</div></details>`;
+  }
+  return h;
+}
 function renderScopri() {
   const el = $('#v-scopri');
   el.innerHTML = `<div class="schead"><span class="hand">scopri</span><h2>Dove andiamo</h2><p class="mute">${SC.length ? `${SC.length} luoghi in ${DAYS.length} giorni.` : 'Le foto dei luoghi arrivano insieme al programma completo.'} Tocca "Non vedo l'ora" su quelli che ti fanno battere il cuore.</p></div>
   ${SC.map(s => { const a = attese(s.k), mine = a.some(x => x.tid === me), d = DAYS[s.day]; return `<article class="sc" id="sc-${s.k}"><div class="scimg"><img src="${imgURL(s.k)}" alt="${esc(s.n)}" loading="lazy" width="${s.w}" height="${s.h}"><div class="sctx"><small>Giorno ${s.day + 1} · ${fmtD(d.d)}</small><h3>${esc(s.n)}</h3><span class="hand">${esc(s.hook)}</span></div></div>
-  <div class="scb"><p>${esc(s.txt)}</p><div class="row">${me ? `<button class="wish" type="button" data-act="wish" data-k="${s.k}" aria-pressed="${mine}">${heartSVG(mine)} Non vedo l'ora${a.length ? ' · ' + a.length : ''}</button>` : ''}${a.length ? `<span class="avs">${a.map(x => av(x.tid)).join('')}</span>` : ''}<a class="btn ghost" href="#programma" data-act="open-day" data-i="${s.day}">Il giorno ${s.day + 1} →</a></div><p class="credit">${credit(s)}</p></div></article>`; }).join('')}
+  <div class="scb"><p>${esc(s.txt)}</p><div class="row"><button class="shr" type="button" data-act="story" data-k="${s.k}" aria-label="Condividi ${esc(s.n)} come storia">${shareSVG} Storia</button>${me ? `<button class="wish" type="button" data-act="wish" data-k="${s.k}" aria-pressed="${mine}">${heartSVG(mine)} Non vedo l'ora${a.length ? ' · ' + a.length : ''}</button>` : ''}${a.length ? `<span class="avs">${a.map(x => av(x.tid)).join('')}</span>` : ''}<a class="btn ghost" href="#programma" data-act="open-day" data-i="${s.day}">Il giorno ${s.day + 1} →</a></div><p class="credit">${credit(s)}</p></div></article>`; }).join('')}
   <p class="small mute">Foto con licenza Creative Commons che ne consente l'uso, con autore e licenza indicati sotto ciascuna. Le foto del gruppo arriveranno dal viaggio vero, nella sezione Foto.</p>`;
   if (scTarget) { const t = $('#sc-' + scTarget); scTarget = null; t && setTimeout(() => t.scrollIntoView({ block: 'start' }), 40); }
 }
@@ -653,6 +729,7 @@ function renderGiochi() {
 }
 
 // ——— Missione del giorno ———
+const shareSVG = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const flagSVG = `<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M14 6v38" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M15 8h22l-5 7 5 7H15z" fill="#fff"/></svg>`;
 function misCardHTML() {
   const i = misNow(), m = MIS()[i], ph = phase();
@@ -841,6 +918,7 @@ const segPM = v => `<nav class="seg pm" aria-label="Programma o mappa"><a href="
 function renderProg() {
   const el = $('#v-programma'), opts = optStops(), l = travellers();
   el.innerHTML = `${segPM('programma')}<h2>Programma</h2><p style="margin-top:-6px" class="mute">${fmtD(T.start)} – ${fmtD(T.end)} · ${DAYS.length} giorni, ${DAYS.filter(d => d.base).length} notti${T.formula ? ', ' + esc(T.formula) : ''}</p>
+  <button class="shr cal" type="button" data-act="ics"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Aggiungi al calendario</button>
   ${SC.length ? `<a class="scban" href="#scopri">${SC.slice(0, 3).map(s => `<img src="${imgURL(s.k)}" alt="" loading="lazy">`).join('')}<span><b>Scopri ${artN(SC.length)} luoghi in foto</b><span class="hand">prima di partire →</span></span></a>` : ''}
   ${opts.length ? `<h2>Attività facoltative</h2>${opts.map(s => { const y = l.filter(t => rsvpOf(s.opt.id, t.id) === 'si').length, f = l.filter(t => rsvpOf(s.opt.id, t.id) === 'forse').length, m = rsvpOf(s.opt.id, me); return `<a class="optsum" href="#programma" data-act="open-day" data-i="${s.i}"><span><b>${esc(s.n)}</b><br><small>${esc(dayLabel(s.i))} · ${m ? 'hai risposto: ' + (m === 'si' ? 'partecipo' : m) : '<span style="color:var(--or2);font-weight:700">manca la tua risposta</span>'}</small></span>${isOrg() ? `<span class="cnt">${y}/${l.length}<small>${f ? f + ' forse' : 'sì'}</small></span>` : '<span class="go" aria-hidden="true">›</span>'}</a>`; }).join('')}` : ''}
   <h2>Giorno per giorno</h2><div id="acc">${DAYS.map((d, i) => { const risk = d.stops.some(x => x.s === 'risk'); const o = openDays.has(i); return `<div class="acc${o ? ' open' : ''}"><button type="button" data-act="acc" data-i="${i}" aria-expanded="${o}"><span class="num">${pd(d.d).getDate()}<small>${pd(d.d).toLocaleDateString('it-IT', { month: 'short' })}</small></span>${cover(d, 'thumb')}<span><span class="ti">${esc(d.t)}</span>${risk ? ' <span class="tag risk">a rischio</span>' : ''}<br><span class="ro">${d.base ? 'Notte a ' + esc(d.base) : 'Volo di rientro'}</span></span><span class="chev">›</span></button><div class="body">${o ? dayHTML(d, i) : ''}</div></div>`; }).join('')}</div>`;
@@ -1177,16 +1255,22 @@ function newsSheet(preset) {
   <div class="chips wrap" id="a-tipo">${Object.entries(AV_T).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === tipo}">${v}</button>`).join('')}</div>
   <label class="f" for="a-txt">Messaggio</label><textarea class="i" id="a-txt" maxlength="600" placeholder="Es. Domani si parte mezz'ora prima per il traghetto">${esc((preset && preset.txt) || '')}</textarea>
   <label class="f" for="a-day">Riguarda il giorno</label><select class="i" id="a-day"><option value="">Nessuno in particolare</option>${DAYS.map((d, i) => `<option value="${i}" ${i === di ? 'selected' : ''}>${esc(dayLabel(i))}</option>`).join('')}</select>
+  <label class="switch"><input type="checkbox" id="a-poll"><span>Aggiungi un sondaggio</span></label>
+  <div id="a-opts" hidden><p class="small mute">Da 2 a 4 risposte. Ognuno può sceglierne una e cambiarla quando vuole.</p>${[1, 2, 3, 4].map(k => `<input class="i aopt" maxlength="60" placeholder="Risposta ${k}${k > 2 ? ' (facoltativa)' : ''}" aria-label="Risposta ${k}">`).join('')}</div>
   ${Store.firebase ? '<label class="switch"><input type="checkbox" id="a-push" checked><span>Manda anche una notifica ai telefoni</span></label>' : ''}
   <p class="err" id="a-err" role="alert"></p>
   <div class="ft"><button class="btn" type="button" data-save>Pubblica</button></div>`, {
     mount: (b, close) => {
       b.querySelector('#a-tipo').onclick = ev => { const x = ev.target.closest('button'); if (!x) return; tipo = x.dataset.k; b.querySelectorAll('#a-tipo button').forEach(y => y.setAttribute('aria-pressed', y === x)); };
+      const pc = b.querySelector('#a-poll'), po = b.querySelector('#a-opts');
+      pc.onchange = () => { po.hidden = !pc.checked; if (pc.checked) po.querySelector('input').focus(); };
       b.querySelector('[data-save]').onclick = () => {
         const txt = b.querySelector('#a-txt').value.trim();
         if (!txt) return b.querySelector('#a-err').textContent = 'Scrivi il messaggio.';
+        const opts = pc.checked ? [...po.querySelectorAll('input')].map(x => x.value.trim()).filter(Boolean) : [];
+        if (pc.checked && opts.length < 2) return b.querySelector('#a-err').textContent = 'Il sondaggio ha bisogno di almeno 2 risposte.';
         const dv = b.querySelector('#a-day').value;
-        Store.put('avvisi', Store.newId(), { txt, tipo, by: me, t: Date.now(), day: dv === '' ? null : +dv });
+        Store.put('avvisi', Store.newId(), { txt, tipo, by: me, t: Date.now(), day: dv === '' ? null : +dv, ...(opts.length ? { opts } : {}) });
         const np = b.querySelector('#a-push');
         close(); if (np && np.checked) sendNews(txt, tipo); else toast('Avviso pubblicato');
       };
@@ -1429,6 +1513,7 @@ function renderInfo() {
   h += `<h2>Chi viaggia</h2>${l.map(p => `<div class="person">${av(p.id)}<span style="flex:1"><b>${esc(p.nome)}</b>${p.org ? ' <span class="tag ok">organizzatore</span>' : ''}</span>${isOrg() && p.id !== me ? `<button class="btn ghost" type="button" data-act="tr-del" data-id="${esc(p.id)}">Togli</button>` : ''}</div>`).join('')}
   ${isOrg() ? `<button class="btn sec" type="button" data-act="tr-add" style="margin-top:10px">+ Aggiungi viaggiatore</button>` : ''}`;
   if (isOrg()) h += `<h2>Prenotazioni</h2><ul class="book">${T.prenotazioni.map(([a, b, s, x]) => `<li><b>${esc(a)}</b><small>${esc(b)}</small><span class="tag ${s}">${esc(x)}</span></li>`).join('')}</ul>`;
+  h += prepHTML();
   h += `<h2>Valigia</h2><ul class="todo">${T.valigia.map(([k, a, b]) => `<li class="${bag[k] ? 'done' : ''}"><input type="checkbox" data-act="bag" data-k="${k}" id="bg-${k}" ${bag[k] ? 'checked' : ''}><label for="bg-${k}"><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</label></li>`).join('')}</ul>`;
   h += `<h2>Emergenze${T.paese ? ' in ' + esc(T.paese) : ''}</h2><div class="grid2">${T.emergenze.map(([n, w]) => `<div class="box"><a class="sos" href="tel:${n.replace(/\s/g, '')}">${esc(n)}</a><b>${esc(w)}</b></div>`).join('')}</div>`;
   if (T.guida.length) h += `<h2>Guidare${T.paese ? ' in ' + esc(T.paese) : ''}</h2><ul class="tips">${T.guida.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
@@ -1925,6 +2010,11 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'news-new': newsSheet(); break;
+    case 'story': storyPlace(a.dataset.k); break;
+    case 'story-count': storyCountdown(); break;
+    case 'ics': calendarExport(); break;
+    case 'vote': { if (!me) break; const k = 'poll_' + a.dataset.a + '_' + me, o = +a.dataset.o, cur = Store.get('reazioni', k);
+      cur && cur.o === o ? Store.del('reazioni', k) : Store.put('reazioni', k, { poll: a.dataset.a, o, tid: me, t: Date.now() }); break; }
     case 'news-all': showAllNews = !showAllNews; renderOggi(); break;
     case 'news-del': if (await ask('L\'avviso sparirà per tutti.', 'Elimina')) Store.del('avvisi', a.dataset.id); break;
     case 'rit-edit': ritSheet(i); break;
@@ -1987,6 +2077,8 @@ document.addEventListener('change', e => {
     const k = a.dataset.act, s = ls(k) || {}; s[a.dataset.k] = a.checked; ls(k, s); a.closest('li').classList.toggle('done', a.checked);
   }
   if (a.dataset.act === 'consent') Store.put('consensi', me, { ok: a.checked, t: Date.now() });
+  if (a.dataset.act === 'prep' && me) { const id = `prep_${a.dataset.k}_${me}`; a.checked ? Store.put('attese', id, { k: 'prep:' + a.dataset.k, tid: me, t: Date.now() }) : Store.del('attese', id);
+    a.closest('li').classList.toggle('done', a.checked); const pc = $('.pcount'); if (pc) pc.textContent = `${PREP().filter(([k]) => k === a.dataset.k ? a.checked : prepDone(k, me)).length}/${PREP().length}`; }
 });
 const fileIn = document.createElement('input');
 fileIn.type = 'file'; fileIn.accept = 'image/*'; fileIn.multiple = true; fileIn.id = 'filein'; fileIn.hidden = true;
