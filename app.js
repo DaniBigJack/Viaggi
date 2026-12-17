@@ -186,6 +186,12 @@ const optStops = () => DAYS.flatMap((d, i) => d.stops.filter(s => s.opt).map(s =
 const openOpts = () => optStops().filter(s => DAYS[s.i].d >= today() && !rsvpOf(s.opt.id, me));
 const rsvpOf = (opt, tid) => (Store.get('adesioni', opt + '_' + tid) || {}).v;
 const hearts = fid => Store.all('reazioni').filter(r => r.f === fid);
+// Foto del giorno: la foto del gruppo con più cuori di un giorno (a parità, la prima caricata). d = null: di tutto il viaggio
+function photoOfDay(d) {
+  let best = null, bn = 0;
+  for (const f of Store.all('foto')) { if (d !== null && f.day !== d) continue; const n = hearts(f.id).length; if (n > bn || (n === bn && n && f.t < best.t)) { best = f; bn = n; } }
+  return best ? { f: best, n: bn } : null;
+}
 function ritOf(i) { const o = Store.get('ritrovi', String(i)); return o ? { ...DAYS[i].rit, ...o, edited: true } : DAYS[i].rit; }
 
 function balances() {
@@ -1312,9 +1318,10 @@ function renderFoto() {
   const groups = {}; l.forEach(f => (groups[f.day] = groups[f.day] || []).push(f));
   el.innerHTML = `<h2>Foto del gruppo</h2>
   <div class="upl"><label class="btn" for="filein">Carica foto</label><span class="mute small">${all.length} foto · le vede solo chi viaggia</span></div>
+  <p class="podhint">${heartSVG(true)} Ogni giorno la foto con più cuori diventa la copertina dell'app il giorno dopo.</p>
   <div class="chips">${[['tutte', 'Tutte'], ['amate', 'Più amate'], ['mie', 'Le mie']].map(([k, v]) => `<button type="button" data-act="ffilter" data-v="${k}" aria-pressed="${fotoFilter === k}">${v}</button>`).join('')}</div>
   ${!l.length ? `<div class="empty">${all.length ? 'Nessuna foto con questo filtro.' : 'Ancora nessuna foto. Le foto caricate qui finiscono nel Rewind di fine viaggio.'}</div>` :
-    Object.keys(groups).sort((a, b) => a - b).map(k => `<p class="dh">${esc(dayLabel(+k))}</p><div class="grid">${groups[k].map(f => { const n = hearts(f.id).length; return `<button type="button" data-act="lb" data-id="${esc(f.id)}" aria-label="${esc(f.cap || 'Foto di ' + nameOf(f.by))}"><img alt="" data-ref='${esc(JSON.stringify(f.thumb || f.full))}'>${n ? `<span class="h">${heartSVG(true)}${n}</span>` : ''}${f.top ? '<span class="star" aria-hidden="true">★</span>' : ''}</button>`; }).join('')}</div>`).join('')}`;
+    Object.keys(groups).sort((a, b) => a - b).map(k => { const pd_ = photoOfDay(+k), win = pd_ && pd_.f.id, live = phase() === 'during' && +k === dayIdx(today()); return `<p class="dh">${esc(dayLabel(+k))}</p><div class="grid">${groups[k].map(f => { const n = hearts(f.id).length; return `<button type="button" data-act="lb" data-id="${esc(f.id)}" aria-label="${esc(f.cap || 'Foto di ' + nameOf(f.by))}"><img alt="" data-ref='${esc(JSON.stringify(f.thumb || f.full))}'>${n ? `<span class="h">${heartSVG(true)}${n}</span>` : ''}${f.top ? '<span class="star" aria-hidden="true">★</span>' : ''}${f.id === win ? `<span class="pod">${live ? 'In testa oggi' : 'Foto del giorno'}</span>` : ''}</button>`; }).join('')}</div>`; }).join('')}`;
   hydrate(el);
   if (curView === 'foto') { const mx = Math.max(0, ...all.map(f => f.t)); if (mx > (ls('seenFoto') || 0)) ls('seenFoto', mx); }
 }
@@ -1859,23 +1866,25 @@ function celebrate(b) {
 // Pannello d'ingresso: si vede aprendo un viaggio dal menu dei viaggi
 function splash() {
   const ph = phase(), di = dayIdx(today()), n = DAYS.length;
+  // Copertina: durante il viaggio la foto del giorno prima (la più amata dal gruppo), dopo il viaggio la più amata in assoluto
+  const pod = ph === 'during' && di > 0 ? photoOfDay(di - 1) : ph === 'post' ? photoOfDay(null) : null;
   const dayPic = ph === 'during' && di >= 0 ? SC.find(x => x.day === di) : null;
-  const pic = dayPic || SC.find(x => x.k === T.copertina) || SC[0];
+  const pic = pod ? null : dayPic || SC.find(x => x.k === T.copertina) || SC[0];
   const sl = (T.slogan || [])[dayN() % Math.max(1, (T.slogan || []).length)] || T.motto || '';
   const left = Math.round((pd(T.start) - pd(today())) / 864e5);
   const chip = ph === 'pre' ? (left === 1 ? 'Si parte domani!' : `Mancano <b>${left}</b> giorni`) : ph === 'during' && di >= 0 ? `Giorno <b>${di + 1}</b> di ${n} · ${esc(DAYS[di].t)}` : 'Il viaggio è finito, i ricordi no';
   const go = ph === 'post' ? 'Rivivi il viaggio' : 'Entra nel viaggio';
   const w = document.createElement('div'); w.className = 'spl'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', T.titolo);
-  w.innerHTML = `${pic ? `<img class="splimg" src="${imgURL(pic.k)}" alt="">` : `<div class="splimg">${ART.card((T.benvenuto || [])[0] || 'benvenuto')}</div>`}<div class="splsh"></div>
+  w.innerHTML = `${pod ? `<img class="splimg" alt="" data-ref='${esc(JSON.stringify(pod.f.full))}'>` : pic ? `<img class="splimg" src="${imgURL(pic.k)}" alt="">` : `<div class="splimg">${ART.card((T.benvenuto || [])[0] || 'benvenuto')}</div>`}<div class="splsh"></div>
   <div class="spltop"><img src="logo.png" alt="" width="40" height="40"><span>${greet()}${me && tr(me) ? ', ' + esc(nameOf(me)) : ''}</span></div>
   <div class="spltx"><span class="hand">${esc(VIAGGIO.date || '')}</span><h1>${esc(T.titolo)}</h1><p class="splsl">${esc(sl)}</p><p class="splchip">${chip}</p>
   <button class="btn splgo" type="button" data-go>${go} <span aria-hidden="true">→</span></button><button class="splalt" type="button" data-prog>Guarda il programma</button>
-  ${pic ? `<p class="splcr">Foto: ${esc(pic.n)} · ${esc(pic.cr.a)}, ${esc(pic.cr.l)}</p>` : ''}</div>`;
+  ${pod ? `<p class="splcr splpod">${ph === 'post' ? 'La foto più amata del viaggio' : 'Foto del giorno di ieri'} · di ${esc(nameOf(pod.f.by))} · ${pod.n} ${pod.n === 1 ? 'cuore' : 'cuori'}</p>` : pic ? `<p class="splcr">Foto: ${esc(pic.n)} · ${esc(pic.cr.a)}, ${esc(pic.cr.l)}</p>` : ''}</div>`;
   const close = h => { w.classList.add('out'); setTimeout(() => w.remove(), 280); location.hash = h; };
   w.querySelector('[data-go]').onclick = () => close('#oggi');
   w.querySelector('[data-prog]').onclick = () => close('#programma');
   w.addEventListener('keydown', e => { if (e.key === 'Escape') close('#oggi'); });
-  document.body.appendChild(w); w.querySelector('[data-go]').focus({ focusVisible: false });
+  document.body.appendChild(w); if (pod) hydrate(w); w.querySelector('[data-go]').focus({ focusVisible: false });
 }
 const splashDue = () => { try { const v = sessionStorage.getItem('apri-viaggio'); if (v === VIAGGIO.id) { sessionStorage.removeItem('apri-viaggio'); return true; } } catch (e) {} return false; };
 function welcome(done) {

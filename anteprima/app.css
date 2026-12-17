@@ -662,3 +662,8 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .prepall summary{cursor:pointer;font-weight:700}
 .preptab p{margin:10px 0 0;display:flex;flex-direction:column}
 .preptab small{color:var(--mute)}
+/* Foto del giorno */
+.podhint{display:flex;align-items:center;gap:6px;margin:4px 0 10px;font-size:13px;color:var(--mute)}
+.podhint svg{color:#d93a2b;flex:none}
+.grid button .pod{position:absolute;left:6px;top:6px;padding:3px 8px;border-radius:10px;background:#e4682b;color:#fff;font:700 11px Montserrat,sans-serif}
+.splpod{font-size:13px!important;opacity:.9!important}
