@@ -209,6 +209,68 @@
         `<g><rect x="168" y="160" width="100" height="40" fill="#efe6d2"/><path d="${roof}" fill="#c8402e"/><g clip-path="url(#${cid})">${tiles}</g><rect x="240" y="80" width="22" height="80" fill="#efe6d2"/><path d="M236,82 L251,52 L266,82Z" fill="#6a7a6a"/><rect x="208" y="176" width="16" height="24" rx="8" fill="#5a4030"/></g>` +
         `<path d="M20,236 L120,170" stroke="#5a4a40" stroke-width="3"/><g transform="translate(64 196) rotate(-34)"><rect x="-14" y="-10" width="28" height="18" rx="3" fill="#2f6aa6"/><rect x="-10" y="-6" width="8" height="7" fill="#dfeef8"/><rect x="2" y="-6" width="8" height="7" fill="#dfeef8"/></g></svg>`;
     },
+    // ——— Islanda ———
+    scogliere() {
+      const s = sky([[0, '#86b4d0'], [1, '#e8f0ee']]), w = water(170, '#2c6688', '#173f58', 81), r = rng(83);
+      let waves = ''; for (let i = 0; i < 8; i++) { const y = 176 + r() * 56; waves += `<path d="M${(r() * 380).toFixed(0)},${y.toFixed(0)} q8,-4 16,0" stroke="#fff" stroke-width="1.4" fill="none" opacity=".5"/>`; }
+      const puff = (x, y, sc) => `<g transform="translate(${x} ${y}) scale(${sc})"><ellipse cx="0" cy="0" rx="9" ry="12" fill="#1f1f24"/><ellipse cx="2" cy="3" rx="6" ry="8" fill="#f4f1ea"/><circle cx="1" cy="-12" r="7" fill="#1f1f24"/><circle cx="3" cy="-12" r="4.6" fill="#e9e6df"/><path d="M7,-13 L15,-10 L7,-7Z" fill="#e4682b"/><path d="M7,-11 L14,-10" stroke="#f2c14e" stroke-width="1.4"/><circle cx="3" cy="-13" r="1.1" fill="#1f1f24"/><path d="M-3,12 l-3,4 M3,12 l2,4" stroke="#e4682b" stroke-width="2"/></g>`;
+      return wrap([s.def, w.def], s.svg + birds(250, 40) + birds(310, 70) + w.svg + waves +
+        `<path d="M0,70 L150,64 Q170,62 178,80 L200,240 L0,240Z" fill="#4a3e36"/><path d="M0,64 L150,58 Q172,58 180,72 L176,78 Q160,68 0,74Z" fill="#6f9a52"/>` +
+        Array.from({ length: 7 }, (_, i) => `<path d="M${20 + i * 22},${80 + i * 2} L${26 + i * 22},240" stroke="#3a302a" stroke-width="2" opacity=".6"/>`).join('') +
+        `<path d="M240,240 L262,150 Q280,140 300,150 L318,240Z" fill="#3e342e"/>` + puff(80, 50, 1.1) + puff(118, 48, .9), 'Pulcinella di mare sulle scogliere sopra l\'oceano');
+    },
+    vulcano() {
+      const s = sky([[0, '#8fb0c4'], [1, '#ece6dc']]);
+      return wrap([s.def], s.svg + range(110, [[90, 40, 260], [320, 56, 260]], '#8a8f94', 40) +
+        `<rect y="104" width="400" height="136" fill="#6b5e55"/><path d="M0,104 Q200,92 400,106 L400,132 Q200,118 0,130Z" fill="#7e6f63"/>` +
+        `<ellipse cx="200" cy="176" rx="150" ry="52" fill="#4a3f38"/><ellipse cx="200" cy="182" rx="122" ry="38" fill="#a7d7d2"/><ellipse cx="200" cy="182" rx="122" ry="38" fill="#e8f4ee" opacity=".35"/>` +
+        `<path d="M86,170 Q120,150 160,148" stroke="#c7a77a" stroke-width="3" fill="none" opacity=".6"/><path d="M250,150 Q300,156 320,176" stroke="#b78b5a" stroke-width="3" fill="none" opacity=".6"/>` +
+        `<path d="M0,240 L0,200 Q60,190 90,214 Q140,236 200,224 Q280,212 330,224 Q370,234 400,206 L400,240Z" fill="#3a302b"/>`, 'Cratere con un lago color latte in mezzo alla caldera');
+    },
+    geotermia() {
+      const s = sky([[0, '#9fb9c8'], [1, '#efe4d0']]), r = rng(91);
+      let steam = ''; [[90, 150], [210, 170], [320, 140]].forEach(([x, y]) => { for (let i = 0; i < 6; i++) steam += `<ellipse cx="${(x + (r() - .5) * 24).toFixed(0)}" cy="${(y - i * 22).toFixed(0)}" rx="${(14 + i * 6).toFixed(0)}" ry="${(10 + i * 3).toFixed(0)}" fill="#fff" opacity="${(.55 - i * .07).toFixed(2)}"/>`; });
+      return wrap([s.def], s.svg + range(120, [[300, 50, 260]], '#b0845a') + `<rect y="118" width="400" height="122" fill="#c9a26e"/>` +
+        `<path d="M0,140 Q100,128 200,146 T400,140 L400,160 Q300,150 200,166 T0,162Z" fill="#d9b882" opacity=".7"/>` +
+        `<ellipse cx="90" cy="168" rx="38" ry="10" fill="#7a8fa0"/><ellipse cx="210" cy="190" rx="54" ry="13" fill="#5d93b4"/><ellipse cx="210" cy="190" rx="34" ry="7" fill="#8cc4dc"/><ellipse cx="320" cy="160" rx="26" ry="7" fill="#8a7a6a"/>` +
+        `<path d="M0,228 Q100,214 200,226 T400,222 L400,240 L0,240Z" fill="#a8743f"/>` + steam, 'Fumarole e pozze di fango bollente');
+    },
+    basalto() {
+      const s = sky([[0, '#90b6cc'], [1, '#e9f0ef']]), w = water(196, '#2f6f88', '#1b4a60', 101);
+      let cols = ''; for (let i = 0; i < 22; i++) { const x = i * 18 - 2, top = 60 + Math.abs(Math.sin(i * .7)) * 50 + (i % 3) * 8; cols += `<rect x="${x}" y="${top.toFixed(0)}" width="17" height="${(200 - top).toFixed(0)}" fill="${i % 2 ? '#3b4148' : '#454c54'}"/><path d="M${x},${top.toFixed(0)} L${x + 8},${(top - 5).toFixed(0)} L${x + 17},${top.toFixed(0)}Z" fill="#5c646c"/>`; }
+      return wrap([s.def, w.def], s.svg + birds(60, 40) + cols + `<path d="M0,${58} Q100,40 200,56 T400,50 L400,66 Q300,60 200,70 T0,72Z" fill="#6f9a52"/>` + w.svg +
+        `<path d="M0,200 L40,196 L44,206 L80,202 L84,214 L0,216Z" fill="#2f353b"/>`, 'Colonne di basalto a picco sul mare');
+    },
+    riolite() {
+      const s = sky([[0, '#9cc0d8'], [1, '#eef0ea']]);
+      const hill = (pts, c) => `<path d="${pts}" fill="${c}"/>`;
+      return wrap([s.def], s.svg +
+        hill('M0,150 Q60,70 140,110 Q200,60 280,104 Q340,72 400,120 L400,240 L0,240Z', '#d9a86a') +
+        `<path d="M0,170 Q80,120 160,150 Q240,110 320,150 T400,150" stroke="#7aa36a" stroke-width="10" fill="none" opacity=".7"/><path d="M20,190 Q100,150 180,176 Q260,150 340,178" stroke="#c96a4a" stroke-width="8" fill="none" opacity=".6"/><path d="M60,130 Q120,96 180,122" stroke="#e8d7a8" stroke-width="7" fill="none" opacity=".7"/>` +
+        hill('M0,200 Q100,170 200,196 T400,190 L400,240 L0,240Z', '#4a4f55') + `<path d="M0,214 Q140,206 260,222 T400,216" stroke="#8fb8c8" stroke-width="5" fill="none"/>` +
+        `<g fill="#e4682b"><circle cx="252" cy="186" r="2.4"/><circle cx="262" cy="184" r="2.4"/><circle cx="272" cy="186" r="2.4"/></g>`, 'Montagne a strisce colorate degli Highlands');
+    },
+    iceberg() {
+      const s = sky([[0, '#b8cfdc'], [1, '#f2f4f2']]), w = water(140, '#5e8ea4', '#2f5e74', 111);
+      const ice = (x, y, wd, h, c) => `<path d="M${x},${y} L${x + wd * .2},${y - h} L${x + wd * .55},${y - h * .8} L${x + wd * .7},${y - h * 1.1} L${x + wd},${y}Z" fill="${c}"/><path d="M${x + wd * .2},${y - h} L${x + wd * .35},${y} L${x},${y}Z" fill="#fff" opacity=".6"/>`;
+      return wrap([s.def, w.def], s.svg + `<path d="M0,120 Q80,80 160,96 Q240,70 320,90 Q370,84 400,100 L400,142 L0,142Z" fill="#e8f1f5"/><path d="M0,128 Q120,112 240,124 T400,120 L400,142 L0,142Z" fill="#9fb8c4"/>` + w.svg +
+        ice(40, 186, 90, 40, '#8fd0e8') + ice(170, 168, 60, 22, '#d6eef6') + ice(260, 204, 110, 50, '#6fc0e0') + ice(120, 222, 40, 14, '#e9f6fa'), 'Iceberg blu nella laguna glaciale');
+    },
+    cascatais() {
+      const s = sky([[0, '#8fb7cf'], [1, '#e9f0ea']]), w = water(200, '#6b8f9a', '#3c5f6a', 121);
+      return wrap([s.def, w.def], s.svg + range(96, [[90, 30, 260], [320, 40, 240]], '#7d8f8a') +
+        `<path d="M0,96 L400,96 L400,200 L0,200Z" fill="#5a6a5e"/><path d="M0,96 Q200,88 400,98 L400,110 Q200,100 0,108Z" fill="#7aa060"/>` +
+        `<path d="M110,100 L290,100 L320,200 L80,200Z" fill="#4a5850"/>` + veil(120, 280, 100, 196) + veil(150, 250, 104, 196) +
+        `<ellipse cx="200" cy="196" rx="140" ry="14" fill="#fff" opacity=".45"/>` + w.svg +
+        `<path d="M300,60 a40,40 0 0 1 60,40" stroke="#f2c14e" stroke-width="3" fill="none" opacity=".35"/><path d="M296,64 a44,44 0 0 1 68,38" stroke="#e46a8a" stroke-width="3" fill="none" opacity=".3"/>`, 'Cascata larga e possente in un canyon');
+    },
+    balena() {
+      const s = sky([[0, '#7fa7c4'], [1, '#e9eef0']]), w = water(130, '#2d5f7c', '#163a50', 131);
+      return wrap([s.def, w.def], s.svg + range(132, [[80, 40, 220], [260, 54, 260], [380, 36, 180]], '#6d8090', 40) + w.svg +
+        `<path d="M200,190 Q196,150 208,128 Q190,120 168,126 Q186,112 214,118 Q236,108 260,116 Q240,122 222,130 Q228,156 220,192Z" fill="#1e2a33"/>` +
+        `<path d="M196,188 Q186,200 172,198 M224,190 Q236,200 252,196" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/>` +
+        `<g transform="translate(60 150)"><path d="M0,0 L60,0 L52,12 L6,12Z" fill="#c8402e"/><rect x="20" y="-14" width="18" height="14" fill="#f2efe6"/></g>`, 'Coda di balena che si immerge nella baia');
+    },
     rientro() {
       const s = sky([[0, '#2b5675'], [.6, '#e48a5a'], [1, '#f7c99c']]);
       return wrap([s.def], s.svg + sun(200, 180, 30, '#ffe0b0', '#ffc78a') +

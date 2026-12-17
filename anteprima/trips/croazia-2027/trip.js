@@ -24,6 +24,7 @@ window.TRIP = {
   benvenuto: ['laghi', 'krka'],
   // Pannello d'ingresso: foto di copertina e frasi (una diversa ogni giorno)
   copertina: 'plit',
+  grazie: 'Hvala!',
   // Nomi delle città sulla mappa grande di Oggi
   etichette: [['Zagabria', 45.815, 15.982, 'c'], ['Zara', 44.119, 15.231, 'c'], ['Spalato', 43.508, 16.440, 'c'], ['Fiume', 45.327, 14.442, 'c'], ['Karlovac', 45.487, 15.548, 'c']],
   slogan: ['La Croazia che non sta sul mare: laghi, cascate e canyon.', 'Sedici laghi turchesi, una settimana da raccontare.', 'Acqua ovunque, e nemmeno una spiaggia in vista.', 'Otto giorni in cui è l\'acqua a decidere la strada.'],

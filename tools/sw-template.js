@@ -17,6 +17,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // Musica del trailer: va diretta in rete (i browser la chiedono a pezzi, la cache la romperebbe)
+  if (url.pathname.includes('/audio/')) return;
   // Caratteri di Google Fonts: si tengono in cache dopo il primo caricamento
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.open('viaggi-font').then(async c => {

@@ -615,6 +615,11 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rtap{position:absolute;top:0;bottom:0;z-index:2;background:none;border:0;padding:0;cursor:pointer}
 .rprev{left:0;width:30%}.rnext{right:0;width:70%}
 .rplay{position:absolute;top:24px;right:12px;z-index:4;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;font-size:13px;cursor:pointer}
+.rmus{position:absolute;top:24px;right:56px;z-index:4;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;cursor:pointer;display:grid;place-items:center}
+.rmus.wait{animation:rmusp 1.6s ease-in-out infinite}
+.rmus.wait::after{content:'Tocca per la musica';position:absolute;right:42px;top:7px;white-space:nowrap;font:600 12px 'Open Sans',sans-serif;background:rgba(0,0,0,.5);padding:3px 8px;border-radius:10px}
+@keyframes rmusp{50%{background:rgba(228,104,43,.85)}}
+@media (prefers-reduced-motion:reduce){.rmus.wait{animation:none;background:rgba(228,104,43,.85)}}
 .rgo{position:absolute;right:14px;bottom:18px;z-index:4;padding:9px 14px;border-radius:18px;background:rgba(255,255,255,.92);color:#123548;font:700 14px Montserrat,sans-serif;text-decoration:none}
 @media (prefers-reduced-motion:no-preference){
 .rsl.on img{animation:kb1 4.3s ease-out both}

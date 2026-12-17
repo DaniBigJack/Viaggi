@@ -1,7 +1,7 @@
 // Service worker: tiene l'app sul telefono per usarla anche senza rete.
 // Il numero di versione cambia a ogni pubblicazione: il telefono scarica la nuova versione
 // e l'app mostra "Nuova versione disponibile".
-const VERSION = '282e631687';
+const VERSION = 'caad02d29a';
 const CACHE = 'viaggi-' + VERSION;
 const FILES = [
   "./",
@@ -23,6 +23,10 @@ const FILES = [
   "./store.js",
   "./trips/croazia-2027/mapdata.js",
   "./trips/croazia-2027/trip.js",
+  "./trips/islanda-agosto-2027/mapdata.js",
+  "./trips/islanda-agosto-2027/trip.js",
+  "./trips/islanda-settembre-2027/mapdata.js",
+  "./trips/islanda-settembre-2027/trip.js",
   "./trips/norvegia-2027/mapdata.js",
   "./trips/norvegia-2027/trip.js",
   "./vendor/firebase.js",
@@ -41,6 +45,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // Musica del trailer: va diretta in rete (i browser la chiedono a pezzi, la cache la romperebbe)
+  if (url.pathname.includes('/audio/')) return;
   // Caratteri di Google Fonts: si tengono in cache dopo il primo caricamento
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.open('viaggi-font').then(async c => {

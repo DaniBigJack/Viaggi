@@ -21,6 +21,7 @@ window.TRIP = {
   benvenuto: ['preikestolen', 'geiranger'],
   // Pannello d'ingresso: foto di copertina e frasi (una diversa ogni giorno)
   copertina: 'geir',
+  grazie: 'Tusen takk!',
   // Nomi delle città sulla mappa grande di Oggi
   etichette: [['Oslo', 59.913, 10.752, 'c'], ['Bergen', 60.392, 5.324, 'c'], ['Stavanger', 58.970, 5.733, 'c'], ['Ålesund', 62.472, 6.155, 'c']],
   slogan: ['Dove le cascate scendono dal cielo e il sole non vuole tramontare.', 'Undici giorni tra fiordi, ghiacciai e strade dei troll.', 'Il Nord, come non l\'hai mai visto.', 'Prepara il fiato: ogni curva è una cartolina.'],

@@ -296,7 +296,7 @@ const BADGES = [
   { k: 'cascate', n: 'Cacciatore di cascate', cats: ['cascata'], c: '#3d7fa6', g: 'M12 3c0 6-4 7-4 12a4 4 0 0 0 8 0c0-5-4-6-4-12z' },
   { k: 'ghiacci', n: 'Ghiaccio blu', cats: ['ghiacciaio'], c: '#4fa3c4', g: 'M4 18l5-12 3 6 2-3 6 9z' },
   { k: 'mare', n: 'Lupo di mare', cats: ['traghetto'], c: '#1c4a66', g: 'M3 15h18l-3 5H6zM8 15V9h8v6M12 9V5' },
-  { k: 'strade', n: 'Re delle strade', cats: ['strada'], c: '#b84a14', g: 'M6 21l3-6-3-4 4-4-2-4M14 21l2-6 4-4-3-4 2-4' },
+  { k: 'strade', n: 'Re delle strade', cats: ['strada', 'pista'], c: '#b84a14', g: 'M6 21l3-6-3-4 4-4-2-4M14 21l2-6 4-4-3-4 2-4' },
   { k: 'vette', n: 'Sopra le nuvole', cats: ['funivia', 'panorama'], c: '#6b5fa8', g: 'M2 19l7-11 4 6 3-4 6 9z' },
   { k: 'pulpito', n: 'Pulpito conquistato', cats: ['trekking'], c: '#2f8f83', g: 'M4 20V10h9l3 3v7M13 10V4' },
   { k: 'natura', n: 'Spirito selvaggio', cats: ['natura', 'fauna'], c: '#5f7a3a', g: 'M12 3l4 7h-2l4 6h-5v5h-2v-5H6l4-6H8z' },
@@ -304,14 +304,17 @@ const BADGES = [
   { k: 'laghi', n: 'Occhi di smeraldo', cats: ['lago'], c: '#1f8a7a', g: 'M3 15c3-2 6 2 9 0s6 2 9 0M3 19c3-2 6 2 9 0s6 2 9 0M12 4l3 6H9z' },
   { k: 'grotte', n: 'Esploratore di grotte', cats: ['grotta'], c: '#5a4a6e', g: 'M4 20c0-8 4-14 8-14s8 6 8 14M9 20v-4M15 20v-3M12 6v4' },
   { k: 'canyon', n: 'Re dei canyon', cats: ['canyon'], c: '#7a5230', g: 'M4 4l4 16M20 4l-4 16M10 20c1-3 3-3 4 0' },
-  { k: 'storia', n: 'Custode della storia', cats: ['fortezza', 'citta'], c: '#9a6b2f', g: 'M4 20h16M6 20v-8M10 20v-8M14 20v-8M18 20v-8M3 11l9-6 9 6z' }
+  { k: 'vulcani', n: 'Cuore di fuoco', cats: ['vulcano', 'geotermia'], c: '#b8452a', g: 'M3 20l6-11 2 3 2-5 2 5 2-3 4 11zM11 6c0-2 2-2 2-4' },
+  { k: 'bagni', n: 'Re delle pozze calde', cats: ['bagno'], c: '#3d8fa6', g: 'M4 16c2-1 4 1 6 0s4 1 6 0 4 1 4 0M4 20h16M9 12c0-2 1-2 1-4M13 12c0-2 1-2 1-4' },
+  { k: 'coste', n: 'Lupo di costa', cats: ['scogliera', 'spiaggia', 'faro'], c: '#2b5d7a', g: 'M3 20h18M5 20V9l4-3v14M14 20v-6h5v6M16 14V9' },
+  { k: 'storia', n: 'Custode della storia', cats: ['fortezza', 'citta', 'storia'], c: '#9a6b2f', g: 'M4 20h16M6 20v-8M10 20v-8M14 20v-8M18 20v-8M3 11l9-6 9 6z' }
 ];
 const stopKey = (i, j) => i + '-' + j;
 const stamp = (i, j) => Store.get('timbri', stopKey(i, j));
 function passport() {
   const all = DAYS.flatMap((d, i) => d.stops.map((s, j) => ({ ...s, i, j }))).filter(s => !['volo', 'auto'].includes(s.c));
   const seen = all.filter(s => stamp(s.i, s.j));
-  const badges = BADGES.map(b => { const t = all.filter(s => b.cats.includes(s.c)), v = t.filter(s => stamp(s.i, s.j)); return { ...b, tot: t.length, got: v.length, done: t.length > 0 && v.length === t.length }; }).filter(b => b.tot);
+  const badges = BADGES.map(b0 => { const b = (T.badge || {})[b0.k] ? { ...b0, n: T.badge[b0.k] } : b0; const t = all.filter(s => b.cats.includes(s.c)), v = t.filter(s => stamp(s.i, s.j)); return { ...b, tot: t.length, got: v.length, done: t.length > 0 && v.length === t.length }; }).filter(b => b.tot);
   return { all, seen, badges };
 }
 const badgeSVG = (b, size = 56) => `<svg viewBox="0 0 48 48" width="${size}" height="${size}" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="${b.done ? b.c : 'var(--card)'}" stroke="${b.done ? '#fff' : 'var(--line)'}" stroke-width="2" ${b.done ? '' : 'stroke-dasharray="4 3"'}/><circle cx="24" cy="24" r="17" fill="none" stroke="${b.done ? 'rgba(255,255,255,.35)' : 'var(--line)'}" stroke-width="1"/><g transform="translate(12 12)" fill="none" stroke="${b.done ? '#fff' : 'var(--mute)'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${b.g}"/></g></svg>`;
@@ -346,7 +349,7 @@ function dayHTML(d, i) {
   const facts = d.sap || [], fi = (factIdx[i] || 0) % Math.max(1, facts.length);
   const li = (x, j) => {
     const st = stamp(i, j), stampable = !['volo', 'auto'].includes(x.c);
-    return `<li class="${x.opt ? 'opt' : ''}${st ? ' seen' : ''}">${x.foto ? `<a class="sthumb" href="#scopri" data-act="scopri-go" data-k="${x.foto}" aria-label="Foto di ${esc(x.n)}"><img src="${imgURL(x.foto)}" alt="" loading="lazy"></a>` : ''}${x.h ? `<div class="t">${esc(x.h)}</div>` : ''}<span class="n">${esc(x.n)}</span>${x.s && (x.s === 'risk' || isOrg()) ? ` <span class="tag ${x.s}">${esc(x.why)}</span>` : ''}${x.opt ? ' <span class="tag opt">facoltativa</span>' : ''}<p>${esc(x.p)}</p>
+    return `<li class="${x.opt ? 'opt' : ''}${st ? ' seen' : ''}">${x.foto && SC.some(s => s.k === x.foto) ? `<a class="sthumb" href="#scopri" data-act="scopri-go" data-k="${x.foto}" aria-label="Foto di ${esc(x.n)}"><img src="${imgURL(x.foto)}" alt="" loading="lazy"></a>` : ''}${x.h ? `<div class="t">${esc(x.h)}</div>` : ''}<span class="n">${esc(x.n)}</span>${x.s && (x.s === 'risk' || isOrg()) ? ` <span class="tag ${x.s}">${esc(x.why)}</span>` : ''}${x.opt ? ' <span class="tag opt">facoltativa</span>' : ''}<p>${esc(x.p)}</p>
     ${x.trek ? `<div class="trek"><div><b>${esc(x.trek.km)}</b><small>andata e ritorno</small></div><div><b>${esc(x.trek.su)}</b><small>dislivello</small></div><div><b>${esc(x.trek.ore)}</b><small>a piedi</small></div><div><b>${esc(x.trek.diff)}</b><small>difficoltà</small></div></div>` : ''}
     ${x.opt ? optBox({ ...x, i }) : ''}<div class="row acts"><a class="nav" href="${gnav(x.ll)}" target="_blank" rel="noopener">Naviga →</a>${stampable && me ? `<button class="stampbtn" type="button" data-act="stamp" data-i="${i}" data-j="${j}" aria-pressed="${!!st}">${st ? `<span class="ink">✓</span> Visto${st.by ? ' · ' + esc(nameOf(st.by)) : ''}` : 'Ci siamo stati'}</button>` : ''}</div></li>`;
   };
@@ -510,9 +513,43 @@ function reelHTML() {
     ${L.map((x, k) => `<figure class="rsl" data-k="${esc(x.k)}" aria-hidden="true"><img src="${imgURL(x.k)}" alt="" ${k > 1 ? 'loading="lazy"' : ''}><figcaption><small>Giorno ${x.day + 1} · ${esc(x.n)}</small><b>${esc(x.hook)}</b></figcaption></figure>`).join('')}
     <button class="rtap rprev" type="button" aria-label="Foto precedente"></button><button class="rtap rnext" type="button" aria-label="Foto successiva"></button>
     <button class="rplay" type="button" aria-label="Metti in pausa">❚❚</button>
+    <button class="rmus" type="button" data-act="musica" aria-pressed="${musOn() ? 'true' : 'false'}" aria-label="${musOn() ? 'Togli la musica' : 'Metti la musica'}">${musSVG(musOn())}</button>
     <a class="rgo" href="#scopri" data-act="scopri-go" data-k="">Scopri →</a></div>
   <div class="reelacts"><a class="tolist" href="#scopri">Tutti ${artN(L.length)} luoghi, uno per uno <span aria-hidden="true">→</span></a><button class="shr" type="button" data-act="story-count">${shareSVG} Conto alla rovescia in una storia</button></div>`;
 }
+// ——— musica del trailer ———
+// Brano originale (audio/trailer.*), in loop. Parte quando il trailer è in vista, si ferma quando esce o si cambia pagina.
+// I browser la fanno partire solo dopo un primo tocco sulla pagina: se è bloccata, riparte al primo tocco.
+const MUS = window.MUS = { a: null, want: false, fade: 0, blocked: false };
+const musOn = () => { try { return localStorage.getItem('musica') !== '0'; } catch (e) { return true; } };
+const musSVG = on => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${on ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
+function musEl() {
+  if (MUS.a) return MUS.a;
+  const a = new Audio(), mp4 = a.canPlayType('audio/mp4; codecs="mp4a.40.2"');
+  a.src = 'audio/trailer.' + (mp4 ? 'm4a' : 'webm'); a.loop = true; a.preload = 'none'; a.volume = 0;
+  return MUS.a = a;
+}
+function musFade(to, then) {
+  const a = MUS.a; if (!a) return; clearInterval(MUS.fade);
+  MUS.fade = setInterval(() => { const v = a.volume + (to > a.volume ? .05 : -.05); if (Math.abs(to - a.volume) <= .05) { a.volume = to; clearInterval(MUS.fade); then && then(); } else a.volume = Math.min(1, Math.max(0, v)); }, 60);
+}
+function musSet(visible) {
+  MUS.want = !!visible && musOn() && curView === 'oggi' && !document.hidden && !!document.getElementById('reel');
+  const btn = document.querySelector('.rmus'); if (btn) btn.classList.toggle('wait', MUS.want && MUS.blocked);
+  if (MUS.want) {
+    const a = musEl();
+    if (!a.paused) return musFade(.5);
+    a.play().then(() => { MUS.blocked = false; document.querySelector('.rmus')?.classList.remove('wait'); if (MUS.want) musFade(.5); else a.pause(); }).catch(() => { MUS.blocked = true; document.querySelector('.rmus')?.classList.add('wait'); });
+  } else if (MUS.a && !MUS.a.paused) musFade(0, () => { if (!MUS.want) MUS.a.pause(); });
+}
+function musToggle() {
+  const on = !musOn(); try { localStorage.setItem('musica', on ? '1' : '0'); } catch (e) {}
+  document.querySelectorAll('.rmus').forEach(b => { b.innerHTML = musSVG(on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Togli la musica' : 'Metti la musica'); });
+  const r = document.getElementById('reel'), rc = r && r.getBoundingClientRect();
+  musSet(on && rc && rc.bottom > 0 && rc.top < innerHeight);
+}
+// se il browser l'ha bloccata, riparte al primo tocco mentre il trailer è in vista
+document.addEventListener('pointerup', e => { if (MUS.blocked && MUS.want && !e.target.closest('.rmus')) musSet(true); }, true);
 function reelMount(root) {
   clearTimeout(reelTimer); if (reelObs) reelObs.disconnect();
   const r = root.querySelector('#reel'); if (!r) return;
@@ -544,15 +581,15 @@ function reelMount(root) {
   pb.onclick = () => { paused = !paused; pb.textContent = paused ? '▶' : '❚❚'; pb.setAttribute('aria-label', paused ? 'Riprendi' : 'Metti in pausa'); if (paused) halt(); else run(); };
   // tenendo premuto si ferma, come nelle storie
   let hold = null;
-  r.addEventListener('pointerdown', e => { if (e.target.closest('.rplay,.rgo')) return; hold = setTimeout(() => { hold = 'on'; halt(); }, 220); });
+  r.addEventListener('pointerdown', e => { if (e.target.closest('.rplay,.rgo,.rmus')) return; hold = setTimeout(() => { hold = 'on'; halt(); }, 220); });
   const up = e => { if (hold === 'on') { hold = null; r.dataset.held = '1'; if (!paused) run(); } else { clearTimeout(hold); hold = null; } };
   r.addEventListener('pointerup', up); r.addEventListener('pointercancel', up);
   r.addEventListener('click', e => { if (r.dataset.held) { e.stopPropagation(); e.preventDefault(); delete r.dataset.held; } }, true);
-  if ('IntersectionObserver' in window) { reelObs = new IntersectionObserver(es => { visible = es[0].isIntersecting; visible ? run() : halt(); }, { threshold: .35 }); reelObs.observe(r); }
+  if ('IntersectionObserver' in window) { reelObs = new IntersectionObserver(es => { visible = es[0].intersectionRatio >= .35; visible ? run() : halt(); musSet(es[0].intersectionRatio >= .5); }, { threshold: [0, .35, .5] }); reelObs.observe(r); }
   if (still) r.classList.add('still');
   show(reelI, false);
 }
-document.addEventListener('visibilitychange', () => { const r = document.getElementById('reel'); if (r && !document.hidden && curView === 'oggi') reelMount(document.getElementById('v-oggi')); else clearTimeout(reelTimer); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) musSet(false); const r = document.getElementById('reel'); if (r && !document.hidden && curView === 'oggi') reelMount(document.getElementById('v-oggi')); else clearTimeout(reelTimer); });
 function carouselHTML() {
   if (!SC.length) return '';
   return `<div class="h2row"><h2>Dove andiamo</h2><button class="cbtn" type="button" data-act="car" data-d="-1" aria-label="Foto precedente">‹</button><button class="cbtn" type="button" data-act="car" data-d="1" aria-label="Foto successiva">›</button></div>
@@ -1455,7 +1492,7 @@ function rewindSlides() {
     S.push(`<div class="sl"><span class="hand">i conti</span><div class="nums"><div><b style="font-size:30px">${fmtE(spent)}</b><small>spese condivise</small></div><div><b style="font-size:30px">${fmtE(spent / Math.max(1, travellers().length))}</b><small>a testa</small></div></div><p class="lead">La voce più pesante: ${esc((CAT[top[0]] || CAT.altro)[1].toLowerCase())}, ${fmtE(top[1])}.</p></div>`);
   }
   const fbMine = Store.get('feedback', me);
-  S.push(`<div class="sl"><img src="logo.png" alt="" class="rwlogo sm"><span class="hand">alla prossima</span><h2>Tusen takk!</h2>${T.prossimi.map(p => `<div class="next"><b>${esc(p.t)}</b><br><span>${esc(p.d)} · ${esc(p.p)}</span></div>`).join('')}${me && !fbMine ? '<button class="btn" type="button" data-rwfb>Lascia il tuo feedback</button>' : ''}</div>`);
+  S.push(`<div class="sl"><img src="logo.png" alt="" class="rwlogo sm"><span class="hand">alla prossima</span><h2>${esc(T.grazie || 'Grazie!')}</h2>${T.prossimi.map(p => `<div class="next"><b>${esc(p.t)}</b><br><span>${esc(p.d)} · ${esc(p.p)}</span></div>`).join('')}${me && !fbMine ? '<button class="btn" type="button" data-rwfb>Lascia il tuo feedback</button>' : ''}</div>`);
   return S.map(s => typeof s === 'string' ? { html: s } : s);
 }
 function rewind() {
@@ -1850,7 +1887,7 @@ function checkBadges() {
   const now = passport().badges.filter(b => b.done).map(b => b.k);
   if (badgeState) {
     const nw = now.filter(k => !badgeState.includes(k));
-    if (nw.length) { const b = BADGES.find(x => x.k === nw[0]); celebrate(b); }
+    if (nw.length) { const b = passport().badges.find(x => x.k === nw[0]); celebrate(b); }
   }
   badgeState = now;
 }
@@ -2020,6 +2057,7 @@ document.addEventListener('click', async e => {
     }
     case 'news-new': newsSheet(); break;
     case 'story': storyPlace(a.dataset.k); break;
+    case 'musica': musToggle(); break;
     case 'story-count': storyCountdown(); break;
     case 'ics': calendarExport(); break;
     case 'vote': { if (!me) break; const k = 'poll_' + a.dataset.a + '_' + me, o = +a.dataset.o, cur = Store.get('reazioni', k);
@@ -2106,6 +2144,7 @@ function route() {
   document.querySelectorAll('nav.tabs a').forEach(a => a.hash === '#' + tabOf ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   RENDER[v](); renderHeader();
   if (changed) scrollTo(0, 0);
+  if (v !== 'oggi') musSet(false);
 }
 function renderAll() { RENDER[curView](); renderHeader(); }
 let pend = false, deferred = false;
