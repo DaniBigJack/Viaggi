@@ -529,25 +529,32 @@ function musEl() {
   a.src = 'audio/trailer.' + (mp4 ? 'm4a' : 'webm'); a.loop = true; a.preload = 'none'; a.volume = 0;
   return MUS.a = a;
 }
-function musFade(to, then) {
+// Dissolvenza solo in entrata, e al massimo 12 passi: su iPhone il volume non si può cambiare da una pagina web.
+function musFade(to) {
+  const a = MUS.a; if (!a) return; clearInterval(MUS.fade); let n = 0;
+  MUS.fade = setInterval(() => { if (++n > 12 || Math.abs(to - a.volume) <= .05) { a.volume = to; clearInterval(MUS.fade); } else a.volume = Math.min(1, Math.max(0, a.volume + (to > a.volume ? .05 : -.05))); }, 60);
+}
+// Stop immediato: niente dissolvenza in uscita, così si ferma subito ovunque
+function musStop() {
   const a = MUS.a; if (!a) return; clearInterval(MUS.fade);
-  MUS.fade = setInterval(() => { const v = a.volume + (to > a.volume ? .05 : -.05); if (Math.abs(to - a.volume) <= .05) { a.volume = to; clearInterval(MUS.fade); then && then(); } else a.volume = Math.min(1, Math.max(0, v)); }, 60);
+  a.pause(); try { a.volume = 0; } catch (e) {}
 }
 function musSet(visible) {
   MUS.want = !!visible && musOn() && curView === 'oggi' && !document.hidden && !!document.getElementById('reel');
   const btn = document.querySelector('.rmus'); if (btn) btn.classList.toggle('wait', MUS.want && MUS.blocked);
-  if (MUS.want) {
-    const a = musEl();
-    if (!a.paused) return musFade(.5);
-    a.play().then(() => { MUS.blocked = false; document.querySelector('.rmus')?.classList.remove('wait'); if (MUS.want) musFade(.5); else a.pause(); }).catch(() => { MUS.blocked = true; document.querySelector('.rmus')?.classList.add('wait'); });
-  } else if (MUS.a && !MUS.a.paused) musFade(0, () => { if (!MUS.want) MUS.a.pause(); });
+  if (!MUS.want) return musStop();
+  const a = musEl();
+  if (!a.paused) return musFade(.5);
+  a.play().then(() => { MUS.blocked = false; document.querySelector('.rmus')?.classList.remove('wait'); MUS.want ? musFade(.5) : musStop(); }).catch(() => { MUS.blocked = true; document.querySelector('.rmus')?.classList.add('wait'); });
 }
 function musToggle() {
   const on = !musOn(); try { localStorage.setItem('musica', on ? '1' : '0'); } catch (e) {}
+  if (!on) { MUS.want = false; musStop(); }
   document.querySelectorAll('.rmus').forEach(b => { b.innerHTML = musSVG(on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Togli la musica' : 'Metti la musica'); });
   const r = document.getElementById('reel'), rc = r && r.getBoundingClientRect();
   musSet(on && rc && rc.bottom > 0 && rc.top < innerHeight);
 }
+addEventListener('pagehide', musStop);
 // se il browser l'ha bloccata, riparte al primo tocco mentre il trailer è in vista
 document.addEventListener('pointerup', e => { if (MUS.blocked && MUS.want && !e.target.closest('.rmus')) musSet(true); }, true);
 function reelMount(root) {
