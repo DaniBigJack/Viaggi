@@ -74,6 +74,8 @@
       return out;
     };
     const mia = CITTA.find(x => x[0] === window.hubCitta);
+    // scelta la città, le rotte delle altre spariscono: con una dissolvenza se la scelta è appena cambiata
+    const fadeFrom = window.hubCittaFade ? performance.now() : null; window.hubCittaFade = false;
     // rotte da ogni città verso ogni viaggio; quella di chi ha scelto "Parto da" è in evidenza
     const ARCS = [];
     CITTA.forEach((ct, i) => dests.forEach((d, j) => ARCS.push({ pts: arc([ct[1], ct[2]], d.ll, 36), me: ct === mia, ph: (i * 0.61 + j * 0.37) % 1, sp: 2800 + (i * 337 + j * 211) % 2200 })));
@@ -139,18 +141,22 @@
       c.globalCompositeOperation = 'source-over';
       // rotte da tutta Italia: linee sottili e piccole scie; la propria rotta arancione e più luminosa
       const vis = ([x, y, z], rr) => z > 0 || Math.hypot(x - cx, y - cy) > R * (rr > 1.01 ? 1 : 2);
+      const others = mia ? (fadeFrom ? Math.max(0, 1 - (t - fadeFrom) / 900) : 0) : 1;
       ARCS.forEach(A => {
+        if (!A.me && others <= 0) return;
+        c.globalAlpha = A.me ? 1 : others;
         const pts = A.pts.map(([f, l, rr]) => { const p = P(f, l, rr); p.push(vis(p, rr)); return p; });
-        c.lineWidth = A.me ? 2.2 : .9; c.strokeStyle = A.me ? 'rgba(255,140,80,.95)' : (mia ? 'rgba(170,210,255,.12)' : 'rgba(255,175,130,.2)'); c.beginPath(); let on = false;
+        c.lineWidth = A.me ? 2.2 : .9; c.strokeStyle = A.me ? 'rgba(255,140,80,.95)' : 'rgba(255,175,130,.2)'; c.beginPath(); let on = false;
         pts.forEach(p => { if (p[3]) { on ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); on = true; } else on = false; }); c.stroke();
         const head = ((t / (A.me ? 2600 : A.sp)) + A.ph) % 1, n = pts.length - 1, L = A.me ? 12 : 6;
         for (let j = 0; j < L; j++) {
           const q = head - j * .02; if (q < 0) break;
           const p = pts[Math.round(q * n)]; if (!p[3]) continue;
-          c.fillStyle = A.me ? `rgba(255,${190 - j * 6},${120 - j * 6},${(1 - j / L) * .95})` : `rgba(255,215,180,${(1 - j / L) * (mia ? .25 : .5)})`;
+          c.fillStyle = A.me ? `rgba(255,${190 - j * 6},${120 - j * 6},${(1 - j / L) * .95})` : `rgba(255,215,180,${(1 - j / L) * .5})`;
           c.beginPath(); c.arc(p[0], p[1], (A.me ? 2.8 : 1.5) - j * (A.me ? .15 : .15), 0, 6.29); c.fill();
         }
       });
+      c.globalAlpha = 1;
       const mark = (ll, name, col, pulse, left) => {
         const p = P(rad(ll[0]), rad(ll[1])); if (p[2] <= 0) return;
         if (pulse) { const q = (t / 1600) % 1; c.strokeStyle = `rgba(255,255,255,${.6 * (1 - q)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(p[0], p[1], 4 + q * 12, 0, 6.29); c.stroke(); }

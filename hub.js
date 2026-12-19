@@ -30,7 +30,7 @@
   if (window.hubSfondo) avvia(); else { const sc = document.createElement('script'); sc.src = 'hub-sfondo.js'; sc.onload = avvia; document.head.appendChild(sc); }
   // "Parto da": la città di partenza resta su questo telefono e accende la propria rotta sul globo
   box.querySelector('[data-citta]').addEventListener('change', e => {
-    citta = e.target.value; window.hubCitta = citta; try { citta ? localStorage.setItem('parto-da', citta) : localStorage.removeItem('parto-da'); } catch (x) {}
+    citta = e.target.value; window.hubCitta = citta; window.hubCittaFade = true; try { citta ? localStorage.setItem('parto-da', citta) : localStorage.removeItem('parto-da'); } catch (x) {}
     box.querySelector('.hubtag').textContent = tagOf(modo); avvia();
   });
   box.addEventListener('click', e => {
