@@ -11,21 +11,35 @@
     ['Roma', 41.90, 12.50], ['Napoli', 40.85, 14.27], ['Bari', 41.12, 16.87], ['Brindisi', 40.63, 17.94], ['Lamezia Terme', 38.96, 16.31], ['Palermo', 38.12, 13.36], ['Catania', 37.50, 15.09], ['Cagliari', 39.22, 9.12], ['Olbia', 40.92, 9.50]];
   window.HUB_CITTA = CITTA.map(c => c[0]);
 
-  // Foto del trailer: per ora quelle dei nostri viaggi; si possono aggiungere foto del mondo con la stessa forma
+  // Foto del trailer (Unsplash, licenza libera): 70% dai nostri viaggi, 30% dal mondo.
+  // Ogni foto ha due tagli: verticale per i telefoni (-p, 1350×2560) e orizzontale per i computer (-l, 2560×1440)
   const SLIDES = [
-    ['trips/islanda-agosto-2027/img/askja.jpg', 'Askja, Islanda', 'Areuland, CC BY 4.0'],
-    ['trips/norvegia-2027/img/geir.jpg', 'Geirangerfjord, Norvegia', 'chillihead, CC BY 2.0'],
-    ['trips/croazia-2027/img/plit.jpg', 'Laghi di Plitvice, Croazia', 'jvcaff, CC BY-SA 2.0'],
-    ['trips/islanda-settembre-2027/img/jokulsarlon.jpg', 'Jökulsárlón, Islanda', 'Giles Laurent, CC BY-SA 4.0'],
-    ['trips/norvegia-2027/img/preik.jpg', 'Preikestolen, Norvegia', 'Jorge CG, CC BY 2.0'],
-    ['trips/islanda-agosto-2027/img/landmannalaugar.jpg', 'Landmannalaugar, Islanda', 'Chris 73, CC BY-SA 3.0'],
-    ['trips/croazia-2027/img/rastoke.jpg', 'Rastoke, Croazia', 'Miroslav Vajdić, CC BY-SA 2.0'],
-    ['trips/norvegia-2027/img/troll.jpg', 'Trollstigen, Norvegia', 'Giuseppe Milo, CC BY 2.0'],
-    ['trips/islanda-agosto-2027/img/kerlingarfjoll.jpg', 'Kerlingarfjöll, Islanda', 'Syrio, CC BY-SA 4.0'],
-    ['trips/croazia-2027/img/krka.jpg', 'Skradinski buk, Croazia', 'Hotice Hsu, CC BY-SA 2.0'],
-    ['trips/islanda-agosto-2027/img/dynjandi.jpg', 'Dynjandi, Islanda', 'Diego Delso, CC BY-SA 4.0'],
-    ['trips/norvegia-2027/img/naeroy.jpg', 'Nærøyfjord, Norvegia', 'jafsegal, CC BY 2.0']
+    ['kirk', 'Kirkjufell, Islanda', 'Joshua Earle'],
+    ['geir', 'Geirangerfjord, Norvegia', 'Sven'],
+    ['plit', 'Laghi di Plitvice, Croazia', 'Mike Swigunski'],
+    ['selja', 'Seljalandsfoss, Islanda', 'Robert Lukeman'],
+    ['giza', 'Piramidi di Giza, Egitto', 'Andrés Dallimonti'],
+    ['preik', 'Preikestolen, Norvegia', 'Karoline Vargdal'],
+    ['jok', 'Jökulsárlón, Islanda', 'Vincent Croos'],
+    ['krka', 'Cascate del Krka, Croazia', 'Christian Thöni'],
+    ['capp', 'Cappadocia, Turchia', 'Ricky LK'],
+    ['dynj', 'Dynjandi, Islanda', 'Kristina Delp'],
+    ['troll', 'Trollstigen, Norvegia', 'Freysteinn G. Jonsson'],
+    ['aur', 'Aurora boreale', 'Jonatan Pie'],
+    ['fuji', 'Monte Fuji, Giappone', 'Spenser Sembrat'],
+    ['landm', 'Landmannalaugar, Islanda', 'Joshua Sortino'],
+    ['zag', 'Zagabria, Croazia', 'martin bennie'],
+    ['puff', 'Pulcinelle di mare, Islanda', 'Jonatan Pie'],
+    ['machu', 'Machu Picchu, Perù', 'Eddie Kiszka'],
+    ['skoga', 'Skógafoss, Islanda', 'Lukas Tennie'],
+    ['lofo', 'Lofoten, Norvegia', 'Benoît Deschasaux'],
+    ['santo', 'Santorini, Grecia', 'Dan'],
+    ['cave', 'Grotta di ghiaccio, Islanda', 'Davide Cantelli'],
+    ['sand', 'Spiaggia nera, Islanda', 'David Becker'],
+    ['masai', 'Maasai Mara, Kenya', 'sutirta budiman'],
+    ['torres', 'Torres del Paine, Cile', 'Marek Piwnicki']
   ];
+  const srcOf = k => `sfondi/${k}-${innerWidth / innerHeight < 0.8 ? 'p' : 'l'}.webp`;
 
   let stop = () => {};
   function trailer(bg) {
@@ -33,14 +47,14 @@
     const L = [...bg.querySelectorAll('.tl')], cap = bg.querySelector('.tcap');
     let cur = 0, i = 0, timer = 0, dead = false;
     const show = k => {
-      const [src, name, cr] = SLIDES[k % SLIDES.length], img = new Image();
+      const [key, name, cr] = SLIDES[k % SLIDES.length], src = srcOf(key), img = new Image();
       img.onload = () => {
         if (dead) return;
         const el = L[cur ^ 1];
         el.style.backgroundImage = `url("${src}")`; el.classList.remove('on', 'z2'); void el.offsetWidth;
         el.classList.add('on'); if (k % 2) el.classList.add('z2'); L[cur].classList.remove('on'); cur ^= 1;
-        cap.innerHTML = `<b>${esc(name)}</b><small>Foto: ${esc(cr)}</small>`;
-        new Image().src = SLIDES[(k + 1) % SLIDES.length][0];   // la prossima è già pronta
+        cap.innerHTML = `<b>${esc(name)}</b><small>Foto: ${esc(cr)} / Unsplash</small>`;
+        new Image().src = srcOf(SLIDES[(k + 1) % SLIDES.length][0]);   // la prossima è già pronta
       };
       img.src = src;
     };

@@ -51,7 +51,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // Foto dei viaggi: si salvano la prima volta che si vedono e restano anche senza rete
-  if (/\/trips\/[^/]+\/img\//.test(url.pathname)) {
+  if (/\/trips\/[^/]+\/img\//.test(url.pathname) || url.pathname.includes('/sfondi/')) {
     e.respondWith(caches.open('viaggi-img').then(async c => {
       const hit = await c.match(req);
       if (hit) return hit;

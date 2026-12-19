@@ -1,7 +1,7 @@
 // Service worker: tiene l'app sul telefono per usarla anche senza rete.
 // Il numero di versione cambia a ogni pubblicazione: il telefono scarica la nuova versione
 // e l'app mostra "Nuova versione disponibile".
-const VERSION = 'b2a99a72c2';
+const VERSION = 'bfb4ffe9c5';
 const CACHE = 'viaggi-' + VERSION;
 const FILES = [
   "./",
@@ -83,7 +83,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // Foto dei viaggi: si salvano la prima volta che si vedono e restano anche senza rete
-  if (/\/trips\/[^/]+\/img\//.test(url.pathname)) {
+  if (/\/trips\/[^/]+\/img\//.test(url.pathname) || url.pathname.includes('/sfondi/')) {
     e.respondWith(caches.open('viaggi-img').then(async c => {
       const hit = await c.match(req);
       if (hit) return hit;

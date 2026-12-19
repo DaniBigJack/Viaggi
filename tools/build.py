@@ -12,7 +12,7 @@ for d, ds, fs in os.walk(root):
         if f in SKIP or f.startswith('.'): continue
         p = os.path.join(d, f)
         rel = os.path.relpath(p, root).replace(os.sep, '/')
-        if (rel.startswith('trips/') and '/img/' in rel) or rel.startswith('vendor/maplibre-') or rel.startswith('audio/'):   # foto e motore della mappa: si salvano quando servono
+        if (rel.startswith('trips/') and '/img/' in rel) or rel.startswith('vendor/maplibre-') or rel.startswith('audio/') or rel.startswith('sfondi/'):   # foto e motore della mappa: si salvano quando servono
             with open(p, 'rb') as fh: h.update(rel.encode()); h.update(fh.read())
             continue
         files.append('./' + rel)

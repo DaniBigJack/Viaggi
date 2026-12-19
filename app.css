@@ -732,3 +732,9 @@ body.hubdark .hub a:not(.hubc){color:#ffd0b5}
 .lnk:disabled{text-decoration:none;opacity:.85}
 .hubver{font-size:12.5px;color:rgba(255,255,255,.6);margin:22px 0 0;text-align:center}
 .seg.tema{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
+/* Trailer sul telefono: la foto resta libera in alto (le schede scorrono sopra) e il vetro delle schede sfoca meno */
+@media (max-width:700px){
+  body.hubdark:not(.hubglobo) .hubin{padding-top:calc(42vh - 90px)}
+  .hubbg.trailer .tcap{bottom:auto;top:calc(42vh - 66px)}
+  body.hubdark:not(.hubglobo) .hubc{-webkit-backdrop-filter:blur(6px) saturate(1.15);backdrop-filter:blur(6px) saturate(1.15);background:rgba(8,22,32,.66)}
+}
