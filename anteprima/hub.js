@@ -17,7 +17,7 @@
   const MODI = { trailer: 'Trailer', globo: 'Globo' };
   let modo = new URLSearchParams(location.search).get('sfondo') || ls('hub-sfondo') || 'trailer'; if (!MODI[modo]) modo = 'trailer';
   let citta = ls('parto-da') || ''; window.hubCitta = citta;
-  const tagOf = m => m === 'globo' ? (citta ? `Da ${citta}, ci vediamo lì.` : 'Da tutta Italia, ci vediamo lì.') : 'Il mondo è grande. Cominciamo da qui.';
+  const tagOf = m => m === 'globo' ? (citta ? `Da ${citta}, ci vediamo lì.` : 'Da dove parti?') : 'Il mondo è grande. Cominciamo da qui.';
   const CITTA = ['Torino', 'Milano', 'Bergamo', 'Venezia', 'Verona', 'Bologna', 'Pisa', 'Firenze', 'Roma', 'Napoli', 'Bari', 'Brindisi', 'Lamezia Terme', 'Palermo', 'Catania', 'Cagliari', 'Olbia'];
   document.body.classList.add('hubdark');
   box.innerHTML = `<header class="hubh"><img class="logo" src="logo.png" alt="" width="34" height="34"><h1>${guest ? 'Prova l\'app' : 'I miei viaggi'}</h1></header><p class="hubtag">${tagOf(modo)}</p><label class="hubfrom"${modo === 'globo' ? '' : ' hidden'}><span>Parto da</span><select data-citta><option value="">tutta Italia</option>${CITTA.map(c => `<option${c === citta ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
