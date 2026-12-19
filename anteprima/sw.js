@@ -1,7 +1,7 @@
 // Service worker: tiene l'app sul telefono per usarla anche senza rete.
 // Il numero di versione cambia a ogni pubblicazione: il telefono scarica la nuova versione
 // e l'app mostra "Nuova versione disponibile".
-const VERSION = '50b1462598';
+const VERSION = 'da3e4cd1f4';
 const CACHE = 'viaggi-' + VERSION;
 const FILES = [
   "./",
@@ -9,6 +9,8 @@ const FILES = [
   "./app.js",
   "./art.js",
   "./config.js",
+  "./globo-dati.js",
+  "./hub-sfondo.js",
   "./hub.js",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",

@@ -13,10 +13,24 @@
     <span class="tx"><b>${esc(v.titolo)}</b><small>${esc(v.date)}</small><span class="hand">${esc(v.motto)}</span>${v.stato === 'bozza' ? '<span class="tag check">bozza: la vedi solo tu</span>' : ''}${!guest && v.id === last ? '<span class="tag ok">ultimo aperto</span>' : ''}</span></a>`;
   const first = L.find(v => v.stato === 'attivo');
   const box = document.createElement('div'); box.className = 'hub';
-  box.innerHTML = `<header class="hubh"><img class="logo" src="logo.png" alt="" width="34" height="34"><h1>${guest ? 'Prova l\'app' : 'I miei viaggi'}</h1></header>
+  // Sfondo animato (trailer di foto o globo con le rotte): due versioni da confrontare, scelta salvata sul telefono
+  const MODI = { trailer: 'Trailer', globo: 'Globo' };
+  let modo = new URLSearchParams(location.search).get('sfondo') || ls('hub-sfondo') || 'trailer'; if (!MODI[modo]) modo = 'trailer';
+  const TAG = { trailer: 'Il mondo è grande. Cominciamo da qui.', globo: 'Tutto parte da Palermo.' };
+  document.body.classList.add('hubdark');
+  box.innerHTML = `<header class="hubh"><img class="logo" src="logo.png" alt="" width="34" height="34"><h1>${guest ? 'Prova l\'app' : 'I miei viaggi'}</h1></header><p class="hubtag">${TAG[modo]}</p>
   <div class="hubin">${guest ? '<p class="guestintro">Sei <b>ospite</b>: puoi girare in tutti i viaggi, giocare, aggiungere spese e foto di prova. Quello che fai resta su questo telefono e non arriva mai al viaggio vero. Scegli un viaggio:</p>' : ''}${mine.length ? mine.map(card).join('') : `<p class="mute">Qui compaiono i viaggi in cui sei entrato. Per entrare in un viaggio apri il link d'invito che ti ha mandato l'organizzatore.</p>`}
   ${guest ? '<p class="small mute" style="margin-top:28px"><a href="?esci">Esci dalla modalità ospite</a></p>' : ''}${!org && !guest && first ? `<p class="small mute" style="margin-top:28px">Sei l'organizzatore? <a href="?v=${first.id}#info">Apri un viaggio</a> e accedi con Google: da quel momento qui vedi tutti i viaggi.</p>` : ''}</div>`;
+  if (org || guest) box.querySelector('.hubin').insertAdjacentHTML('beforeend', `<div class="hubmode" role="group" aria-label="Sfondo">Sfondo: ${Object.entries(MODI).map(([k, n]) => `<button type="button" data-modo="${k}" aria-pressed="${k === modo}">${n}</button>`).join('')}</div>`);
   document.body.prepend(box);
+  const bg = document.createElement('div'); bg.className = 'hubbg'; bg.setAttribute('aria-hidden', 'true'); document.body.prepend(bg);
+  const avvia = () => window.hubSfondo && window.hubSfondo(bg, mine, modo);
+  if (window.hubSfondo) avvia(); else { const sc = document.createElement('script'); sc.src = 'hub-sfondo.js'; sc.onload = avvia; document.head.appendChild(sc); }
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-modo]'); if (!b) return;
+    modo = b.dataset.modo; try { localStorage.setItem('hub-sfondo', modo); } catch (x) {}
+    box.querySelectorAll('[data-modo]').forEach(x => x.setAttribute('aria-pressed', x === b)); box.querySelector('.hubtag').textContent = TAG[modo]; avvia();
+  });
   // Aprendo un viaggio dall'elenco, l'app mostra il pannello di benvenuto
   box.addEventListener('click', e => { const a = e.target.closest('.hubc'); if (a) try { sessionStorage.setItem('apri-viaggio', new URLSearchParams(a.getAttribute('href').slice(1)).get('v')); } catch (x) {} });
 })();

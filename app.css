@@ -693,3 +693,31 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rlinks{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .rlinks a{display:block;padding:8px 10px;border-radius:12px;background:var(--bg);text-decoration:none;color:inherit;font-size:14px}
 .rlinks small{display:block;color:var(--mute);font-size:12px}
+
+/* schermata dei viaggi: sfondo animato */
+.hubbg{position:fixed;inset:0;z-index:0;overflow:hidden;background:#06141f}
+.hubbg.trailer::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,18,.72) 0%,rgba(4,12,18,.18) 26%,rgba(4,12,18,.22) 62%,rgba(4,12,18,.82) 100%)}
+.hubbg .tl{position:absolute;inset:-4%;background:center/cover no-repeat;opacity:0;transition:opacity 1.6s ease}
+.hubbg .tl.on{opacity:1;animation:hubkb 9s ease-out forwards}
+.hubbg .tl.on.z2{animation-name:hubkb2}
+@keyframes hubkb{from{transform:scale(1)}to{transform:scale(1.1) translate(-1.5%,-1%)}}
+@keyframes hubkb2{from{transform:scale(1.1) translate(1.5%,1%)}to{transform:scale(1)}}
+.hubbg .tcap{position:absolute;z-index:1;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.hubbg .tcap b{display:block;font:800 15px Montserrat,sans-serif}
+.hubbg .tcap small{font-size:11px;opacity:.75}
+.hubbg .gcv{display:block}
+body.hubdark.hubglobo .hubin{padding-top:calc(46vh - 70px)}
+body.hubdark{background:#06141f}
+body.hubdark .hub{position:relative;z-index:1;color:#fff;padding-bottom:70px}
+body.hubdark .hubh{background:transparent}
+.hubtag{margin:-4px 16px 4px;font:600 22px Caveat,cursive;color:#ffd0b5;text-shadow:0 1px 6px rgba(0,0,0,.6);max-width:640px}
+@media (min-width:672px){.hubtag{margin-left:auto;margin-right:auto;padding:0 16px}}
+body.hubdark .hubc{background:rgba(8,22,32,.58);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(255,255,255,.14);color:#fff}
+body.hubdark .hubc small,body.hubdark .mute{color:rgba(255,255,255,.82)}
+body.hubdark .guestintro{background:rgba(8,22,32,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);color:#fff}
+body.hubdark .hubc .hand{color:#ffb894}
+body.hubdark .hub a:not(.hubc){color:#ffd0b5}
+.hubmode{margin:22px 0 0;display:flex;gap:6px;align-items:center;font-size:13px;color:rgba(255,255,255,.8)}
+.hubmode button{border:1px solid rgba(255,255,255,.35);background:rgba(8,22,32,.5);color:#fff;border-radius:14px;padding:5px 12px;font:600 13px 'Open Sans',sans-serif;cursor:pointer}
+.hubmode button[aria-pressed="true"]{background:#e4682b;border-color:#e4682b}
+@media (prefers-reduced-motion:reduce){.hubbg .tl.on{animation:none}}
