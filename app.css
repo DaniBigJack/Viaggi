@@ -732,9 +732,15 @@ body.hubdark .hub a:not(.hubc){color:#ffd0b5}
 .lnk:disabled{text-decoration:none;opacity:.85}
 .hubver{font-size:12.5px;color:rgba(255,255,255,.6);margin:22px 0 0;text-align:center}
 .seg.tema{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
-/* Trailer sul telefono: la foto resta libera in alto (le schede scorrono sopra) e il vetro delle schede sfoca meno */
+/* Telefono: titolo, frase e nome del luogo restano fissi in alto; le schede scorrono sotto. Il trailer resta libero in alto. */
+.hubcap{display:none}
 @media (max-width:700px){
-  body.hubdark:not(.hubglobo) .hubin{padding-top:calc(42vh - 90px)}
-  .hubbg.trailer .tcap{bottom:auto;top:calc(42vh - 66px)}
+  body.hubdark .hubtop{position:sticky;top:0;z-index:3;padding-bottom:6px;transition:background-color .25s}
+  body.hubdark .hubtop.su{background:rgba(5,15,23,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 16px rgba(5,15,23,.55);border-bottom:1px solid rgba(255,255,255,.08)}
+  body.hubdark .hubtag{margin-bottom:0}
+  body.hubdark:not(.hubglobo) .hubcap:not(:empty){display:block;margin:2px 16px 0;font-size:11.5px;line-height:1.35;color:rgba(255,255,255,.78);text-shadow:0 1px 3px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hubcap b{font:800 13px Montserrat,sans-serif;color:#fff}
+  .hubbg .tcap{display:none}
+  body.hubdark:not(.hubglobo) .hubin{padding-top:calc(42vh - 130px)}
   body.hubdark:not(.hubglobo) .hubc{-webkit-backdrop-filter:blur(6px) saturate(1.15);backdrop-filter:blur(6px) saturate(1.15);background:rgba(8,22,32,.66)}
 }

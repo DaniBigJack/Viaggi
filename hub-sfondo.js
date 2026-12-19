@@ -54,6 +54,8 @@
         el.style.backgroundImage = `url("${src}")`; el.classList.remove('on', 'z2'); void el.offsetWidth;
         el.classList.add('on'); if (k % 2) el.classList.add('z2'); L[cur].classList.remove('on'); cur ^= 1;
         cap.innerHTML = `<b>${esc(name)}</b><small>Foto: ${esc(cr)} / Unsplash</small>`;
+        const hc = document.querySelector('.hubcap');   // sul telefono il nome del luogo sta in alto, sotto il titolo
+        if (hc) hc.innerHTML = `<b>${esc(name)}</b> · Foto: ${esc(cr)} / Unsplash`;
         new Image().src = srcOf(SLIDES[(k + 1) % SLIDES.length][0]);   // la prossima è già pronta
       };
       img.src = src;
@@ -189,6 +191,7 @@
 
   window.hubSfondo = function (bg, trips, mode) {
     stop();
+    const hc0 = document.querySelector('.hubcap'); if (hc0) hc0.textContent = '';
     bg.className = 'hubbg ' + mode; document.body.classList.toggle('hubglobo', mode === 'globo');
     if (mode === 'globo') {
       if (window.GLOBO_TERRE) return globo(bg, trips);
