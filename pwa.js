@@ -1,9 +1,12 @@
 // Registra il service worker e mostra "Nuova versione disponibile" quando c'è un aggiornamento.
 (function () {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
-  let refreshing = false;
+  let refreshing = false, opened = Date.now();
+  // Appena aperta (o riportata in primo piano) l'app si aggiorna da sola; dopo, chiede con la barra "Aggiorna"
+  const fresh = () => Date.now() - opened < 20000;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!refreshing) { refreshing = true; location.reload(); } });
   function banner(w) {
+    if (fresh()) { w.postMessage('aggiorna'); return; }
     if (document.getElementById('upd')) return;
     const d = document.createElement('div');
     d.id = 'upd'; d.className = 'upd'; d.setAttribute('role', 'status');
@@ -22,7 +25,8 @@
       if (reg.waiting && navigator.serviceWorker.controller) banner(reg.waiting);
       reg.addEventListener('updatefound', () => watch(reg.installing));
       // Controlla gli aggiornamenti quando l'app torna in primo piano
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { opened = Date.now(); reg.update().catch(() => {}); if (reg.waiting && navigator.serviceWorker.controller) banner(reg.waiting); } });
+      reg.update().catch(() => {});
     }).catch(e => console.warn('sw', e));
   });
 })();
