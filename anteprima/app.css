@@ -721,3 +721,9 @@ body.hubdark .hub a:not(.hubc){color:#ffd0b5}
 .hubmode button{border:1px solid rgba(255,255,255,.35);background:rgba(8,22,32,.5);color:#fff;border-radius:14px;padding:5px 12px;font:600 13px 'Open Sans',sans-serif;cursor:pointer}
 .hubmode button[aria-pressed="true"]{background:#e4682b;border-color:#e4682b}
 @media (prefers-reduced-motion:reduce){.hubbg .tl.on{animation:none}}
+
+.hubfrom{display:flex;align-items:center;gap:8px;margin:2px 16px 0;max-width:640px;font:600 13px 'Open Sans',sans-serif;color:rgba(255,255,255,.85)}
+.hubfrom[hidden]{display:none}
+.hubfrom select{appearance:none;-webkit-appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(8,22,32,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23fff'/%3E%3C/svg%3E") no-repeat right 10px center;color:#fff;border-radius:14px;padding:5px 28px 5px 12px;font:700 13px Montserrat,sans-serif}
+.hubfrom select option{color:#1d2428}
+@media (min-width:672px){.hubfrom{margin-left:auto;margin-right:auto;padding:0 16px}}

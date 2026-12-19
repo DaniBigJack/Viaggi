@@ -6,7 +6,10 @@
   const ls = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const PALERMO = [38.12, 13.36];
+  // Si parte da tutta Italia: le città con un aeroporto da cui di solito si vola
+  const CITTA = [['Torino', 45.07, 7.69], ['Milano', 45.46, 9.19], ['Bergamo', 45.70, 9.67], ['Venezia', 45.44, 12.33], ['Verona', 45.44, 10.99], ['Bologna', 44.49, 11.34], ['Pisa', 43.72, 10.40], ['Firenze', 43.77, 11.25],
+    ['Roma', 41.90, 12.50], ['Napoli', 40.85, 14.27], ['Bari', 41.12, 16.87], ['Brindisi', 40.63, 17.94], ['Lamezia Terme', 38.96, 16.31], ['Palermo', 38.12, 13.36], ['Catania', 37.50, 15.09], ['Cagliari', 39.22, 9.12], ['Olbia', 40.92, 9.50]];
+  window.HUB_CITTA = CITTA.map(c => c[0]);
 
   // Foto del trailer: per ora quelle dei nostri viaggi; si possono aggiungere foto del mondo con la stessa forma
   const SLIDES = [
@@ -70,7 +73,11 @@
       }
       return out;
     };
-    const ARCS = dests.map(d => arc(PALERMO, d.ll, 48));
+    const mia = CITTA.find(x => x[0] === window.hubCitta);
+    // rotte da ogni città verso ogni viaggio; quella di chi ha scelto "Parto da" è in evidenza
+    const ARCS = [];
+    CITTA.forEach((ct, i) => dests.forEach((d, j) => ARCS.push({ pts: arc([ct[1], ct[2]], d.ll, 36), me: ct === mia, ph: (i * 0.61 + j * 0.37) % 1, sp: 2800 + (i * 337 + j * 211) % 2200 })));
+    ARCS.sort((a, b) => a.me - b.me);   // la propria rotta si disegna per ultima, sopra le altre
     function frame(t) {
       if (dead) return;
       raf = requestAnimationFrame(frame);
@@ -100,18 +107,21 @@
           [[0, .45, .8], [.45, .75, .4], [.75, 1, .14]].forEach(([u, v, f]) => { c.globalAlpha = alpha * k * f; c.fillRect(x, yb + H * .02 - (hh + H * .02) * v, 1.4, (hh + H * .02) * (v - u)); });
         }
       };
-      curtain(.22, .035, .16, 0, 1, .95);
-      curtain(.15, .03, .12, 2.3, 1.3, .7);
-      curtain(.28, .025, .1, 4.1, .8, .45);
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       // globo: proiezione ortografica centrata su un punto che oscilla attorno all'Europa
-      const R = Math.min(W * .44, H * .2), cx = W / 2, cy = H * .3 + 20;
-      const l0 = rad(12 + 68 * Math.sin(t / 11000)), f0 = rad(36), sf0 = Math.sin(f0), cf0 = Math.cos(f0);
+      const R = Math.min(W * .54, H * .245), cx = W / 2, cy = H * .3 + 14;
+      const l0 = rad(4 + 26 * Math.sin(t / 11000)), f0 = rad(50), sf0 = Math.sin(f0), cf0 = Math.cos(f0);
       const P = (f, l, rr = 1) => { const cf = Math.cos(f), sf = Math.sin(f), dl = l - l0, cd = Math.cos(dl); return [cx + R * rr * cf * Math.sin(dl), cy - R * rr * (cf0 * sf - sf0 * cf * cd), sf0 * sf + cf0 * cf * cd]; };
       const halo = c.createRadialGradient(cx, cy, R * .9, cx, cy, R * 1.18); halo.addColorStop(0, 'rgba(90,190,255,.32)'); halo.addColorStop(1, 'rgba(90,190,255,0)');
       c.fillStyle = halo; c.beginPath(); c.arc(cx, cy, R * 1.18, 0, 6.29); c.fill();
       const sea = c.createRadialGradient(cx - R * .35, cy - R * .4, R * .1, cx, cy, R); sea.addColorStop(0, '#16435f'); sea.addColorStop(1, '#061826');
       c.fillStyle = sea; c.beginPath(); c.arc(cx, cy, R, 0, 6.29); c.fill();
+      // le tende dell'aurora davanti al bordo alto del globo, come viste dallo spazio sopra l'Artico
+      c.globalCompositeOperation = 'lighter';
+      curtain(.16, .03, .13, 0, 1, .95);
+      curtain(.1, .025, .1, 2.3, 1.3, .7);
+      curtain(.21, .02, .09, 4.1, .8, .45);
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       const buckets = [[], [], []];
       for (let k = 0; k < N; k++) { const [x, y, z] = P(LAT[k], LON[k]); if (z > 0) buckets[z > .66 ? 2 : z > .33 ? 1 : 0].push(x, y); }
       buckets.forEach((b, k) => { c.fillStyle = `rgba(160,215,240,${.28 + k * .27})`; const s = 1.3 + k * .55; c.beginPath(); for (let j = 0; j < b.length; j += 2) c.rect(b[j] - s / 2, b[j + 1] - s / 2, s, s); c.fill(); });
@@ -127,28 +137,30 @@
         if (k % 2 === 0 && a0[2] > 0) { const top = pt(az, 1.07 + .03 * shim); const g = c.createLinearGradient(a0[0], a0[1], top[0], top[1]); g.addColorStop(0, `rgba(80,255,170,${.45 * shim})`); g.addColorStop(1, 'rgba(180,90,255,0)'); c.strokeStyle = g; c.lineWidth = 2; c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(top[0], top[1]); c.stroke(); }
       }
       c.globalCompositeOperation = 'source-over';
-      // rotte da Palermo: linea tenue e una scia luminosa che viaggia
+      // rotte da tutta Italia: linee sottili e piccole scie; la propria rotta arancione e più luminosa
       const vis = ([x, y, z], rr) => z > 0 || Math.hypot(x - cx, y - cy) > R * (rr > 1.01 ? 1 : 2);
-      ARCS.forEach((A, k) => {
-        const pts = A.map(([f, l, rr]) => { const p = P(f, l, rr); p.push(vis(p, rr)); return p; });
-        c.lineWidth = 1.4; c.strokeStyle = 'rgba(255,160,110,.45)'; c.beginPath(); let on = false;
+      ARCS.forEach(A => {
+        const pts = A.pts.map(([f, l, rr]) => { const p = P(f, l, rr); p.push(vis(p, rr)); return p; });
+        c.lineWidth = A.me ? 2.2 : .9; c.strokeStyle = A.me ? 'rgba(255,140,80,.95)' : (mia ? 'rgba(170,210,255,.12)' : 'rgba(255,175,130,.2)'); c.beginPath(); let on = false;
         pts.forEach(p => { if (p[3]) { on ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); on = true; } else on = false; }); c.stroke();
-        const head = ((t / 3200) + k * .37) % 1, n = pts.length - 1;
-        for (let j = 0; j < 12; j++) {
-          const s = head - j * .018; if (s < 0) break;
-          const p = pts[Math.round(s * n)]; if (!p[3]) continue;
-          c.fillStyle = `rgba(255,${190 - j * 6},${120 - j * 6},${(1 - j / 12) * .95})`; c.beginPath(); c.arc(p[0], p[1], 2.6 - j * .15, 0, 6.29); c.fill();
+        const head = ((t / (A.me ? 2600 : A.sp)) + A.ph) % 1, n = pts.length - 1, L = A.me ? 12 : 6;
+        for (let j = 0; j < L; j++) {
+          const q = head - j * .02; if (q < 0) break;
+          const p = pts[Math.round(q * n)]; if (!p[3]) continue;
+          c.fillStyle = A.me ? `rgba(255,${190 - j * 6},${120 - j * 6},${(1 - j / L) * .95})` : `rgba(255,215,180,${(1 - j / L) * (mia ? .25 : .5)})`;
+          c.beginPath(); c.arc(p[0], p[1], (A.me ? 2.8 : 1.5) - j * (A.me ? .15 : .15), 0, 6.29); c.fill();
         }
       });
-      const mark = (ll, name, col, pulse) => {
+      const mark = (ll, name, col, pulse, left) => {
         const p = P(rad(ll[0]), rad(ll[1])); if (p[2] <= 0) return;
         if (pulse) { const q = (t / 1600) % 1; c.strokeStyle = `rgba(255,255,255,${.6 * (1 - q)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(p[0], p[1], 4 + q * 12, 0, 6.29); c.stroke(); }
         c.fillStyle = col; c.beginPath(); c.arc(p[0], p[1], 3.6, 0, 6.29); c.fill();
         c.font = '700 12px Montserrat, sans-serif'; c.fillStyle = 'rgba(255,255,255,.92)'; c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 4;
-        c.fillText(name, p[0] + 7, p[1] - 6); c.shadowBlur = 0;
+        c.textAlign = left ? 'right' : 'left'; c.fillText(name, p[0] + (left ? -7 : 7), p[1] - 6); c.textAlign = 'left'; c.shadowBlur = 0;
       };
+      CITTA.forEach(ct => { if (ct === mia) return; const p = P(rad(ct[1]), rad(ct[2])); if (p[2] > 0) { c.fillStyle = 'rgba(255,200,160,.85)'; c.beginPath(); c.arc(p[0], p[1], 1.7, 0, 6.29); c.fill(); } });
       dests.forEach(d => mark(d.ll, d.n, '#ffffff', true));
-      mark(PALERMO, 'Palermo', '#e4682b', false);
+      if (mia) mark([mia[1], mia[2]], mia[0], '#e4682b', false, true);
       if (calm) { cancelAnimationFrame(raf); }
     }
     raf = requestAnimationFrame(frame);
