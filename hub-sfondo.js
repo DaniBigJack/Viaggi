@@ -82,16 +82,27 @@
       c.fillStyle = sky; c.fillRect(0, 0, W, H);
       for (const [x, y, r, ph] of stars) { c.globalAlpha = .35 + .35 * Math.sin(ph + t / 900); c.fillStyle = '#fff'; c.fillRect(x * W, y * H, r, r); }
       c.globalAlpha = 1;
-      // aurora: tre veli verdi e viola che ondeggiano piano
+      // aurora: tende di luce verde con raggi verticali e un bordo rosa in alto, che ondeggiano piano
       c.globalCompositeOperation = 'lighter';
-      [[.10, '#3dffb0', 0, .2], [.15, '#2fd9a0', 2.1, .16], [.07, '#8a6cff', 4.2, .1]].forEach(([y0, col, ph, al]) => {
-        const g = c.createLinearGradient(0, H * (y0 - .09), 0, H * (y0 + .16)); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, col); g.addColorStop(1, 'rgba(0,0,0,0)');
-        c.fillStyle = g; c.globalAlpha = al; c.beginPath();
-        const top = x => H * y0 + Math.sin(x / W * 5 + t / 2600 + ph) * H * .03 + Math.sin(x / W * 13 + t / 1700 + ph) * H * .01 - H * .07;
-        const bot = x => H * y0 + Math.sin(x / W * 4 + t / 3100 + ph) * H * .03 + H * (.07 + .03 * Math.sin(x / W * 7 + t / 2100 + ph));
-        c.moveTo(0, top(0)); for (let x = 12; x <= W + 12; x += 12) c.lineTo(x, top(x));
-        for (let x = W + 12; x >= 0; x -= 12) c.lineTo(x, bot(x)); c.closePath(); c.fill();
-      });
+      const curtain = (y0, amp, len, ph, sp, alpha) => {
+        const base = x => H * y0 + Math.sin(x / W * 4.2 + t / (2600 * sp) + ph) * H * amp + Math.sin(x / W * 11 + t / (1500 * sp) + ph * 2) * H * amp * .35;
+        const glow = c.createLinearGradient(0, H * (y0 - len), 0, H * (y0 + .04));
+        glow.addColorStop(0, 'rgba(170,90,255,0)'); glow.addColorStop(.35, 'rgba(190,90,255,.5)'); glow.addColorStop(.7, 'rgba(70,255,170,.9)'); glow.addColorStop(1, 'rgba(60,255,160,0)');
+        c.globalAlpha = alpha * .55; c.fillStyle = glow; c.beginPath();
+        c.moveTo(0, base(0) - H * len); for (let x = 0; x <= W + 10; x += 10) c.lineTo(x, base(x) - H * len * (.75 + .25 * Math.sin(x / W * 9 + t / 2200 + ph)));
+        for (let x = W + 10; x >= 0; x -= 10) c.lineTo(x, base(x) + H * .03); c.closePath(); c.fill();
+        // raggi: righe sottili più luminose che si accendono e si spengono
+        c.fillStyle = glow;
+        for (let x = 0; x < W; x += 3) {
+          const k = Math.sin(x * .37 + ph * 3) * .5 + Math.sin(x * .071 + t / 700 + ph) * .5;
+          if (k < .15) continue;
+          const yb = base(x), hh = H * len * (.55 + .45 * Math.sin(x * .053 + t / 1900 + ph));
+          [[0, .45, .8], [.45, .75, .4], [.75, 1, .14]].forEach(([u, v, f]) => { c.globalAlpha = alpha * k * f; c.fillRect(x, yb + H * .02 - (hh + H * .02) * v, 1.4, (hh + H * .02) * (v - u)); });
+        }
+      };
+      curtain(.22, .035, .16, 0, 1, .95);
+      curtain(.15, .03, .12, 2.3, 1.3, .7);
+      curtain(.28, .025, .1, 4.1, .8, .45);
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       // globo: proiezione ortografica centrata su un punto che oscilla attorno all'Europa
       const R = Math.min(W * .44, H * .2), cx = W / 2, cy = H * .3 + 20;
@@ -104,6 +115,18 @@
       const buckets = [[], [], []];
       for (let k = 0; k < N; k++) { const [x, y, z] = P(LAT[k], LON[k]); if (z > 0) buckets[z > .66 ? 2 : z > .33 ? 1 : 0].push(x, y); }
       buckets.forEach((b, k) => { c.fillStyle = `rgba(160,215,240,${.28 + k * .27})`; const s = 1.3 + k * .55; c.beginPath(); for (let j = 0; j < b.length; j += 2) c.rect(b[j] - s / 2, b[j + 1] - s / 2, s, s); c.fill(); });
+      // ovale dell'aurora sopra l'Artico: anello di luce verde attorno al polo nord geomagnetico (80,7° N, 72,7° O)
+      c.globalCompositeOperation = 'lighter';
+      const pf = rad(80.7), pl = rad(-72.7), col = rad(19);
+      for (let k = 0; k < 120; k++) {
+        const az = k / 120 * 6.283, az2 = (k + 1) / 120 * 6.283;
+        const pt = (a, h) => { const f = Math.asin(Math.sin(pf) * Math.cos(col) + Math.cos(pf) * Math.sin(col) * Math.cos(a)); const l = pl + Math.atan2(Math.sin(a) * Math.sin(col) * Math.cos(pf), Math.cos(col) - Math.sin(pf) * Math.sin(f)); return P(f, l, h); };
+        const a0 = pt(az, 1.01), a1 = pt(az2, 1.01); if (a0[2] <= 0 && a1[2] <= 0) continue;
+        const shim = .55 + .45 * Math.sin(az * 6 + t / 900) * Math.sin(az * 2.3 - t / 1700);
+        [[9, .07], [4.5, .16], [1.8, .55]].forEach(([w, al]) => { c.lineWidth = w; c.strokeStyle = `rgba(80,255,170,${al * shim})`; c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(a1[0], a1[1]); c.stroke(); });
+        if (k % 2 === 0 && a0[2] > 0) { const top = pt(az, 1.07 + .03 * shim); const g = c.createLinearGradient(a0[0], a0[1], top[0], top[1]); g.addColorStop(0, `rgba(80,255,170,${.45 * shim})`); g.addColorStop(1, 'rgba(180,90,255,0)'); c.strokeStyle = g; c.lineWidth = 2; c.beginPath(); c.moveTo(a0[0], a0[1]); c.lineTo(top[0], top[1]); c.stroke(); }
+      }
+      c.globalCompositeOperation = 'source-over';
       // rotte da Palermo: linea tenue e una scia luminosa che viaggia
       const vis = ([x, y, z], rr) => z > 0 || Math.hypot(x - cx, y - cy) > R * (rr > 1.01 ? 1 : 2);
       ARCS.forEach((A, k) => {
