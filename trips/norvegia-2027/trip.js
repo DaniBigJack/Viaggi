@@ -44,7 +44,7 @@ window.TRIP = {
   },
 
   days: [
-    { d: '2027-05-26', art: 'arrivo', t: 'Arrivo a Oslo', base: 'Notodden', ll: [59.559, 9.259], drive: '2h15',
+    { d: '2027-05-26', art: 'arrivo', t: 'Arrivo a Oslo', base: 'Notodden', ll: [59.559, 9.259], drive: '2h15', km: 160,
       stops: [
         { n: 'Atterraggio a Oslo Gardermoen', c: 'volo', h: '14:20', ll: [60.198, 11.100], p: 'Volo da Palermo delle 7:20, con scalo a Roma. Poi ritiro dell\'auto a noleggio.', s: 'check', why: 'acquisto da confermare' },
         { n: 'Trasferimento a Notodden', c: 'auto', ll: [59.559, 9.259], p: 'Circa 2h15 di guida, arrivo verso le 17:30. Le chiavi sono in una cassetta di sicurezza: il check-in è dalle 15 a mezzanotte. Serata libera a Notodden.', s: 'check', why: 'avvisare l\'host dell\'orario' }
@@ -58,7 +58,7 @@ window.TRIP = {
         "In linea d'aria la Norvegia è lunga circa 1.750 km, ma contando fiordi e isole la sua costa supera i 100.000 km."
       ] },
 
-    { d: '2027-05-27', art: 'telemark', t: 'Telemark e Suleskarvegen', base: 'Tjørhom', ll: [58.930, 6.860], drive: '5h15–7h20',
+    { d: '2027-05-27', art: 'telemark', t: 'Telemark e Suleskarvegen', base: 'Tjørhom', ll: [58.930, 6.860], drive: '5h15–7h20', km: 290,
       rit: { h: '07:30', dove: 'Davanti all\'alloggio, bagagli già in auto' },
       stops: [
         { n: 'Chiesa di legno di Heddal', foto: 'heddal', c: 'chiesa', h: 'mattina', ll: [59.580, 9.175], p: 'La più grande chiesa in legno della Norvegia, sosta di 30-45 minuti.' },
@@ -77,7 +77,7 @@ window.TRIP = {
         "Lo storico Dalen Hotel, tutto in legno con torrette e draghi, nacque a fine Ottocento per i turisti che arrivavano con i battelli del canale."
       ] },
 
-    { d: '2027-05-28', art: 'preikestolen', t: 'Preikestolen', base: 'Strand', ll: [59.060, 5.940], drive: '3h–3h30',
+    { d: '2027-05-28', art: 'preikestolen', t: 'Preikestolen', base: 'Strand', ll: [59.060, 5.940], drive: '3h–3h30', km: 180,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, scarpe da trekking ai piedi' },
       stops: [
         { n: 'Gloppedalsura', c: 'natura', ll: [58.787, 6.145], p: 'Una delle frane di massi più grandi del Nord Europa, sosta lungo la strada.' },
@@ -95,7 +95,7 @@ window.TRIP = {
         "In fondo al Lysefjord, vicino a Lysebotn, c'è il Kjeragbolten: un masso incastrato in una fessura sopra un salto di 984 metri. Chi ha coraggio ci sale sopra per la foto."
       ] },
 
-    { d: '2027-05-29', art: 'ryfylke', t: 'Ryfylke e Saudafjellet', base: 'Norheimsund', ll: [60.383, 6.115], drive: '5h–5h45',
+    { d: '2027-05-29', art: 'ryfylke', t: 'Ryfylke e Saudafjellet', base: 'Norheimsund', ll: [60.383, 6.115], drive: '5h–5h45', km: 265,
       rit: { h: '08:00', dove: 'Davanti all\'alloggio, per prendere il traghetto a Hjelmeland' },
       stops: [
         { n: 'Traghetto Hjelmeland – Nesvik', c: 'traghetto', ll: [59.237, 6.178], p: 'Attraversamento breve, si paga dalla targa.' },
@@ -115,7 +115,7 @@ window.TRIP = {
         "La Fv 520 di Saudafjellet è una delle 18 Strade Turistiche Nazionali norvegesi, scelte per il paesaggio e arricchite da punti panoramici firmati da architetti."
       ] },
 
-    { d: '2027-05-30', art: 'hardanger', t: 'Hardanger, giornata di cascate', base: 'Skulestadmo (Voss)', ll: [60.724, 6.484], drive: '3h30–4h',
+    { d: '2027-05-30', art: 'hardanger', t: 'Hardanger, giornata di cascate', base: 'Skulestadmo (Voss)', ll: [60.724, 6.484], drive: '3h30–4h', km: 285,
       rit: { h: '08:30', dove: 'Davanti alla reception: Steinsdalsfossen è a pochi minuti' },
       stops: [
         { n: 'Steinsdalsfossen', foto: 'steins', c: 'cascata', ll: [60.371, 6.119], p: 'Si cammina dietro la cascata.' },
@@ -137,7 +137,7 @@ window.TRIP = {
         "Il Sider frå Hardanger è stato il primo alcolico norvegese a ottenere un'indicazione geografica protetta, nel 2009: come lo Champagne, deve nascere qui, da mele dell'Hardanger."
       ] },
 
-    { d: '2027-05-31', art: 'naeroy', t: 'Nærøyfjord e Stegastein', base: 'Sogndal', ll: [61.230, 7.101], drive: '2h',
+    { d: '2027-05-31', art: 'naeroy', t: 'Nærøyfjord e Stegastein', base: 'Sogndal', ll: [61.230, 7.101], drive: '2h', km: 135,
       rit: { h: '07:15', dove: 'Davanti all\'alloggio: circa un\'ora fino a Flåm, dove si lasciano le auto' },
       stops: [
         { n: 'Auto a Flåm, navetta per Gudvangen', c: 'auto', ll: [60.863, 7.114], p: 'Circa un\'ora da Tvinde. Si lasciano le auto a Flåm e si va a Gudvangen in navetta.', s: 'check', why: 'orari di maggio' },
@@ -155,7 +155,7 @@ window.TRIP = {
         "Tra Aurland e Lærdal passa il tunnel stradale più lungo del mondo, il Lærdalstunnelen: 24,5 km, con tre grandi grotte illuminate di blu per tenere sveglio chi guida."
       ] },
 
-    { d: '2027-06-01', art: 'ghiacciai', t: 'Ghiacciai del Nordfjord', base: 'Olden', ll: [61.835, 6.807], drive: '3h',
+    { d: '2027-06-01', art: 'ghiacciai', t: 'Ghiacciai del Nordfjord', base: 'Olden', ll: [61.835, 6.807], drive: '3h', km: 185,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, scarpe impermeabili' },
       stops: [
         { n: 'Bøyabreen', foto: 'boya', c: 'ghiacciaio', ll: [61.484, 6.739], p: 'Lingua di ghiacciaio che scende fino a un laghetto, a due passi dal parcheggio.' },
@@ -171,7 +171,7 @@ window.TRIP = {
         "Al Briksdalsbreen, per chi non vuole camminare, salgono le troll car: piccole auto aperte che percorrono il sentiero fin quasi al ghiacciaio."
       ] },
 
-    { d: '2027-06-02', art: 'geiranger', t: 'Geiranger e Storfjord', base: 'Stranda', ll: [62.309, 6.947], drive: '3h30–4h',
+    { d: '2027-06-02', art: 'geiranger', t: 'Geiranger e Storfjord', base: 'Stranda', ll: [62.309, 6.947], drive: '3h30–4h', km: 160,
       rit: { h: '09:00', dove: 'Davanti all\'alloggio' },
       stops: [
         { n: 'Strada Olden – Geiranger', c: 'strada', ll: [61.98, 7.05], p: 'Si va su strada, attraverso l\'altopiano dello Strynefjell.' },
@@ -190,7 +190,7 @@ window.TRIP = {
         "Stranda, dove dormiamo, è conosciuta in tutta la Norvegia per due cose da mangiare: la Strandaskinke, un prosciutto stagionato, e la Grandiosa, la pizza surgelata più famosa del paese."
       ] },
 
-    { d: '2027-06-03', art: 'trollstigen', t: 'Trollstigen e Romsdalen', base: 'Dombås', ll: [62.075, 9.125], drive: '4h–4h30',
+    { d: '2027-06-03', art: 'trollstigen', t: 'Trollstigen e Romsdalen', base: 'Dombås', ll: [62.075, 9.125], drive: '4h–4h30', km: 190,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, per il traghetto Stranda – Liabygda' },
       stops: [
         { n: 'Traghetto Stranda – Liabygda', c: 'traghetto', ll: [62.29, 7.00], p: 'Si riattraversa lo Storfjord e si sale verso Valldal.', s: 'check', why: 'orari del traghetto' },
@@ -211,7 +211,7 @@ window.TRIP = {
         "Valldal, ai piedi della Trollstigen, è famosa in Norvegia per le sue fragole: d'estate lungo la strada spuntano i banchetti che le vendono appena raccolte."
       ] },
 
-    { d: '2027-06-04', art: 'dovre', t: 'Dovrefjell e Oslo', base: 'Oslo', ll: [59.936, 10.676], drive: '4h30',
+    { d: '2027-06-04', art: 'dovre', t: 'Dovrefjell e Oslo', base: 'Oslo', ll: [59.936, 10.676], drive: '4h30', km: 390,
       rit: { h: '09:15', dove: 'Davanti all\'alloggio, bagagli in auto: Hjerkinn è a 30 minuti, il safari parte alle 10' },
       stops: [
         { n: 'Safari dei buoi muschiati, Hjerkinn', foto: 'musk', c: 'fauna', h: '10:00', ll: [62.222, 9.544], p: 'Escursione guidata di 5-6 ore nel Dovrefjell.', s: 'risk', why: 'da chiedere: periodo delle nascite' },
@@ -227,7 +227,7 @@ window.TRIP = {
         "A Oslo si consegna il Nobel per la pace: gli altri Nobel si assegnano a Stoccolma, come voleva Alfred Nobel."
       ] },
 
-    { d: '2027-06-05', art: 'rientro', t: 'Rientro', base: '', ll: [60.198, 11.100], drive: '45 min',
+    { d: '2027-06-05', art: 'rientro', t: 'Rientro', base: '', ll: [60.198, 11.100], drive: '45 min', km: 55,
       rit: { h: '10:45', dove: 'Check-out entro le 11, poi 45 minuti fino a Gardermoen' },
       stops: [
         { n: 'Riconsegna auto', c: 'auto', ll: [60.198, 11.100], p: 'Pieno e foto del cruscotto alla riconsegna.' },

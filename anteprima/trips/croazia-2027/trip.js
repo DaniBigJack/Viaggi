@@ -45,7 +45,7 @@ window.TRIP = {
   numeri: [['cascate', ['cascata']], ['laghi e sorgenti', ['lago']], ['grotte', ['grotta']], ['canyon', ['canyon']]],
 
   days: [
-    { d: '2027-06-22', art: 'arrivo', t: 'Arrivo e porte di Plitvice', base: 'Smoljanac', ll: [44.944, 15.647], drive: '~2h',
+    { d: '2027-06-22', art: 'arrivo', t: 'Arrivo e porte di Plitvice', base: 'Smoljanac', ll: [44.944, 15.647], drive: '~2h', km: 145,
       stops: [
         { n: 'Atterraggio a Zagabria', c: 'volo', ll: [45.743, 16.069], p: 'Volo da Palermo, poi ritiro delle due auto all\'aeroporto.', s: 'check', why: 'orari del volo da confermare' },
         { n: 'Trasferimento a Smoljanac', c: 'auto', ll: [44.944, 15.647], p: 'Circa 150 km e 2 ore di guida verso sud. L\'host ci accoglie sul posto: il check-in è dalle 15 alle 23, l\'orario va concordato.', s: 'check', why: 'avvisare l\'host dell\'orario' },
@@ -59,7 +59,7 @@ window.TRIP = {
         'La Croazia ha oltre mille isole e isolotti, ma questo viaggio è tutto nell\'entroterra: laghi, fiumi e canyon.'
       ] },
 
-    { d: '2027-06-23', art: 'laghi', t: 'Laghi di Plitvice', base: 'Skradin', ll: [43.829, 15.905], drive: '~2h15',
+    { d: '2027-06-23', art: 'laghi', t: 'Laghi di Plitvice', base: 'Skradin', ll: [43.829, 15.905], drive: '~2h15', km: 210,
       rit: { h: '07:00', dove: 'Davanti all\'alloggio, bagagli già in auto' },
       stops: [
         { n: 'Parco nazionale dei laghi di Plitvice', foto: 'plit', c: 'lago', h: '07:30', ll: [44.905, 15.611], p: 'Dall\'ingresso 1: laghi inferiori con il Veliki slap, battello elettrico sul lago Kozjak e laghi superiori, tutto su passerelle di legno. Biglietto 40 € fino alle 16 (prezzo 2026), compreso battello e trenino. Online va scelto l\'ingresso e l\'orario.', s: 'check', why: 'biglietti online con orario d\'ingresso', trek: { km: '~8 km', su: 'leggero', ore: '4–6 h', diff: 'Facile' } },
@@ -77,7 +77,7 @@ window.TRIP = {
         'Il Kozjak è il lago più grande del parco: lo attraversa il battello elettrico che collega i laghi inferiori a quelli superiori.'
       ] },
 
-    { d: '2027-06-24', art: 'krka', t: 'Krka da Skradin', base: 'Skradin', ll: [43.829, 15.905], drive: 'in battello',
+    { d: '2027-06-24', art: 'krka', t: 'Krka da Skradin', base: 'Skradin', ll: [43.829, 15.905], drive: 'in battello', km: 25,
       rit: { h: '08:15', dove: 'Sulla riva di Skradin, davanti all\'ufficio del parco' },
       stops: [
         { n: 'Battello Skradin – Skradinski buk', c: 'battello', h: '08:30', ll: [43.818, 15.923], p: 'Il battello risale la Krka fino alle cascate ed è compreso nel biglietto. Con il biglietto online si sale direttamente.' },
@@ -96,7 +96,7 @@ window.TRIP = {
         'Sull\'isolotto di Visovac c\'è un monastero francescano, abitato dai frati da oltre cinque secoli.'
       ] },
 
-    { d: '2027-06-25', art: 'grotta', t: 'Grotta, fortezza e l\'Occhio della Terra', base: 'Skradin', ll: [43.829, 15.905], drive: '~4h',
+    { d: '2027-06-25', art: 'grotta', t: 'Grotta, fortezza e l\'Occhio della Terra', base: 'Skradin', ll: [43.829, 15.905], drive: '~4h', km: 225,
       rit: { h: '08:00', dove: 'Davanti agli appartamenti, con una felpa per la grotta' },
       stops: [
         { n: 'Grotta Vranjača', foto: 'vranj', c: 'grotta', h: '09:30', ll: [43.562, 16.649], p: 'Visita guidata di circa un\'ora tra stalattiti, colonne e archi. Dentro ci sono 15 °C tutto l\'anno. 10 € adulti (prezzo 2026), solo contanti. Parcheggio sulla strada e 300 metri a piedi. A giugno è aperta dalle 9 alle 19.' },
@@ -114,7 +114,7 @@ window.TRIP = {
         'La Dinara, che fa da sfondo alla sorgente, è la montagna più alta della Croazia: la vetta, il Sinjal, arriva a 1.831 metri.'
       ] },
 
-    { d: '2027-06-26', art: 'rastoke', t: 'Zrmanja e Rastoke', base: 'Slunj', ll: [45.117, 15.585], drive: '~3h30',
+    { d: '2027-06-26', art: 'rastoke', t: 'Zrmanja e Rastoke', base: 'Slunj', ll: [45.117, 15.585], drive: '~3h30', km: 235,
       rit: { h: '09:30', dove: 'Davanti agli appartamenti, bagagli già in auto' },
       stops: [
         { n: 'Berberov buk', c: 'cascata', h: 'mattina', ll: [44.197, 15.768], p: 'Cascata di travertino sulla Zrmanja, vicino a Obrovac, a pochi passi dalla strada. Ingresso libero.', s: 'check', why: 'parcheggio da verificare' },
@@ -132,7 +132,7 @@ window.TRIP = {
         'La Zrmanja scende dal Velebit e arriva al mare vicino a Obrovac: in estate è uno dei fiumi più amati per il kayak.'
       ] },
 
-    { d: '2027-06-27', art: 'canyon', t: 'I canyon del Gorski kotar', base: 'Lokve', ll: [45.359, 14.752], drive: '~2h15',
+    { d: '2027-06-27', art: 'canyon', t: 'I canyon del Gorski kotar', base: 'Lokve', ll: [45.359, 14.752], drive: '~2h15', km: 175,
       rit: { h: '08:30', dove: 'Davanti agli appartamenti, scarpe da trekking ai piedi' },
       stops: [
         { n: 'Canyon del Kamačnik', c: 'canyon', h: 'mattina', ll: [45.358, 15.064], p: 'Sentiero lungo il torrente, tra ponticelli di legno, rapide e piccole cascate. Si torna per la stessa strada.', s: 'check', why: 'biglietto e orari 2027', trek: { km: '~6 km', su: 'leggero', ore: '~2 h', diff: 'Facile' } },
@@ -149,7 +149,7 @@ window.TRIP = {
         'Il Gorski kotar è una delle regioni più boscose della Croazia: nei suoi boschi vivono orsi, lupi e linci.'
       ] },
 
-    { d: '2027-06-28', art: 'zagabria', t: 'Zagabria', base: 'Zagabria', ll: [45.799, 15.911], drive: '~1h45',
+    { d: '2027-06-28', art: 'zagabria', t: 'Zagabria', base: 'Zagabria', ll: [45.799, 15.911], drive: '~1h45', km: 145,
       rit: { h: '09:30', dove: 'Davanti agli appartamenti, bagagli già in auto' },
       stops: [
         { n: 'Grotta Lokvarka', c: 'grotta', h: 'mattina', ll: [45.362, 14.763], p: 'A 2 km da Lokve, la grotta turistica più profonda della Croazia. Visita guidata prima di partire.',
@@ -167,7 +167,7 @@ window.TRIP = {
         'La Lokvarka è stata scoperta nel 1911 e aperta ai visitatori già l\'anno dopo.'
       ] },
 
-    { d: '2027-06-29', art: 'rientro', t: 'Rientro', base: '', ll: [45.743, 16.069], drive: '~25 min',
+    { d: '2027-06-29', art: 'rientro', t: 'Rientro', base: '', ll: [45.743, 16.069], drive: '~25 min', km: 18,
       stops: [
         { n: 'Riconsegna delle auto e volo per Palermo', c: 'volo', ll: [45.743, 16.069], p: 'Dall\'appartamento all\'aeroporto sono circa 25 minuti.', s: 'check', why: 'orari del volo da confermare' }
       ],

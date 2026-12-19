@@ -354,11 +354,12 @@ function dayHTML(d, i) {
     ${x.opt ? optBox({ ...x, i }) : ''}<div class="row acts"><a class="nav" href="${gnav(x.ll)}" target="_blank" rel="noopener">Naviga →</a>${stampable && me ? `<button class="stampbtn" type="button" data-act="stamp" data-i="${i}" data-j="${j}" aria-pressed="${!!st}">${st ? `<span class="ink">✓</span> Visto${st.by ? ' · ' + esc(nameOf(st.by)) : ''}` : 'Ci siamo stati'}</button>` : ''}</div></li>`;
   };
   return `<div class="day" id="day-${i}">${cover(d)}<div class="dayin"><h3>Giorno ${i + 1} · ${esc(d.t)}</h3><p class="sub">${fmtD(d.d)}${d.base ? ' · si dorme a <b>' + esc(d.base) + '</b>' : ''}</p>
-  <div class="facts"><div><small>${rit ? 'Partenza' : 'Guida'}</small><b>${esc(rit ? rit.h : d.drive)}</b></div><div><small>Tramonto</small><b>${s.set}</b></div><div><small>Luce</small><b>${s.len}</b></div></div>
+  <div class="facts${d.km ? ' f4' : ''}"><div><small>${rit ? 'Partenza' : 'Guida'}</small><b>${esc(rit ? rit.h : d.drive)}</b></div>${d.km ? `<div><small>In auto</small><b>${kmFmt(d.km)} km</b></div>` : ''}<div><small>Tramonto</small><b>${s.set}</b></div><div><small>Luce</small><b>${s.len}</b></div></div>
   ${meteoSlot(i)}
+  ${roadHTML(i)}
   <a class="btn sec wide route" href="${routeURL(i)}" target="_blank" rel="noopener">Percorso del giorno in Google Maps</a>
   <ol class="stops">${d.stops.map(li).join('')}
-  ${d.base ? `<li class="base"><span class="n">Notte a ${esc(d.base)}</span><p>Alba ${s.rise} · guida del giorno ${esc(d.drive)}</p>${alloggioHTML(i)}</li>` : ''}</ol>
+  ${d.base ? `<li class="base"><span class="n">Notte a ${esc(d.base)}</span><p>Alba ${s.rise} · guida del giorno ${esc(d.drive)}${kmTxt(d)}</p>${alloggioHTML(i)}</li>` : ''}</ol>
   ${d.b ? `<div class="planb"><b>Piano B.</b> ${esc(d.b)}</div>` : ''}
   ${diaryHTML(i)}
   ${facts.length ? `<div class="fact"><span class="hand">Lo sapevi?</span><p>${esc(facts[fi])}</p>${facts.length > 1 ? `<button type="button" data-act="fact" data-i="${i}">Un'altra curiosità →</button>` : ''}</div>` : ''}</div></div>`;
@@ -428,12 +429,88 @@ async function loadMeteo(el) {
     const [ic, lab] = metSym(x.sym), old = Date.now() - c.t > 3 * 36e5;
     el.innerHTML = `<span class="ic" aria-hidden="true">${ic}</span><span><b>${Math.round(x.max)}° / ${Math.round(x.min)}°</b> · ${esc(lab || 'Previsione')}${x.mm >= 0.5 ? ` · ${String(x.mm).replace('.', ',')} mm` : ''}<small>${d.base ? 'a ' + esc(d.base) : ''}${old ? ` · previsione delle ${new Date(c.t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : ''}</small></span>`;
 }
+// ——— strade: condizioni in tempo reale e link ufficiali per paese ———
+// Islanda: tratti di Vegagerðin sul percorso del giorno, aggiornati ogni mezz'ora da GitHub Actions (ramo "dati").
+// Norvegia: allerte meteo MET Norway (neve, vento, ghiaccio, valanghe...) nei punti del giorno.
+// Croazia e altri: solo i link ufficiali. In tempo reale si vede dai 3 giorni prima (l'organizzatore sempre).
+const STRADE = {
+  Islanda: { tel: ['1777', 'Informazioni sulle strade (Vegagerðin)'], link: [
+    ['https://umferdin.is/en', 'Mappa delle strade', 'aperte, chiuse, neve e ghiaccio'], ['https://www.vedur.is/weather/forecasts/areas/', 'Meteo e allerte', 'Istituto meteorologico islandese'],
+    ['https://safetravel.is/', 'SafeTravel', 'allerte di sicurezza in corso'], ['https://www.road.is/travel-info/highland-roads/', 'Strade degli Highlands', 'apertura delle piste F']] },
+  Norvegia: { tel: ['175', 'Informazioni sul traffico (dall\'estero +47 22 175 175)'], link: [
+    ['https://www.vegvesen.no/trafikk/', 'Mappa del traffico', 'chiusure, lavori, code'], ['https://www.vegvesen.no/fjelloverganger', 'Passi di montagna', 'aperti, chiusi o in colonna'],
+    ['https://www.yr.no/', 'Meteo yr.no', 'previsioni e allerte'], ['https://www.varsom.no/', 'Varsom', 'valanghe, frane e piene']] },
+  Croazia: { tel: ['1987', 'Soccorso stradale HAK'], link: [
+    ['https://www.hak.hr/info/stanje-na-cestama/', 'Stato delle strade', 'HAK, aggiornato ogni giorno'], ['https://meteo.hr/', 'Meteo', 'servizio meteorologico croato']] }
+};
+const RD_URL = 'https://raw.githubusercontent.com/DaniBigJack/Viaggi/dati/strade-is.json';
+const RD_IT = { GREIDFAERT: ['ok', 'Percorribile'], HALKUBLETTIR: ['warn', 'Tratti ghiacciati'], HALKA: ['warn', 'Ghiaccio sulla strada'], SNJOTHEKJA: ['warn', 'Neve sulla strada'],
+  KRAPI: ['warn', 'Neve bagnata'], KRAP: ['warn', 'Neve bagnata'], THAEFINGUR: ['warn', 'Neve bagnata'], SKAFRENNINGUR: ['warn', 'Neve portata dal vento'], THUNGFAERT: ['bad', 'Difficile, solo 4x4'],
+  OFAERT: ['bad', 'Impraticabile'], OFAERT_VEDUR: ['bad', 'Impraticabile per il meteo'], OFAERT_ANNAD: ['bad', 'Impraticabile'], LOKAD: ['bad', 'Chiusa'],
+  OTHEKKT: ['nd', 'Nessuna informazione'], EKKI_I_THJONUSTU: ['nd', 'Senza servizio invernale'] };
+const RD_EXTRA = { ELJAGANGUR: 'rovesci di neve', SANDBYLUR: 'tempesta di sabbia', ALLUR_AKSTUR_BANN: 'divieto di transito', SKAFRENNINGUR: 'neve portata dal vento' };
+const MET_EV = { wind: 'Vento forte', gale: 'Burrasca', snow: 'Neve', rain: 'Pioggia forte', rainFlood: 'Pioggia e piene', flood: 'Piene dei fiumi', ice: 'Ghiaccio', icing: 'Ghiaccio', blowingSnow: 'Neve e vento', avalanches: 'Valanghe', landslide: 'Frane', forestFire: 'Rischio incendi', polarLow: 'Bassa polare', lightning: 'Fulmini', stormSurge: 'Mareggiate', drivingConditions: 'Guida difficile' };
+const MET_LV = { yellow: 'gialla', orange: 'arancione', red: 'rossa' };
+const tripBase = () => String(T.id).replace(/-(prova|ospite)$/, '');
+const roadLive = i => { const ahead = (pd(DAYS[i].d) - pd(realToday())) / 864e5; return isOrg() || (ahead >= 0 && ahead <= 3); };
+function roadHTML(i) {
+  const R = STRADE[T.paese], d = DAYS[i]; if (!R || !d.km) return '';
+  const live = roadLive(i) && (T.paese === 'Islanda' || T.paese === 'Norvegia');
+  return `<details class="road" data-road="${i}"${live ? ' data-live="1"' : ''}><summary><span class="ic" aria-hidden="true">🛣️</span><span><b>Strade del giorno</b><small class="rsum">${live ? 'Controllo le condizioni…' : (T.paese === 'Islanda' || T.paese === 'Norvegia') ? 'Condizioni in tempo reale dai 3 giorni prima' : 'Link ufficiali su strade e meteo'}</small></span></summary>
+  <div class="rbody"><div class="rlive" aria-live="polite"></div>
+  <ul class="rlinks">${R.link.map(([u, n, s]) => `<li><a href="${u}" target="_blank" rel="noopener"><b>${esc(n)}</b><small>${esc(s)}</small></a></li>`).join('')}<li><a href="tel:${R.tel[0]}"><b>📞 ${R.tel[0]}</b><small>${esc(R.tel[1])}</small></a></li></ul></div></details>`;
+}
+const rdMem = {}, cacheGet = (k, ms) => { let c = rdMem[k]; if (!c) { try { c = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {} } return c && Date.now() - c.t < ms ? c : (c ? { ...c, old: true } : null); };
+const cachePut = (k, v) => { rdMem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+async function roadIS() {
+  const c = cacheGet('strade:is', 10 * 6e4); if (c && !c.old) return c;
+  try { const j = await fetch(RD_URL + '?t=' + Math.floor(Date.now() / 3e5), { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject(r.status)); const v = { t: Date.now(), j }; cachePut('strade:is', v); return v; }
+  catch (e) { return c; }
+}
+async function alertsNO(pts) {
+  const out = {};
+  for (const ll of pts) {
+    const k = 'allerte:' + ll[0].toFixed(2) + ',' + ll[1].toFixed(2), c = cacheGet(k, 30 * 6e4);
+    let v = c;
+    if (!c || c.old) { try { const j = await fetch(`https://api.met.no/weatherapi/metalerts/2.0/current.json?lang=en&lat=${ll[0].toFixed(3)}&lon=${ll[1].toFixed(3)}`).then(r => r.ok ? r.json() : Promise.reject(r.status)); v = { t: Date.now(), f: (j.features || []).filter(f => (f.properties || {}).geographicDomain !== 'marine').map(f => f.properties) }; cachePut(k, v); } catch (e) {} }
+    (v && v.f || []).forEach(p => { out[p.id] = p; });
+  }
+  return Object.values(out);
+}
+const hhmm = t => new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+async function loadRoad(el) {
+  const i = +el.dataset.road, box = el.querySelector('.rlive'), sum = el.querySelector('.rsum'), d = DAYS[i];
+  if (!el.dataset.live) return;
+  if (T.paese === 'Islanda') {
+    const v = await roadIS(), j = v && v.j, ids = j && j.map && j.map[tripBase()] && j.map[tripBase()][i];
+    if (!ids) { sum.textContent = 'Condizioni non disponibili ora: usa i link qui sotto'; return; }
+    const rows = ids.map(id => j.s[id]).filter(Boolean).map(r => { const m = RD_IT[r[1]] || ['warn', r[2] || r[1]]; return { n: r[0], k: m[0], l: m[1], x: RD_EXTRA[r[3]] || '' }; });
+    const sev = { bad: 0, warn: 1, nd: 2, ok: 3 }, prob = rows.filter(r => r.k === 'bad' || r.k === 'warn').sort((a, b) => sev[a.k] - sev[b.k]), nd = rows.filter(r => r.k === 'nd').length, bad = prob.filter(r => r.k === 'bad').length;
+    sum.innerHTML = bad ? `<span class="rd bad">${bad} ${bad === 1 ? 'tratto chiuso o impraticabile' : 'tratti chiusi o impraticabili'}</span>` : prob.length ? `<span class="rd warn">${prob.length} ${prob.length === 1 ? 'tratto' : 'tratti'} con neve o ghiaccio</span>` : `<span class="rd ok">Strade del percorso percorribili</span>`;
+    if (bad || prob.length) el.classList.add(bad ? 'isbad' : 'iswarn');
+    const fino = (j.t ? hhmm(Date.parse(j.t)) : '');
+    box.innerHTML = `${prob.length ? `<ul class="rlist">${prob.slice(0, 8).map(r => `<li class="${r.k}"><b>${esc(r.l)}</b>${r.x ? ' · ' + esc(r.x) : ''}<small>${esc(r.n)}</small></li>`).join('')}</ul>${prob.length > 8 ? `<p class="small mute">e altri ${prob.length - 8} tratti: guarda la mappa ufficiale.</p>` : ''}` : `<p class="small">Su tutti i ${rows.length - nd} tratti controllati del percorso la strada è percorribile.</p>`}
+    ${nd ? `<p class="small mute">${nd} ${nd === 1 ? 'tratto' : 'tratti'} senza informazioni: di solito strade secondarie o piste senza servizio invernale.</p>` : ''}
+    <p class="small mute">Dati di Vegagerðin${fino ? ', aggiornati alle ' + fino : ''}${v.old ? ' (senza rete: ultimo dato salvato)' : ''}. Prima di partire controlla sempre la mappa ufficiale.</p>`;
+  } else if (T.paese === 'Norvegia') {
+    const pts = [d.ll, ...d.stops.filter((x, j) => j % 3 === 1).map(x => x.ll)].slice(0, 4), al = await alertsNO(pts);
+    if (!al.length) { sum.innerHTML = '<span class="rd ok">Nessuna allerta meteo sul percorso</span>'; box.innerHTML = `<p class="small mute">Allerte di MET Norway (neve, vento, ghiaccio, valanghe, frane) controllate adesso. Chiusure e passi di montagna: link qui sotto.</p>`; return; }
+    const lv = p => (String(p.awareness_level || '').split(';')[1] || '').trim(), rank = { red: 0, orange: 1, yellow: 2 };
+    al.sort((a, b) => (rank[lv(a)] ?? 3) - (rank[lv(b)] ?? 3));
+    el.classList.add(lv(al[0]) === 'yellow' ? 'iswarn' : 'isbad');
+    sum.innerHTML = `<span class="rd ${lv(al[0]) === 'yellow' ? 'warn' : 'bad'}">${al.length} ${al.length === 1 ? 'allerta meteo' : 'allerte meteo'} sul percorso</span>`;
+    box.innerHTML = `<ul class="rlist">${al.map(p => `<li class="${lv(p) === 'yellow' ? 'warn' : 'bad'}"><b>${esc(MET_EV[p.event] || p.eventAwarenessName || p.event)}</b> · allerta ${esc(MET_LV[lv(p)] || lv(p))}${p.eventEndingTime ? ' · fino alle ' + hhmm(Date.parse(p.eventEndingTime)) + ' del ' + new Date(p.eventEndingTime).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : ''}<small>${esc(p.area || '')}${p.description ? ' — ' + esc(p.description) : ''}</small></li>`).join('')}</ul>
+    <p class="small mute">Allerte di MET Norway (in inglese nel dettaglio). Chiusure e passi di montagna: link qui sotto.</p>`;
+  }
+}
+const roadIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { roadIO.unobserve(e.target); loadRoad(e.target); } })) : null;
+new MutationObserver(() => document.querySelectorAll('[data-road]:not([data-done])').forEach(el => { el.dataset.done = '1'; roadIO ? roadIO.observe(el) : loadRoad(el); })).observe(document.querySelector('main'), { childList: true, subtree: true });
 function tomorrowHTML() {
   const t1 = addDays(today(), 1), i = dayIdx(t1);
   if (i < 0 || !DAYS[i].rit) return '';
   const d = DAYS[i], rit = ritOf(i), first = d.stops[0];
   return `<div class="tomorrow"><div class="k">Domani · ${fmtD(d.d)}${rit.edited ? ' · aggiornato' : ''}</div><div class="h">${esc(rit.h)}</div>
-  <p><b>${esc(rit.dove)}</b></p><p>Prima tappa: ${esc(first.n)} · guida ${esc(d.drive)}${d.base ? ' · notte a ' + esc(d.base) : ''}</p>
+  <p><b>${esc(rit.dove)}</b></p><p>Prima tappa: ${esc(first.n)} · guida ${esc(d.drive)}${kmTxt(d)}${d.base ? ' · notte a ' + esc(d.base) : ''}</p>
   ${meteoSlot(i)}
   ${isOrg() ? `<button class="btn" type="button" data-act="rit-edit" data-i="${i}">Modifica il ritrovo</button>` : ''}</div>`;
 }
@@ -500,6 +577,10 @@ function renderOggi() {
 // ——— SCOPRI: foto vere dei luoghi ———
 const SC = T.scopri || [];
 const imgURL = k => VIAGGIO.dir + '/img/' + k + '.jpg';
+// Km stimati in auto (calcolati su strada, traghetti esclusi): per giorno e in tutto
+const kmFmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const kmTot = () => DAYS.reduce((s, d) => s + (d.km || 0), 0);
+const kmTxt = d => d && d.km ? ` · circa ${kmFmt(d.km)} km` : '';
 const credit = s => `Foto: ${/^https:\/\//.test(s.cr.u) ? `<a href="${esc(s.cr.u)}" target="_blank" rel="noopener">${esc(s.cr.a)}</a>` : esc(s.cr.a)} · ${/^https:\/\//.test(s.cr.lu) ? `<a href="${esc(s.cr.lu)}" target="_blank" rel="noopener">${esc(s.cr.l)}</a>` : esc(s.cr.l)}`;
 const attese = k => Store.all('attese').filter(a => a.k === k);
 // ——— Trailer del viaggio: le foto dei luoghi in sequenza, come un video ———
@@ -967,11 +1048,11 @@ const openDays = new Set();
 const segPM = v => `<nav class="seg pm" aria-label="Programma o mappa"><a href="#programma" ${v === 'programma' ? 'aria-current="page"' : ''}>Giorni</a><a href="#mappa" ${v === 'mappa' ? 'aria-current="page"' : ''}>Mappa</a></nav>`;
 function renderProg() {
   const el = $('#v-programma'), opts = optStops(), l = travellers();
-  el.innerHTML = `${segPM('programma')}<h2>Programma</h2><p style="margin-top:-6px" class="mute">${fmtD(T.start)} – ${fmtD(T.end)} · ${DAYS.length} giorni, ${DAYS.filter(d => d.base).length} notti${T.formula ? ', ' + esc(T.formula) : ''}</p>
+  el.innerHTML = `${segPM('programma')}<h2>Programma</h2><p style="margin-top:-6px" class="mute">${fmtD(T.start)} – ${fmtD(T.end)} · ${DAYS.length} giorni, ${DAYS.filter(d => d.base).length} notti${T.formula ? ', ' + esc(T.formula) : ''}${kmTot() ? ` · <b>circa ${kmFmt(kmTot())} km</b> in auto` : ''}</p>
   <button class="shr cal" type="button" data-act="ics"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Aggiungi al calendario</button>
   ${SC.length ? `<a class="scban" href="#scopri">${SC.slice(0, 3).map(s => `<img src="${imgURL(s.k)}" alt="" loading="lazy">`).join('')}<span><b>Scopri ${artN(SC.length)} luoghi in foto</b><span class="hand">prima di partire →</span></span></a>` : ''}
   ${opts.length ? `<h2>Attività facoltative</h2>${opts.map(s => { const y = l.filter(t => rsvpOf(s.opt.id, t.id) === 'si').length, f = l.filter(t => rsvpOf(s.opt.id, t.id) === 'forse').length, m = rsvpOf(s.opt.id, me); return `<a class="optsum" href="#programma" data-act="open-day" data-i="${s.i}"><span><b>${esc(s.n)}</b><br><small>${esc(dayLabel(s.i))} · ${m ? 'hai risposto: ' + (m === 'si' ? 'partecipo' : m) : '<span style="color:var(--or2);font-weight:700">manca la tua risposta</span>'}</small></span>${isOrg() ? `<span class="cnt">${y}/${l.length}<small>${f ? f + ' forse' : 'sì'}</small></span>` : '<span class="go" aria-hidden="true">›</span>'}</a>`; }).join('')}` : ''}
-  <h2>Giorno per giorno</h2><div id="acc">${DAYS.map((d, i) => { const risk = d.stops.some(x => x.s === 'risk'); const o = openDays.has(i); return `<div class="acc${o ? ' open' : ''}"><button type="button" data-act="acc" data-i="${i}" aria-expanded="${o}"><span class="num">${pd(d.d).getDate()}<small>${pd(d.d).toLocaleDateString('it-IT', { month: 'short' })}</small></span>${cover(d, 'thumb')}<span><span class="ti">${esc(d.t)}</span>${risk ? ' <span class="tag risk">a rischio</span>' : ''}<br><span class="ro">${d.base ? 'Notte a ' + esc(d.base) : 'Volo di rientro'}</span></span><span class="chev">›</span></button><div class="body">${o ? dayHTML(d, i) : ''}</div></div>`; }).join('')}</div>`;
+  <h2>Giorno per giorno</h2><div id="acc">${DAYS.map((d, i) => { const risk = d.stops.some(x => x.s === 'risk'); const o = openDays.has(i); return `<div class="acc${o ? ' open' : ''}"><button type="button" data-act="acc" data-i="${i}" aria-expanded="${o}"><span class="num">${pd(d.d).getDate()}<small>${pd(d.d).toLocaleDateString('it-IT', { month: 'short' })}</small></span>${cover(d, 'thumb')}<span><span class="ti">${esc(d.t)}</span>${risk ? ' <span class="tag risk">a rischio</span>' : ''}<br><span class="ro">${d.base ? 'Notte a ' + esc(d.base) : 'Volo di rientro'}${d.km ? ' · ' + kmFmt(d.km) + ' km' : ''}</span></span><span class="chev">›</span></button><div class="body">${o ? dayHTML(d, i) : ''}</div></div>`; }).join('')}</div>`;
 }
 
 // ——— MAPPA ———
@@ -1568,6 +1649,7 @@ function renderInfo() {
   h += `<h2>Valigia</h2><ul class="todo">${T.valigia.map(([k, a, b]) => `<li class="${bag[k] ? 'done' : ''}"><input type="checkbox" data-act="bag" data-k="${k}" id="bg-${k}" ${bag[k] ? 'checked' : ''}><label for="bg-${k}"><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</label></li>`).join('')}</ul>`;
   h += `<h2>Emergenze${T.paese ? ' in ' + esc(T.paese) : ''}</h2><div class="grid2">${T.emergenze.map(([n, w]) => `<div class="box"><a class="sos" href="tel:${n.replace(/\s/g, '')}">${esc(n)}</a><b>${esc(w)}</b></div>`).join('')}</div>`;
   if (T.guida.length) h += `<h2>Guidare${T.paese ? ' in ' + esc(T.paese) : ''}</h2><ul class="tips">${T.guida.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  if (STRADE[T.paese]) { const R = STRADE[T.paese]; h += `<h2>Strade e meteo</h2>${kmTot() ? `<p class="mute small">In tutto circa <b>${kmFmt(kmTot())} km</b> in auto. Le condizioni del giorno sono nella scheda di ogni giornata, nel Programma.</p>` : ''}<ul class="rlinks">${R.link.map(([u, n, s]) => `<li><a href="${u}" target="_blank" rel="noopener"><b>${esc(n)}</b><small>${esc(s)}</small></a></li>`).join('')}<li><a href="tel:${R.tel[0]}"><b>📞 ${R.tel[0]}</b><small>${esc(R.tel[1])}</small></a></li></ul>`; }
   if (!EURO) h += `<h2>Cambio</h2><div class="box conv"><div><label for="nok">${esc(T.valuta.nome || VAL)} (${VAL})</label><input id="nok" type="number" inputmode="decimal" value="100"></div><div><label for="eur">Euro (€)</label><input id="eur" type="number" inputmode="decimal"></div>
   <div style="grid-column:1/-1"><label for="rate">1 € = ${VAL} (indicativo${isOrg() ? ', usato anche per le spese' : ''})</label><input id="rate" type="number" inputmode="decimal" step="0.01" value="${rate()}" style="font-size:17px" ${isOrg() ? '' : 'readonly'}></div></div>`;
   if (T.frasi.length) h += `<h2>Due parole${T.lingua ? ' di ' + esc(T.lingua) : ''}</h2><ul class="phr">${T.frasi.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>`;

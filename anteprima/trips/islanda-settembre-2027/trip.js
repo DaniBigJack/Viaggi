@@ -44,12 +44,12 @@ window.TRIP = {
   numeri: [['cascate', ['cascata']], ['ghiacciai', ['ghiacciaio']], ['canyon', ['canyon']], ['bagni caldi', ['bagno']]],
 
   days: [
-    { d: '2027-09-09', art: 'basalto', t: 'Colonne di basalto e foche', base: 'Snæfellsnes (Hof)', ll: [64.811, -23.096], drive: '~3h30',
+    { d: '2027-09-09', art: 'basalto', t: 'Colonne di basalto e foche', base: 'Snæfellsnes (Hof)', ll: [64.811, -23.096], drive: '~6h15', km: 335, kmVia: [[0, 64.539, -21.920]],
       stops: [
         { n: 'Atterraggio a Keflavík', c: 'volo', h: '09:20', ll: [63.985, -22.605], p: 'Volo easyJet da Milano delle 7:00. Ritiro delle due auto verso le 9:30 e si parte verso nord.', s: 'check', why: 'volo e auto da prenotare' },
         { n: 'Grotta di lava di Víðgelmir', foto: 'vidgelmir', c: 'grotta', h: '12:45', ll: [64.750, -20.802], p: 'Gruppo A: visita guidata con casco e torcia nel tunnel di lava più grande d\'Islanda, poi le cascate di Hraunfossar e Barnafoss.',
           opt: { id: 'vidgelmir', prezzo: 'circa 65 € a persona', entro: 'Da confermare al saldo: i posti sono limitati', alt: 'Gruppo B: trekking fino alla cascata di Glymur, una delle più alte d\'Islanda.' } },
-        { n: 'Glymur', foto: 'glymur', c: 'cascata', h: '11:30', ll: [64.383, -21.250], p: 'Gruppo B: trekking di circa tre ore tra canyon e muschio fino alla cascata. Ogni gruppo viaggia con la sua auto.', trek: { km: '~7 km', su: '~350 m', ore: '~3 h', diff: 'Media' } },
+        { n: 'Glymur', foto: 'glymur', c: 'cascata', h: '11:30', noKm: true, ll: [64.383, -21.250], p: 'Gruppo B: trekking di circa tre ore tra canyon e muschio fino alla cascata. Ogni gruppo viaggia con la sua auto.', trek: { km: '~7 km', su: '~350 m', ore: '~3 h', diff: 'Media' } },
         { n: 'Colonne di Gerðuberg', foto: 'gerduberg', c: 'natura', h: '16:30', ll: [64.861, -22.358], p: 'Ci si ritrova tutti qui: un muro di colonne di basalto lungo circa un chilometro, in mezzo ai campi.' },
         { n: 'Spiaggia di Ytri Tunga', foto: 'ytritunga', c: 'fauna', h: '17:45', ll: [64.807, -23.081], p: 'Le foche si godono il sole sugli scogli, quando c\'è. Si guardano da lontano, senza avvicinarsi.' }
       ],
@@ -61,7 +61,7 @@ window.TRIP = {
         'Le foche di Ytri Tunga sono soprattutto foche comuni, che riposano sugli scogli con la bassa marea.'
       ] },
 
-    { d: '2027-09-10', art: 'scogliere', t: 'Snæfellsnes, fino al Kirkjufell', base: 'Búðardalur', ll: [65.110, -21.766], drive: '~4h',
+    { d: '2027-09-10', art: 'scogliere', t: 'Snæfellsnes, fino al Kirkjufell', base: 'Búðardalur', ll: [65.110, -21.766], drive: '~3h30', km: 215,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, bagagli in auto' },
       stops: [
         { n: 'Rauðfeldsgjá', c: 'canyon', ll: [64.811, -23.632], p: 'Una fenditura stretta nella montagna, in cui si entra camminando nel torrente.' },
@@ -79,7 +79,7 @@ window.TRIP = {
         'Kirkjufell è la "montagna a forma di punta di freccia" che compare nel Trono di Spade.'
       ] },
 
-    { d: '2027-09-11', art: 'cascatais', t: 'Fiordi Occidentali: Dynjandi e Látrabjarg', base: 'Patreksfjörður', ll: [65.596, -23.995], drive: '~5h',
+    { d: '2027-09-11', art: 'cascatais', t: 'Fiordi Occidentali: Dynjandi e Látrabjarg', base: 'Patreksfjörður', ll: [65.596, -23.995], drive: '~5h45', km: 395,
       rit: { h: '08:00', dove: 'Davanti all\'alloggio, costume nello zaino' },
       stops: [
         { n: 'Guðrúnarlaug', c: 'bagno', h: 'presto', ll: [65.257, -21.830], p: 'Una piccola pozza termale rotonda, accanto alla piscina di Laugar.', s: 'check', why: 'orari da verificare' },
@@ -93,7 +93,7 @@ window.TRIP = {
         'Il Garðar BA 64, il relitto arenato vicino a Patreksfjörður, è la nave d\'acciaio più antica d\'Islanda: varata in Norvegia nel 1912.'
       ] },
 
-    { d: '2027-09-12', art: 'canyon', t: 'Canyon nascosti e Hvítserkur', base: 'Varmahlíð', ll: [65.553, -19.452], drive: '~5h30',
+    { d: '2027-09-12', art: 'canyon', t: 'Canyon nascosti e Hvítserkur', base: 'Varmahlíð', ll: [65.553, -19.452], drive: '~7h', km: 470,
       rit: { h: '08:00', dove: 'Davanti all\'alloggio, scarponi ai piedi' },
       stops: [
         { n: 'Trekking lungo il Þingmannaá', c: 'trekking', h: 'mattina', ll: [65.585, -23.025], p: 'Tra cascate e boschi di betulle, lontano da qualsiasi parcheggio affollato.', trek: { km: '~5 km', su: '~250 m', ore: '~2h30', diff: 'Media' } },
@@ -107,7 +107,7 @@ window.TRIP = {
         'Kolugljúfur prende il nome dalla troll Kola, che secondo la leggenda viveva nel canyon.'
       ] },
 
-    { d: '2027-09-13', art: 'geotermia', t: 'Le cascate del Nord', base: 'Húsavík', ll: [66.045, -17.338], drive: '~4h',
+    { d: '2027-09-13', art: 'geotermia', t: 'Le cascate del Nord', base: 'Húsavík', ll: [66.045, -17.338], drive: '~5h45', km: 345,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, bagagli in auto' },
       stops: [
         { n: 'Akureyri', c: 'citta', ll: [65.683, -18.100], p: 'La "capitale del Nord": caffè e spesa.' },
@@ -122,12 +122,12 @@ window.TRIP = {
         'Vicino a Krafla c\'è una centrale geotermica: in Islanda quasi tutte le case sono scaldate con l\'acqua calda della terra.'
       ] },
 
-    { d: '2027-09-14', art: 'balena', t: 'Balene e Dettifoss', base: 'Jökuldalur', ll: [65.200, -15.200], drive: '~3h',
+    { d: '2027-09-14', art: 'balena', t: 'Balene e Dettifoss', base: 'Jökuldalur', ll: [65.200, -15.200], drive: '~3h', km: 210,
       rit: { h: '08:45', dove: 'Al porto di Húsavík, vestiti a strati' },
       stops: [
         { n: 'Whale watching a Húsavík', foto: 'husavik', c: 'fauna', h: '09:00', ll: [66.045, -17.345], p: 'Gruppo A: uscita in barca di tre ore alla ricerca delle balene nella baia di Skjálfandi.',
           opt: { id: 'balene', prezzo: 'circa 90–120 € a persona', entro: 'Da confermare al saldo: i posti sono limitati', alt: 'Gruppo B: trekking sulla collina Húsavíkurfjall, con vista sulla baia, e passeggiata fino al faro di Húsavíkurhöfði.' }, s: 'check', why: 'a settembre la prima uscita può essere alle 9:45' },
-        { n: 'Húsavíkurfjall e faro', c: 'trekking', h: '09:00', ll: [66.050, -17.300], p: 'Gruppo B: salita sulla collina sopra il paese e passeggiata fino al faro.', trek: { km: '~6 km', su: '~400 m', ore: '~3 h', diff: 'Media' } },
+        { n: 'Húsavíkurfjall e faro', c: 'trekking', h: '09:00', noKm: true, ll: [66.050, -17.300], p: 'Gruppo B: salita sulla collina sopra il paese e passeggiata fino al faro.', trek: { km: '~6 km', su: '~400 m', ore: '~3 h', diff: 'Media' } },
         { n: 'Dettifoss', foto: 'dettifoss', c: 'cascata', h: 'pomeriggio', ll: [65.815, -16.385], p: 'La cascata più potente d\'Europa. Spruzzi ovunque: giacca impermeabile.' },
         { n: 'Cascata di Rjúkandi', c: 'cascata', ll: [65.390, -15.410], p: 'Una breve sosta lungo la strada verso est.' },
         { n: 'Serata libera in Jökuldalur', c: 'natura', h: 'sera', ll: [65.200, -15.200], p: 'Notte vicino al canyon di Stuðlagil. Con cielo sereno, uscita a caccia di aurora boreale.', s: 'check', why: 'pochi alloggi in zona: prenotare presto' }
@@ -139,7 +139,7 @@ window.TRIP = {
         'A Húsavík c\'è un monumento agli astronauti Apollo, che negli anni Sessanta si allenarono negli Highlands qui vicino.'
       ] },
 
-    { d: '2027-09-15', art: 'basalto', t: 'Stuðlagil e la costa orientale', base: 'Hoffell', ll: [64.395, -15.338], drive: '~5h',
+    { d: '2027-09-15', art: 'basalto', t: 'Stuðlagil e la costa orientale', base: 'Hoffell', ll: [64.395, -15.338], drive: '~5h30', km: 360,
       rit: { h: '07:50', dove: 'Davanti all\'alloggio, partenza presto per il canyon' },
       stops: [
         { n: 'Canyon di Stuðlagil', foto: 'studlagil', c: 'canyon', h: '08:30', ll: [65.164, -15.302], p: 'Dal parcheggio di Stuðlafoss, lato est, si scende fino al fiume turchese tra colonne di basalto perfette, passando per la cascata di Stuðlafoss.', trek: { km: '~5 km', su: '~150 m', ore: '~2 h', diff: 'Facile' } },
@@ -156,7 +156,7 @@ window.TRIP = {
         'A settembre le notti tornano buie: è il mese in cui riprende la stagione dell\'aurora boreale.'
       ] },
 
-    { d: '2027-09-16', art: 'iceberg', t: 'Jökulsárlón e Skaftafell', base: 'Vík', ll: [63.419, -19.006], drive: '~4h',
+    { d: '2027-09-16', art: 'iceberg', t: 'Jökulsárlón e Skaftafell', base: 'Vík', ll: [63.419, -19.006], drive: '~4h30', km: 285,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, bagagli in auto' },
       stops: [
         { n: 'Laguna del Hoffellsjökull', c: 'ghiacciaio', h: '08:40', ll: [64.418, -15.370], p: 'Una piccola laguna glaciale, a pochi minuti dall\'alloggio.' },
@@ -175,7 +175,7 @@ window.TRIP = {
         'Il ponte sullo Skeiðará, vicino a Skaftafell, aprì il 14 luglio 1974: chiuse l\'anello della Ring Road.'
       ] },
 
-    { d: '2027-09-17', art: 'cascatais', t: 'Il Sud, nel modo giusto', base: 'Selfoss', ll: [63.934, -21.000], drive: '~4h',
+    { d: '2027-09-17', art: 'cascatais', t: 'Il Sud, nel modo giusto', base: 'Selfoss', ll: [63.934, -21.000], drive: '~4h30', km: 280,
       rit: { h: '08:00', dove: 'Davanti all\'alloggio, presto per battere i pullman' },
       stops: [
         { n: 'Dyrhólaey', foto: 'dyrholaey', c: 'scogliera', ll: [63.402, -19.129], p: 'L\'arco di roccia sul mare, dal belvedere sopra il faro.' },
@@ -192,7 +192,7 @@ window.TRIP = {
         'A Reynisfjara le onde anomale arrivano senza preavviso molto più in alto delle altre: ci sono stati incidenti anche mortali.'
       ] },
 
-    { d: '2027-09-18', art: 'rientro', t: 'Bagno caldo e rientro', base: '', ll: [63.985, -22.605], drive: '~1h30',
+    { d: '2027-09-18', art: 'rientro', t: 'Bagno caldo e rientro', base: '', ll: [63.985, -22.605], drive: '~2h30', km: 120,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, costume nello zaino e bagagli in auto' },
       stops: [
         { n: 'Reykjadalur', foto: 'reykjadalur', c: 'bagno', h: 'mattina', ll: [64.042, -21.215], p: 'La "valle del vapore": si cammina fino a un fiume di acqua calda in mezzo alle montagne e ci si immerge.', trek: { km: '~7 km', su: '~300 m', ore: '~2h30', diff: 'Media' } },

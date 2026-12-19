@@ -44,7 +44,7 @@ window.TRIP = {
   numeri: [['cascate', ['cascata']], ['crateri e vulcani', ['vulcano']], ['bagni caldi', ['bagno']], ['canyon', ['canyon']]],
 
   days: [
-    { d: '2027-08-30', art: 'grotta', t: 'Crateri e la prima grotta di lava', base: 'Stykkishólmur', ll: [65.075, -22.727], drive: '~3h30',
+    { d: '2027-08-30', art: 'grotta', t: 'Crateri e la prima grotta di lava', base: 'Stykkishólmur', ll: [65.075, -22.727], drive: '~5h45', km: 370,
       stops: [
         { n: 'Atterraggio a Keflavík', c: 'volo', h: 'mattina', ll: [63.985, -22.605], p: 'Volo Wizz Air da Milano Malpensa delle 5:55, arrivo in prima mattina. Ritiro dei due fuoristrada e si parte subito verso nord.', s: 'check', why: 'volo e auto da prenotare' },
         { n: 'Cratere di Grábrók e cascata di Glanni', foto: 'grabrok', c: 'vulcano', ll: [64.770, -21.545], p: 'Una scalinata di legno porta in pochi minuti sul bordo del cratere, con vista sui campi di lava. A due passi, la piccola cascata di Glanni.' },
@@ -62,7 +62,7 @@ window.TRIP = {
         'In Islanda si guida sempre con i fari accesi, anche a mezzogiorno d\'estate: è obbligatorio.'
       ] },
 
-    { d: '2027-08-31', art: 'scogliere', t: 'Traghetto e scogliere di Látrabjarg', base: 'Patreksfjörður', ll: [65.596, -23.995], drive: '~2h + traghetto',
+    { d: '2027-08-31', art: 'scogliere', t: 'Traghetto e scogliere di Látrabjarg', base: 'Patreksfjörður', ll: [65.596, -23.995], drive: '~2h15 + traghetto', km: 145,
       rit: { h: '08:00', dove: 'Al porto di Stykkishólmur, auto in fila per l\'imbarco' },
       stops: [
         { n: 'Isoletta di Súgandisey', c: 'natura', h: 'presto', ll: [65.079, -22.729], p: 'Una scalinata sopra il porto porta al faro: vista sulla baia di Breiðafjörður e sulle sue isolette.' },
@@ -80,7 +80,7 @@ window.TRIP = {
         'La baia di Breiðafjörður ha migliaia di isole e isolotti.'
       ] },
 
-    { d: '2027-09-01', art: 'cascatais', t: 'Dynjandi e acqua calda', base: 'Drangsnes', ll: [65.689, -21.444], drive: '~5h',
+    { d: '2027-09-01', art: 'cascatais', t: 'Dynjandi e acqua calda', base: 'Drangsnes', ll: [65.689, -21.444], drive: '~4h30', km: 310,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, bagagli in auto' },
       stops: [
         { n: 'Dynjandi', foto: 'dynjandi', c: 'cascata', ll: [65.733, -23.200], p: 'La regina dei Fiordi Occidentali: una cascata a gradini larga 30 metri in cima e 60 alla base. Il sentiero sale lungo le cascate più piccole fino ai suoi piedi.', trek: { km: '~1,5 km', su: '~100 m', ore: '~1 h', diff: 'Facile' } },
@@ -96,7 +96,7 @@ window.TRIP = {
         'In Islanda le piscine e le vasche pubbliche hanno una regola ferrea: doccia completa, senza costume, prima di entrare.'
       ] },
 
-    { d: '2027-09-02', art: 'basalto', t: 'Basalti, saghe e case di torba', base: 'Varmahlíð', ll: [65.553, -19.452], drive: '~5h',
+    { d: '2027-09-02', art: 'basalto', t: 'Basalti, saghe e case di torba', base: 'Varmahlíð', ll: [65.553, -19.452], drive: '~6h30', km: 420,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, bagagli in auto' },
       stops: [
         { n: 'Borgarvirki', c: 'storia', ll: [65.493, -20.600], p: 'Una fortezza naturale di basalto in cima a una collina, rinforzata con muri di pietra. Pochi minuti di salita per una vista su tutta la valle.' },
@@ -112,7 +112,7 @@ window.TRIP = {
         'Le colonne di basalto si formano quando la lava si raffredda lentamente e si spacca in prismi, spesso a sei lati.'
       ] },
 
-    { d: '2027-09-03', art: 'geotermia', t: 'Il mondo vulcanico del Mývatn', base: 'Mývatn', ll: [65.645, -16.915], drive: '~3h',
+    { d: '2027-09-03', art: 'geotermia', t: 'Il mondo vulcanico del Mývatn', base: 'Mývatn', ll: [65.645, -16.915], drive: '~4h45', km: 215,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, bagagli in auto' },
       stops: [
         { n: 'Akureyri', c: 'citta', ll: [65.683, -18.100], p: 'La "capitale del Nord": pausa per un caffè e per la spesa.' },
@@ -152,7 +152,7 @@ window.TRIP = {
         'L\'ultima eruzione di Askja risale all\'autunno del 1961.'
       ] },
 
-    { d: '2027-09-05', art: 'cascatais', t: 'Dettifoss e i canyon del Nord', base: 'Akureyri', ll: [65.683, -18.100], drive: '~4h',
+    { d: '2027-09-05', art: 'cascatais', t: 'Dettifoss e i canyon del Nord', base: 'Akureyri', ll: [65.683, -18.100], drive: '~4h15', km: 265,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, bagagli in auto' },
       stops: [
         { n: 'Dettifoss, sponda est', foto: 'dettifoss', c: 'cascata', ll: [65.815, -16.385], p: 'La cascata più potente d\'Europa, dalla sponda meno frequentata e più vicina al salto. Attenzione agli spruzzi: le rocce sono scivolose.' },
@@ -168,7 +168,7 @@ window.TRIP = {
         'A Húsavík c\'è il monumento agli astronauti che si allenarono negli Highlands prima delle missioni Apollo.'
       ] },
 
-    { d: '2027-09-06', art: 'riolite', t: 'Kjölur e Kerlingarfjöll', base: 'Kerlingarfjöll', ll: [64.684, -19.304], drive: '~4h30',
+    { d: '2027-09-06', art: 'riolite', t: 'Kjölur e Kerlingarfjöll', base: 'Kerlingarfjöll', ll: [64.684, -19.304], drive: '~7h45', km: 315,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, con il serbatoio pieno' },
       stops: [
         { n: 'Pista di Kjölur', c: 'pista', ll: [65.000, -19.500], p: 'Si attraversa l\'isola da nord a sud tra i ghiacciai Langjökull e Hofsjökull. Pista sterrata, senza guadi: niente distributori per oltre 150 km.', s: 'check', why: 'apertura della pista da controllare su umferdin.is' },
@@ -184,7 +184,7 @@ window.TRIP = {
         'La riolite è una roccia vulcanica chiara: con zolfo e minerali si colora di giallo, arancio e rosa.'
       ] },
 
-    { d: '2027-09-07', art: 'riolite', t: 'Gullfoss e Landmannalaugar', base: 'Keflavík', ll: [64.002, -22.560], drive: '~6h',
+    { d: '2027-09-07', art: 'riolite', t: 'Gullfoss e Landmannalaugar', base: 'Keflavík', ll: [64.002, -22.560], drive: '~8h', km: 465, kmVia: [[1, 64.170, -19.120]],
       rit: { h: '08:00', dove: 'Davanti alle baite, bagagli in auto' },
       stops: [
         { n: 'Gullfoss', foto: 'gullfoss', c: 'cascata', ll: [64.326, -20.121], p: 'La "cascata d\'oro", che scende in due salti dentro una gola: l\'unica concessione al Sud classico.' },
@@ -199,7 +199,7 @@ window.TRIP = {
         'Laugahraun è una colata di ossidiana, il vetro vulcanico nero che si forma quando la lava si raffredda in fretta.'
       ] },
 
-    { d: '2027-09-08', art: 'rientro', t: 'Rientro', base: '', ll: [63.985, -22.605], drive: '~15 min',
+    { d: '2027-09-08', art: 'rientro', t: 'Rientro', base: '', ll: [63.985, -22.605], drive: '~15 min', km: 4,
       stops: [
         { n: 'Riconsegna delle auto e volo per Milano', c: 'volo', h: '09:00', ll: [63.985, -22.605], p: 'Sveglia presto, auto riconsegnate e volo del mattino per Malpensa.', s: 'check', why: 'volo da prenotare' }
       ],
