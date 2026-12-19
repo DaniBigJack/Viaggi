@@ -1686,7 +1686,7 @@ function renderInfo() {
   if (Store.mode === 'firebase' && !isOrg()) h += `<p class="small mute" style="margin-top:22px">Sei l'organizzatore? <button class="lnk" type="button" data-act="org-login">Accedi con Google</button></p>`;
   h += pushHTML();
   h += installHTML();
-  h += `<p class="ver">Versione ${esc(T.versione)}${Store.mode === 'firebase' ? '' : ' · prototipo'}. Orari e aperture segnati "da verificare" vanno confermati più vicino alla partenza. Previsioni meteo: <a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a> (yr.no), licenza CC BY 4.0.</p>`;
+  h += `<p class="ver">Versione ${esc(T.versione)}${Store.mode === 'firebase' ? '' : ' · prototipo'}. Orari e aperture segnati "da verificare" vanno confermati più vicino alla partenza. Previsioni meteo: <a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a> (yr.no), licenza CC BY 4.0.</p><p class="ver" style="margin-top:8px">App <span data-appver>—</span> · <button type="button" class="lnk" data-agg>Controlla aggiornamenti</button></p>`;
   el.innerHTML = h;
   const nok = $('#nok'), eur = $('#eur'), rt = $('#rate');
   if (nok) { const fromN = () => eur.value = r2((+nok.value || 0) / (+rt.value || 1)), fromE = () => nok.value = r2((+eur.value || 0) * (+rt.value || 1));

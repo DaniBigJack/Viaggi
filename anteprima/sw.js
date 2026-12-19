@@ -1,7 +1,7 @@
 // Service worker: tiene l'app sul telefono per usarla anche senza rete.
 // Il numero di versione cambia a ogni pubblicazione: il telefono scarica la nuova versione
 // e l'app mostra "Nuova versione disponibile".
-const VERSION = 'bc12cfdd4b';
+const VERSION = 'fb1730880a';
 const CACHE = 'viaggi-' + VERSION;
 const FILES = [
   "./",
@@ -23,6 +23,7 @@ const FILES = [
   "./manifest.webmanifest",
   "./pwa.js",
   "./store.js",
+  "./sw-template.js",
   "./trips/croazia-2027/mapdata.js",
   "./trips/croazia-2027/trip.js",
   "./trips/islanda-agosto-2027/mapdata.js",
@@ -47,7 +48,11 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('viaggi-') && k !== CACHE && !k.startsWith('viaggi-font') && !['viaggi-img', 'viaggi-map', 'viaggi-lib'].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-self.addEventListener('message', e => { if (e.data === 'aggiorna') self.skipWaiting(); });
+self.addEventListener('message', e => {
+  if (e.data === 'aggiorna') self.skipWaiting();
+  // L'app chiede quale versione è installata (per "Controlla aggiornamenti")
+  if (e.data === 'versione' && e.ports && e.ports[0]) e.ports[0].postMessage(VERSION);
+});
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;

@@ -24,6 +24,7 @@
   <div class="hubin">${guest ? '<p class="guestintro">Sei <b>ospite</b>: puoi girare in tutti i viaggi, giocare, aggiungere spese e foto di prova. Quello che fai resta su questo telefono e non arriva mai al viaggio vero. Scegli un viaggio:</p>' : ''}${mine.length ? mine.map(card).join('') : `<p class="mute">Qui compaiono i viaggi in cui sei entrato. Per entrare in un viaggio apri il link d'invito che ti ha mandato l'organizzatore.</p>`}
   ${guest ? '<p class="small mute" style="margin-top:28px"><a href="?esci">Esci dalla modalità ospite</a></p>' : ''}${!org && !guest && first ? `<p class="small mute" style="margin-top:28px">Sei l'organizzatore? <a href="?v=${first.id}#info">Apri un viaggio</a> e accedi con Google: da quel momento qui vedi tutti i viaggi.</p>` : ''}</div>`;
   if (org || guest) box.querySelector('.hubin').insertAdjacentHTML('beforeend', `<div class="hubmode" role="group" aria-label="Sfondo">Sfondo: ${Object.entries(MODI).map(([k, n]) => `<button type="button" data-modo="${k}" aria-pressed="${k === modo}">${n}</button>`).join('')}</div>`);
+  box.querySelector('.hubin').insertAdjacentHTML('beforeend', '<p class="hubver">App <span data-appver>—</span> · <button type="button" class="lnk" data-agg>Controlla aggiornamenti</button></p>');
   document.body.prepend(box);
   const bg = document.createElement('div'); bg.className = 'hubbg'; bg.setAttribute('aria-hidden', 'true'); document.body.prepend(bg);
   const avvia = () => window.hubSfondo && window.hubSfondo(bg, mine, modo);
