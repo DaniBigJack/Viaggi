@@ -1,4 +1,4 @@
-// Dati del viaggio: Norvegia 2027 (esplorativo, 26 maggio – 5 giugno).
+// Dati del viaggio: Norway Expedition (esplorativo, 26 maggio – 5 giugno).
 // Per un nuovo viaggio si copia questo file e si cambiano solo i dati.
 //
 // Tappa: n nome · ll [lat,lng] · c categoria · h orario · p descrizione
@@ -10,7 +10,7 @@
 window.TRIP = {
   id: 'no27',
   versione: '1.0',
-  titolo: 'Norvegia 2027',
+  titolo: 'Norway Expedition',
   motto: 'fiordi, cascate, ghiacciai',
   start: '2027-05-26',
   end: '2027-06-05',
@@ -35,7 +35,7 @@ window.TRIP = {
   ],
   prossimi: [
     { t: 'Croazia', d: '22–29 giugno 2027', p: 'Krka, Plitvice, Skradin e Zagabria' },
-    { t: 'Norvegia Occidentale', d: '1–11 ottobre 2027', p: 'Lo stesso giro, in autunno e in gruppo' }
+    { t: 'Norvegia Occidentale', d: '24 settembre – 4 ottobre 2027', p: 'Lo stesso giro, in autunno e in gruppo' }
   ],
   categorie: {
     cascata: 'Cascata', ghiacciaio: 'Ghiacciaio', traghetto: 'Traghetto', panorama: 'Panorama',

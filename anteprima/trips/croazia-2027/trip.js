@@ -35,7 +35,7 @@ window.TRIP = {
     { id: 'daniele', nome: 'Daniele', org: true }
   ],
   prossimi: [
-    { t: 'Norvegia Occidentale', d: '1–11 ottobre 2027', p: 'Preikestolen, Sognefjord, Geiranger e Trollstigen' }
+    { t: 'Norvegia Occidentale', d: '24 settembre – 4 ottobre 2027', p: 'Preikestolen, Sognefjord, Geiranger e Trollstigen' }
   ],
   categorie: {
     lago: 'Lago', cascata: 'Cascata', grotta: 'Grotta', canyon: 'Canyon', fortezza: 'Fortezza',

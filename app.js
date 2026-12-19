@@ -567,7 +567,7 @@ function renderOggi() {
     if (me && !fb) h += `<button class="nudge" type="button" data-act="feedback"><span><b>Com'è andata?</b><br><span class="small mute">Due minuti per dirci cosa ti è piaciuto e cosa cambiare</span></span><span class="n">→</span></button>`;
     else if (fb) h += `<p class="mute small" style="margin-top:14px">Grazie per il tuo feedback.</p>`;
     h += nudgesHTML() + newsHTML();
-    h += `<h2>Le prossime partenze</h2>${T.prossimi.map(p => `<div class="card"><b>${esc(p.t)}</b> · <span class="mute">${esc(p.d)}</span><br>${esc(p.p)}</div>`).join('')}`;
+    if ((T.prossimi || []).length) h += `<h2>Le prossime partenze</h2>${T.prossimi.map(p => `<div class="card"><b>${esc(p.t)}</b> · <span class="mute">${esc(p.d)}</span><br>${esc(p.p)}</div>`).join('')}`;
   }
   el.innerHTML = h;
   reelMount(el);

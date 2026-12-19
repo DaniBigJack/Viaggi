@@ -33,7 +33,7 @@ window.TRIP = {
   ],
   prossimi: [
     { t: 'Islanda Ring Road', d: '9–18 settembre 2027', p: 'Il giro completo dell\'isola, Fiordi Occidentali compresi' },
-    { t: 'Norvegia Occidentale', d: '1–11 ottobre 2027', p: 'Preikestolen, Sognefjord, Geiranger e Trollstigen' }
+    { t: 'Norvegia Occidentale', d: '24 settembre – 4 ottobre 2027', p: 'Preikestolen, Sognefjord, Geiranger e Trollstigen' }
   ],
   categorie: {
     cascata: 'Cascata', vulcano: 'Vulcano', geotermia: 'Geotermia', grotta: 'Grotta', scogliera: 'Scogliera',
