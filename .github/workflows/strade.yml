@@ -1,0 +1,25 @@
+# Ogni mezz'ora: condizioni delle strade in Islanda (Vegagerðin) per i percorsi dei viaggi.
+# Il risultato va nel ramo "dati" (un solo file, senza storico), che l'app legge da raw.githubusercontent.com.
+name: Strade Islanda
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: strade
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica le condizioni
+        run: python3 tools/strade/aggiorna_is.py /tmp/strade-is.json
+      - name: Pubblica nel ramo dati
+        run: |
+          mkdir /tmp/dati && cd /tmp/dati && git init -q -b dati
+          cp /tmp/strade-is.json .
+          git config user.name "strade-bot" && git config user.email "actions@users.noreply.github.com"
+          git add strade-is.json && git commit -qm "Strade Islanda $(date -u +%FT%RZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dati
