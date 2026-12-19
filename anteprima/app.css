@@ -731,3 +731,4 @@ body.hubdark .hub a:not(.hubc){color:#ffd0b5}
 .lnk{background:none;border:0;padding:6px 0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;min-height:32px}
 .lnk:disabled{text-decoration:none;opacity:.85}
 .hubver{font-size:12.5px;color:rgba(255,255,255,.6);margin:22px 0 0;text-align:center}
+.seg.tema{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}

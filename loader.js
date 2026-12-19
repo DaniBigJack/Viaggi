@@ -1,3 +1,11 @@
+// Tema chiaro / scuro: "auto" segue il telefono; la scelta resta su questo dispositivo. Si applica subito, prima che la pagina si veda.
+(function () {
+  const set = t => { const r = document.documentElement; if (t === 'chiaro') r.dataset.theme = 'light'; else if (t === 'scuro') r.dataset.theme = 'dark'; else delete r.dataset.theme; };
+  let t = null; try { t = localStorage.getItem('tema'); } catch (e) {}
+  set(t);
+  window.temaSet = v => { try { v === 'auto' ? localStorage.removeItem('tema') : localStorage.setItem('tema', v); } catch (e) {} set(v); };
+  window.temaGet = () => { try { return localStorage.getItem('tema') || 'auto'; } catch (e) { return 'auto'; } };
+})();
 // Sceglie quale viaggio aprire e carica i suoi file prima del resto dell'app.
 // Ordine: ?v=ID nel link → vecchio link d'invito (?k= senza viaggio) → ultimo viaggio aperto su questo telefono
 // → l'unico viaggio in cui si è entrati. Se c'è da scegliere (o con ?viaggi) si apre l'elenco "I miei viaggi".

@@ -1642,6 +1642,8 @@ function renderInfo() {
   h += t ? `<div class="person">${av(me).replace('class="av"', 'class="av"')}<span style="flex:1"><b>${esc(t.nome)}</b>${t.org ? ' <span class="tag ok">organizzatore</span>' : ''}<br><span class="small mute">L'app ricorda chi sei su questo dispositivo</span></span><button class="btn sec" type="button" data-act="who">Cambia</button></div>
   <label class="switch"><input type="checkbox" data-act="consent" ${cons ? 'checked' : ''}><span><b>Le mie foto possono essere usate per raccontare i viaggi</b><br><span class="small mute">Su Instagram e nei materiali dei prossimi viaggi. Puoi cambiare idea quando vuoi.</span></span></label>`
     : `<button class="btn" type="button" data-act="who">Dimmi chi sei</button>`;
+  const tm = window.temaGet ? temaGet() : 'auto';
+  h += `<h3 style="margin-top:20px">Aspetto</h3><div class="seg tema" role="group" aria-label="Tema dell'app">${[['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']].map(([k, n]) => `<button type="button" data-act="tema" data-k="${k}" aria-pressed="${k === tm}">${n}</button>`).join('')}</div><p class="small mute" style="margin:4px 0 0">Automatico segue l'impostazione del telefono.</p>`;
   h += `<h2>Chi viaggia</h2>${l.map(p => `<div class="person">${av(p.id)}<span style="flex:1"><b>${esc(p.nome)}</b>${p.org ? ' <span class="tag ok">organizzatore</span>' : ''}</span>${isOrg() && p.id !== me ? `<button class="btn ghost" type="button" data-act="tr-del" data-id="${esc(p.id)}">Togli</button>` : ''}</div>`).join('')}
   ${isOrg() ? `<button class="btn sec" type="button" data-act="tr-add" style="margin-top:10px">+ Aggiungi viaggiatore</button>` : ''}`;
   if (isOrg()) h += `<h2>Prenotazioni</h2><ul class="book">${T.prenotazioni.map(([a, b, s, x]) => `<li><b>${esc(a)}</b><small>${esc(b)}</small><span class="tag ${s}">${esc(x)}</span></li>`).join('')}</ul>`;
@@ -2109,6 +2111,7 @@ document.addEventListener('click', async e => {
   const act = a.dataset.act, i = +a.dataset.i;
   switch (act) {
     case 'preview': preview = i; renderOggi(); break;
+    case 'tema': if (window.temaSet) { temaSet(a.dataset.k); a.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === a)); } break;
     case 'g-mis': misSheet(); break;
     case 'g-quiz': if (me) quizSheet(); break;
     case 'g-bingo': if (me) bingoSheet(); break;
