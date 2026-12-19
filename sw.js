@@ -1,11 +1,10 @@
 // Service worker: tiene l'app sul telefono per usarla anche senza rete.
 // Il numero di versione cambia a ogni pubblicazione: il telefono scarica la nuova versione
 // e l'app mostra "Nuova versione disponibile".
-const VERSION = 'bb69ea8a8f';
+const VERSION = '88a6d49965';
 const CACHE = 'viaggi-' + VERSION;
 const FILES = [
   "./",
-  "./.github/workflows/strade.yml",
   "./app.css",
   "./app.js",
   "./art.js",
@@ -36,7 +35,10 @@ const FILES = [
 
 self.addEventListener('install', e => {
   // cache: 'reload' = sempre dal server, mai dalla cache del browser (altrimenti un aggiornamento può salvare file vecchi)
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))));
+  // Un file mancante non deve bloccare l'aggiornamento: si fallisce solo se manca un file indispensabile
+  const CORE = ['./', './index.html', './app.js', './app.css', './loader.js', './store.js', './viaggi.js'];
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(u => c.add(new Request(u, { cache: 'reload' })).then(() => null, () => u))))
+    .then(miss => { const bad = miss.filter(u => u && CORE.includes(u)); if (bad.length) throw new Error('mancano ' + bad.join(', ')); }));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('viaggi-') && k !== CACHE && !k.startsWith('viaggi-font') && !['viaggi-img', 'viaggi-map', 'viaggi-lib'].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));

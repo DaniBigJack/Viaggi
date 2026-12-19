@@ -7,7 +7,7 @@ SKIP_DIRS = {'.git', 'tools', 'rules', 'anteprima', 'node_modules', 'test'}
 SKIP = {'sw.js', 'README.md', '.gitignore', '.nojekyll', 'firebase.json', '.firebaserc'}
 files, h = [], hashlib.sha256()
 for d, ds, fs in os.walk(root):
-    ds[:] = sorted(x for x in ds if x not in SKIP_DIRS)
+    ds[:] = sorted(x for x in ds if x not in SKIP_DIRS and not x.startswith('.'))   # cartelle nascoste: GitHub Pages non le pubblica
     for f in sorted(fs):
         if f in SKIP or f.startswith('.'): continue
         p = os.path.join(d, f)
