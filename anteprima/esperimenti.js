@@ -204,10 +204,31 @@
     };
     if (!auroraRaf) auroraRaf = requestAnimationFrame(frame);
   }
+  // ——— leggibilità sugli sfondi movimentati: il testo appoggiato direttamente sullo sfondo riceve un alone del colore della pagina ———
+  // (quello sulle schede e sui pulsanti ha già il suo fondo e resta com'è). Si ricontrolla dopo ogni disegno della sezione, quando il telefono è libero.
+  const hasBg = e => { const st = getComputedStyle(e), c = st.backgroundColor; return st.backgroundImage !== 'none' || (!!c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c)); };
+  let looseRun = 0;
+  function tagLoose() {   // a pezzetti, solo quando il telefono è libero, così non rallenta mai lo scorrimento
+    const main = document.querySelector('main'); if (!main || !root.classList.contains('bgfx')) return;
+    const run = ++looseRun, memo = new Map(), list = [];
+    main.querySelectorAll('*').forEach(e => { if (e.namespaceURI !== 'http://www.w3.org/1999/xhtml' || !e.firstChild) return; for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { list.push(e); break; } });
+    const onBg = e => { const path = []; let a = e, res = true;
+      while (a && a !== main) { if (memo.has(a)) { res = memo.get(a); break; } path.push(a); if (hasBg(a)) { res = false; break; } a = a.parentElement; }
+      path.forEach(x => memo.set(x, res)); return res; };
+    let i = 0;
+    const step = dl => { if (run !== looseRun) return; const end = performance.now() + 6;
+      while (i < list.length && (dl && dl.timeRemaining ? dl.timeRemaining() > 1 : performance.now() < end)) { const e = list[i++]; if (e.isConnected) e.classList.toggle('esp-onbg', onBg(e)); }
+      if (i < list.length) idle(step); };
+    step();
+  }
+  let looseT = 0; const looseSoon = () => { clearTimeout(looseT); looseT = setTimeout(() => idle(tagLoose), 150); };
+  try { const mo = new MutationObserver(m => { if (m.some(r => !(r.target.closest && r.target.closest('.bk')))) looseSoon(); }); const mm = document.querySelector('main'); if (mm) mo.observe(mm, { childList: true, subtree: true }); } catch (e) {}
+
   function applyBg() {
     const v = lsG('sfondo2', 'semplice');
     BGS.forEach(([k]) => root.classList.toggle('bg-' + k, k === v && k !== 'semplice'));
     root.classList.toggle('bgfx', v === 'foto' || v === 'disegno' || v === 'aurora');
+    looseSoon();
     root.classList.remove('bgx');
     const n = sect();
     if (v === 'foto') showBg(`url(sfondi/${PHOTOS[n % PHOTOS.length]}-${innerWidth > innerHeight ? 'l' : 'p'}.webp)`);
