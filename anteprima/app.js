@@ -240,13 +240,13 @@ function quotaState(tid) {
 }
 
 // ——— testata e punti ———
-const SYNC = { local: 'Demo', connecting: 'Connessione…', slow: 'In attesa…', db: 'Condiviso', error: 'Offline', offline: 'Offline', join: 'Invito' };
+const SYNC = { local: 'Demo', connecting: 'Connessione…', slow: 'In attesa…', db: 'Condiviso', error: 'Non collegato', offline: 'Offline', join: 'Invito' };
 function renderHeader() {
   if (myTrips().length > 1) $('#ttl').innerHTML = `<button type="button" class="ttlbtn" data-act="trips" aria-haspopup="dialog" aria-label="${esc(T.titolo)}: cambia viaggio"><span>${esc(T.titolo)}</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
   else $('#ttl').textContent = T.titolo;
   $('#motto').textContent = T.motto;
   $('#hubbtn').hidden = !isOrg() || !!window.OSPITE;   // solo l'organizzatore: torna all'elenco dei viaggi
-  const s = $('#sync'); s.textContent = Store.readonly ? 'Sola lettura' : SYNC[Store.status] || 'Demo'; s.classList.toggle('on', Store.status === 'db');
+  const s = $('#sync'); s.textContent = Store.readonly ? 'Sola lettura' : window.OSPITE && Store.status === 'local' ? 'Ospite' : SYNC[Store.status] || 'Demo'; s.classList.toggle('on', Store.status === 'db');
   const b = $('#mebtn'); const t = meT();
   b.textContent = t ? ini(t.nome) : '?'; b.style.background = t ? colorOf(me) : 'transparent';
   const seenA = ls('seenAvvisi') || 0, seenF = ls('seenFoto') || 0;
@@ -257,7 +257,7 @@ function renderHeader() {
   document.title = T.titolo;
 }
 $('#sync').onclick = () => toast(Store.mode === 'firebase'
-  ? ({ db: 'Tutto sincronizzato con il gruppo.', offline: 'Senza rete: puoi usare l\'app e aggiungere spese, si sincronizza appena torna il segnale.', error: 'Senza rete: quello che aggiungi si sincronizza appena torna il segnale.', join: 'Serve il link d\'invito dell\'organizzatore.' }[Store.status] || 'Collegamento in corso…')
+  ? ({ db: 'Tutto sincronizzato con il gruppo.', offline: 'Senza rete: puoi usare l\'app e aggiungere spese, si sincronizza appena torna il segnale.', error: navigator.onLine ? 'Non riesco a collegarmi al server del viaggio: quello che aggiungi resta sul telefono e si sincronizza appena il collegamento torna.' : 'Senza rete: quello che aggiungi si sincronizza appena torna il segnale.', join: 'Serve il link d\'invito dell\'organizzatore.' }[Store.status] || 'Collegamento in corso…')
   : Store.mode === 'db'
   ? 'I dati sono condivisi con chi ha accesso a questa pagina su claude.ai.'
   : window.OSPITE ? 'Modalità ospite: quello che fai resta su questo telefono e non arriva al viaggio vero.'
@@ -1226,7 +1226,7 @@ function speseHTML() {
   h += `<h2>Movimenti</h2>${Object.keys(groups).sort().reverse().map(dt => `<p class="dh">${esc(dayIdx(dt) >= 0 ? dayLabel(dayIdx(dt)) : fmtD(dt))}</p>${groups[dt].sort((a, b) => b.t - a.t).map(e => {
     if (e.tipo === 'saldo') { const to = Object.keys(e.split || {})[0]; return `<button class="exp" type="button" data-act="exp-edit" data-id="${esc(e.id)}"><span class="ic" style="background:var(--mute)">↔</span><span><b>${esc(nameOf(e.by))} ha dato ${fmtE(e.amt)} a ${esc(nameOf(to))}</b><small>Pareggio</small></span><span class="amt">${fmtE(e.amt)}</span></button>`; }
     const c = CAT[e.cat] || CAT.altro, n = Object.keys(e.split || {}).length;
-    return `<button class="exp" type="button" data-act="exp-edit" data-id="${esc(e.id)}"><span class="ic" style="background:${c[2]}">${esc(c[1].slice(0, 2))}</span><span><b>${esc(e.desc)}</b><small>Pagato da ${esc(nameOf(e.by))} · ${n === l.length ? 'diviso tra tutti' : 'diviso tra ' + n}${e.foto ? ' · con scontrino' : ''}${e.demo ? ' · esempio' : ''}</small></span><span class="amt">${e.cur === 'EUR' ? fmtE(e.amt) : fmtK(e.amt)}${e.cur !== 'EUR' ? `<small>${fmtE(toEur(e.amt, e.cur, e.r))}</small>` : ''}</span></button>`;
+    return `<button class="exp" type="button" data-act="exp-edit" data-id="${esc(e.id)}"><span class="ic" style="background:${c[2]}">${esc(c[1].slice(0, 2))}</span><span><b>${esc(e.desc)}</b><small>Pagato da ${esc(nameOf(e.by))} · ${n === l.length ? 'diviso tra tutti' : n === 1 ? 'solo per ' + esc(nameOf(Object.keys(e.split)[0])) : 'diviso tra ' + n}${e.foto ? ' · con scontrino' : ''}${e.demo ? ' · esempio' : ''}</small></span><span class="amt">${e.cur === 'EUR' ? fmtE(e.amt) : fmtK(e.amt)}${e.cur !== 'EUR' ? `<small>${fmtE(toEur(e.amt, e.cur, e.r))}</small>` : ''}</span></button>`;
   }).join('')}`).join('')}`;
   return h + `${EURO ? '' : `<p class="mute small">Le spese in ${esc(T.valuta.nome || VAL)} sono convertite al cambio di 1 € = ${rate().toLocaleString('it-IT')} ${VAL}${isOrg() ? ' (lo cambi in Info → Cambio)' : ''}.</p>`}<button class="btn fab" type="button" data-act="exp-new">+ Spesa</button>`;
 }
@@ -1977,10 +1977,10 @@ function diarioSheet(i) {
 }
 
 // ——— festa per un badge nuovo ———
-let badgeState = null;
+let badgeState = null, badgeMute = false;   // badgeMute: mentre si caricano i dati di esempio, nessuna festa
 function checkBadges() {
   const now = passport().badges.filter(b => b.done).map(b => b.k);
-  if (badgeState) {
+  if (badgeState && !badgeMute) {
     const nw = now.filter(k => !badgeState.includes(k));
     if (nw.length) { const b = passport().badges.find(x => x.k === nw[0]); celebrate(b); }
   }
@@ -2291,7 +2291,9 @@ if (Store.firebase) {
   (async () => {
     if (!tr('ospite')) await Store.put('viaggiatori', 'ospite', { nome: 'Ospite', org: false, ord: 99 });
     me = 'ospite'; ls('me', me);
-    if (T.demo && !ls('demo-ospite')) { ls('demo-ospite', 1); await loadDemo(); }
+    // Il segno "fatto" si mette a caricamento finito: se la pagina si ricarica a metà (primo avvio dell'app offline), si ricarica tutto.
+    // I badge dei dati di esempio diventano il punto di partenza, senza festa.
+    if (T.demo && !ls('demo-ospite')) { badgeMute = true; try { await loadDemo(); ls('demo-ospite', 1); } finally { badgeMute = false; badgeState = null; checkBadges(); } }
     renderAll();
     if (!ls('welcomed')) welcome(() => renderAll()); else if (splashDue()) splash();
   })();

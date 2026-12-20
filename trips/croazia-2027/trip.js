@@ -268,7 +268,6 @@ window.TRIP = {
     ['contanti', 'Un po\' di contanti', 'La grotta Vranjača accetta solo contanti'],
     ['zanzare', 'Antizanzare', 'Laghi e fiumi, soprattutto la sera'],
     ['patente', 'Patente e carta di credito', 'Per chi guida le auto a noleggio'],
-    ['tessera', 'Tessera sanitaria europea', ''],
     ['power', 'Powerbank e cavo per l\'auto', 'Mappe offline sul telefono']
   ],
   prenotazioni: [

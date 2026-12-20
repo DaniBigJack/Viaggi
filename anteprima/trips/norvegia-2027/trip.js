@@ -347,7 +347,6 @@ window.TRIP = {
     ['costume', 'Costume e telo', 'Saune'],
     ['mascherina', 'Mascherina per dormire', 'Il sole tramonta tra le 22 e le 23 e non fa mai buio del tutto'],
     ['patente', 'Patente e carta di credito', 'Servono per il noleggio'],
-    ['tessera', 'Tessera sanitaria europea', ''],
     ['power', 'Powerbank e cavo per l\'auto', 'Mappe offline sul telefono']
   ],
   prenotazioni: [

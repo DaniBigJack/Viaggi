@@ -344,7 +344,6 @@ window.TRIP = {
     ['costume', 'Costume e telo', 'Saune'],
     ['frontale', 'Torcia frontale', 'Il buio arriva verso le 19'],
     ['patente', 'Patente e carta di credito', 'Servono per il noleggio'],
-    ['tessera', 'Tessera sanitaria europea', ''],
     ['power', 'Powerbank e cavo per l\'auto', 'Mappe offline sul telefono']
   ],
   prenotazioni: [
