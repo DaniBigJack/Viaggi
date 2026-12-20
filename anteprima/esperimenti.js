@@ -123,9 +123,30 @@
   }[REG];
   const chapters = () => SC.map(s => ({ ...s, sg: SAGA[s.k] }));
 
-  // ——— texture: carta, cuoio ———
-  root.style.setProperty('--esp-paper', svgURL(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .30  0 0 0 0 .12  0 0 0 .16 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>`));
-  root.style.setProperty('--esp-leather', svgURL(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><filter id="l" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed="4" stitchTiles="stitch" result="n"/><feDiffuseLighting in="n" lighting-color="#fff" surfaceScale="2.2"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting></filter><rect width="100%" height="100%" filter="url(#l)"/></svg>`));
+  // ——— texture: carta e cuoio, disegnate una volta sola in un'immagine (i filtri SVG rallentavano le animazioni) ———
+  function bakeTexture(kind) {
+    const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N;
+    const c = cv.getContext('2d'), img = c.createImageData(N, N), d = img.data;
+    let seed = kind === 'paper' ? 11 : 29; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    // rumore morbido che si ripete senza giunture
+    const G = 32, grid = Array.from({ length: G * G }, rnd), at = (x, y) => grid[((y % G + G) % G) * G + ((x % G + G) % G)];
+    const val = (x, y, s) => { const gx = x / s, gy = y / s, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, sm = t => t * t * (3 - 2 * t);
+      const a = at(x0, y0), b = at(x0 + 1, y0), cc = at(x0, y0 + 1), dd = at(x0 + 1, y0 + 1); return a + (b - a) * sm(fx) + (cc - a) * sm(fy) + (a - b - cc + dd) * sm(fx) * sm(fy); };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      if (kind === 'paper') {
+        const v = val(x, y, 8) * .5 + val(x, y, 2) * .5, grain = rnd();
+        d[i] = 115; d[i + 1] = 76; d[i + 2] = 30; d[i + 3] = Math.round(18 * v + 22 * grain * grain);
+      } else {   // cuoio: piccoli rilievi illuminati da sinistra in alto
+        const h = (x2, y2) => val(x2, y2, 2.2) * .55 + val(x2, y2, .9) * .45, sl = h(x + 1, y + 1) - h(x - 1, y - 1);
+        if (sl > 0) { d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = Math.min(255, Math.round(sl * 70)); } else { d[i] = d[i + 1] = d[i + 2] = 0; d[i + 3] = Math.min(255, Math.round(-sl * 120 + val(x, y, 16) * 22)); }
+      }
+    }
+    c.putImageData(img, 0, 0);
+    return 'url(' + cv.toDataURL('image/png') + ')';
+  }
+  root.style.setProperty('--esp-paper', bakeTexture('paper'));
+  root.style.setProperty('--esp-leather', bakeTexture('leather'));
 
   // ——— 1. SFONDI DA PROVARE: cambiano da sezione a sezione ———
   const BGS = [['semplice', 'Semplice'], ['foto', 'Foto'], ['aurora', 'Aurora'], ['disegno', 'Disegno'], ['diario', 'Diario']];
@@ -156,7 +177,7 @@
     const frame = t => {
       if (!root.classList.contains('bg-aurora')) { auroraRaf = 0; return; }
       auroraRaf = requestAnimationFrame(frame);
-      if (document.hidden || (t - last < 45 && !calm)) return; last = t;
+      if (document.hidden || bk || (t - last < 45 && !calm)) return; last = t;   // con il libro aperto l'aurora si ferma
       const dark = isDark(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
       const sky = c.createLinearGradient(0, 0, 0, H);
       if (dark) { sky.addColorStop(0, '#020a14'); sky.addColorStop(.5, '#08202f'); sky.addColorStop(1, '#0e171d'); }
@@ -217,6 +238,45 @@
     abbey: `<g transform="translate(130 150)"><ellipse cx="70" cy="40" rx="96" ry="18" fill="#4f7a4a"/><circle cx="10" cy="22" r="16" fill="#3e6a3a"/><circle cx="132" cy="20" r="18" fill="#3e6a3a"/><rect x="40" y="0" width="56" height="36" fill="#f2ead6"/><path d="M36 2L68 -18L100 2Z" fill="#b8452e"/><rect x="92" y="-26" width="16" height="62" fill="#f2ead6"/><path d="M90 -26L100 -42L110 -26Z" fill="#b8452e"/><rect x="62" y="16" width="10" height="20" fill="#5a3a26"/></g>`,
     cannon: `<g transform="translate(296 60)"><rect x="0" y="40" width="60" height="70" fill="#d9cdb4" stroke="#8a7a5a" stroke-width="2"/><path d="M0 40h60v-8h-60z" fill="#b8452e"/><path d="M14 30L52 14" stroke="#222" stroke-width="10" stroke-linecap="round"/><circle cx="20" cy="34" r="8" fill="#5a3a26"/><circle cx="70" cy="2" r="12" fill="#fff" opacity=".85"/><circle cx="88" cy="-8" r="16" fill="#fff" opacity=".7"/><circle cx="62" cy="-12" r="9" fill="#fff" opacity=".75"/></g>`
   };
+  const plateImg = {};   // k -> indirizzo dell'immagine già pronta (blob: si decodifica una volta sola)
+  const idle = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 150));
+  const calmNow = () => !bk || (!busy && !turn && !bk.classList.contains('moving'));
+  function bakePlate(k) {
+    if (plateImg[k]) return Promise.resolve(plateImg[k]);
+    const svg = plateSVG(k); if (!svg) return Promise.resolve(null);
+    return new Promise(res => {
+      const im = new Image(), W = 640, H = 384;
+      im.onload = () => {
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+        if ('filter' in c) c.filter = 'sepia(.3) saturate(.85) contrast(1.04)';   // filtro del browser, veloce; dove manca resta a colori
+        c.drawImage(im, 0, 0, W, H); c.filter = 'none';
+        c.globalCompositeOperation = 'multiply'; c.strokeStyle = 'rgba(70,40,15,.09)'; c.lineWidth = 1;
+        c.beginPath(); for (let x = -H; x < W; x += 6) { c.moveTo(x, H); c.lineTo(x + H * .55, 0); } c.stroke();
+        const v = c.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, W * .62); v.addColorStop(0, 'rgba(255,255,255,0)'); v.addColorStop(1, 'rgba(90,55,20,.45)');
+        c.fillStyle = v; c.fillRect(0, 0, W, H);
+        cv.toBlob(bl => { plateImg[k] = bl ? URL.createObjectURL(bl) : null; res(plateImg[k]); }, 'image/jpeg', .86);
+      };
+      im.onerror = () => res(null);
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.includes('xmlns=') ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'));
+    });
+  }
+  // prepara le tavole quando il libro è fermo: prima quelle vicine alla pagina aperta, poi le altre, una alla volta
+  let bakeQ = [], baking = false;
+  function bakeAround(i) {
+    const C = chapters();
+    bakeQ = [i, i + 1, i - 1, i + 2, i - 2, ...C.map((_, k) => k + 1)].filter((x, n, a) => x >= 1 && x <= C.length && a.indexOf(x) === n).map(x => C[x - 1].k).filter(k => !plateImg[k]);
+    if (!baking) bakeNext();
+  }
+  function bakeNext() {
+    if (!bakeQ.length) { baking = false; return; }
+    baking = true;
+    idle(() => {
+      if (!calmNow()) { setTimeout(bakeNext, 300); return; }
+      const k = bakeQ.shift(); if (plateImg[k]) return bakeNext();
+      bakePlate(k).then(u => { if (u && bk) bk.querySelectorAll(`.pl[data-k="${k}"]`).forEach(pl => { if (!pl.querySelector('img')) pl.innerHTML = plateHTML(k); }); setTimeout(bakeNext, 60); });
+    });
+  }
+  const plateHTML = k => plateImg[k] ? `<img src="${plateImg[k]}" alt="" width="800" height="480" decoding="async">` : plateSVG(k);
   function plateSVG(k) {
     const [key, mirror, over] = PLATE[k] || [ILLUS[0], 0];
     let s = artSVG(key); if (!s) return '';
@@ -275,24 +335,34 @@
     return `${run}<p class="chap">Capitolo ${ROMAN(i)}</p>
       <div class="ptitle">${carve(c.n, { size: 27, w: 300 })}</div>${ornament}
       <p class="hook">${esc(sg ? sg.t : c.hook)}</p>
-      <figure class="plate"><div class="pl">${plateSVG(c.k)}</div><figcaption>Tavola ${ROMAN(i)} · ${esc(c.n)}</figcaption></figure>
+      <figure class="plate"><div class="pl" data-k="${c.k}">${plateHTML(c.k)}</div><figcaption>Tavola ${ROMAN(i)} · ${esc(c.n)}</figcaption></figure>
       <p class="story">${esc(sg ? sg.s : c.txt)}</p>
       ${sg && sg.w ? `<p class="bk-warn">${esc(sg.w)}</p>` : ''}
       ${sg && sg.f ? `<div class="note"><b>Lo sapevi?</b>${esc(sg.f)}</div>` : ''}${folio}`;
   }
   const scHTML = i => `<div class="bk-sc">${pageHTML(i)}</div>`;
-  const versoHTML = i => `<div class="thru"><div class="bk-sc">${pageHTML(i)}</div></div>`;     // il retro del foglio: si intravede la pagina in trasparenza
+  const versoHTML = i => `<div class="thru"><div class="bk-sc">${pageHTML(i)}</div></div>`;
+  const backHTML = '<div class="ghost"></div>';   // il retro del foglio che gira: righe in trasparenza, leggere da disegnare     // il retro del foglio: si intravede la pagina in trasparenza
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
-  const makeLeaf = i => el('div', 'bk-leaf', scHTML(i));
+  const makeLeaf = i => { const l = el('div', 'bk-leaf', scHTML(i)); l.dataset.i = i; return l; };
+  // la pagina dopo è già pronta sotto quella aperta, e la precedente è già costruita: girare non deve aspettare niente
+  let prevSc = null;
+  function prefetch() {
+    if (!bk || turn || bk.classList.contains('closed')) return;
+    const book = $b('.bk-book'), curLeaf = book.querySelector('.bk-leaf:not(.pre)');
+    book.querySelectorAll('.bk-leaf.pre').forEach(l => { if (+l.dataset.i !== cur + 1) l.remove(); });
+    if (cur + 1 <= LAST() && !book.querySelector('.bk-leaf.pre') && curLeaf) { const nl = makeLeaf(cur + 1); nl.classList.add('pre'); book.insertBefore(nl, curLeaf); }
+    if (cur - 1 >= 0 && (!prevSc || +prevSc.dataset.i !== cur - 1)) { prevSc = el('div', 'bk-sc', pageHTML(cur - 1)); prevSc.dataset.i = cur - 1; }
+  }
   function setLeft() {   // a sinistra: il retro della pagina precedente; sull'indice, il risguardo della copertina
     const lp = $b('.bk-lpage'); if (!lp) return;
-    if (cur <= 0) { lp.hidden = true; lp.innerHTML = ''; } else { lp.hidden = false; lp.innerHTML = versoHTML(cur - 1); }
+    if (cur <= 0) { lp.hidden = true; lp.innerHTML = ''; lp.dataset.p = ''; } else if (lp.dataset.p !== String(cur - 1) || lp.hidden) { lp.hidden = false; lp.innerHTML = versoHTML(cur - 1); lp.dataset.p = String(cur - 1); }
   }
   function setNav() {
     $b('[data-nav=prev]').disabled = cur <= 0;
     $b('[data-nav=next]').disabled = cur >= LAST();
     $b('.pn').textContent = cur === 0 ? 'Indice' : cur === LAST() ? 'Fine' : `Capitolo ${ROMAN(cur)}`;
-    $b('.bk-book').style.setProperty('--sw', (2 + 9 * (1 - cur / LAST())).toFixed(1) + 'px');
+    $b('.bk-stack').style.setProperty('--sw', (2 + 9 * (1 - cur / LAST())).toFixed(1) + 'px');   // solo sul taglio delle pagine: sul libro intero ricalcolerebbe tutto
   }
 
   // ——— girare pagina: il foglio segue il dito; si può anche toccare il bordo o usare le frecce ———
@@ -300,15 +370,18 @@
     if (!bk || busy || bk.classList.contains('closed')) return false;
     const ni = cur + dir; if (ni < 0 || ni > LAST()) return false;
     busy = true;
-    const book = $b('.bk-book'), old = $b('.bk-leaf'), sheet = el('div', 'bk-turn'), front = el('div', 'bk-face front'), back = el('div', 'bk-face back'), ff = el('i', 'fx'), bf = el('i', 'fx'), shade = el('div', 'bk-shade'), lshade = el('div', 'bk-lshade');
+    const book = $b('.bk-book'), old = $b('.bk-leaf:not(.pre)'), sheet = el('div', 'bk-turn'), front = el('div', 'bk-face front'), back = el('div', 'bk-face back'), ff = el('i', 'fx'), bf = el('i', 'fx'), shade = el('div', 'bk-shade'), lshade = el('div', 'bk-lshade');
     if (dir > 0) {
-      const nw = makeLeaf(ni); book.insertBefore(nw, old);
+      let nw = book.querySelector('.bk-leaf.pre');
+      if (nw && +nw.dataset.i === ni) nw.classList.remove('pre'); else { if (nw) nw.remove(); nw = makeLeaf(ni); book.insertBefore(nw, old); }
       front.appendChild(old.querySelector('.bk-sc')); old.remove();
-      back.innerHTML = versoHTML(cur);
+      back.innerHTML = backHTML;
       turn = { dir, ni, a: 0, from: 0, to: -180, under: nw };
     } else {
-      front.innerHTML = scHTML(ni); back.innerHTML = versoHTML(ni);
-      const lp = $b('.bk-lpage'); if (ni <= 0) { lp.hidden = true; lp.innerHTML = ''; } else { lp.hidden = false; lp.innerHTML = versoHTML(ni - 1); }
+      if (prevSc && +prevSc.dataset.i === ni) { front.appendChild(prevSc); prevSc = null; } else front.innerHTML = scHTML(ni);
+      book.querySelectorAll('.bk-leaf.pre').forEach(l => l.remove());
+      back.innerHTML = backHTML;
+      const lp = $b('.bk-lpage'); if (ni <= 0) { lp.hidden = true; lp.innerHTML = ''; } else { lp.hidden = false; lp.innerHTML = backHTML; }
       turn = { dir, ni, a: -180, from: -180, to: 0, under: old };
     }
     front.appendChild(ff); back.appendChild(bf); sheet.append(front, back);
@@ -337,7 +410,7 @@
         if (commit) { cur = t.ni; } else { t.under.remove(); const lf = el('div', 'bk-leaf'); lf.appendChild(front.querySelector('.bk-sc')); book.insertBefore(lf, t.sheet); }
       } else if (commit) { cur = t.ni; t.under.remove(); const lf = el('div', 'bk-leaf'); lf.appendChild(front.querySelector('.bk-sc')); book.insertBefore(lf, t.sheet); }
       t.sheet.remove(); t.shade.remove(); t.lshade.remove(); turn = null; busy = false;
-      setLeft(); setNav(); lsS(BM, cur);
+      setNav(); lsS(BM, cur); setTimeout(() => idle(() => { if (bk && !turn) { setLeft(); prefetch(); } }), 350); bakeAround(Math.max(1, cur));
       if (commit && navigator.vibrate) navigator.vibrate(8);
     };
     requestAnimationFrame(step);
@@ -349,8 +422,9 @@
     const dir = ni > cur ? 1 : -1, save = cur; cur = ni - dir;
     if (beginTurn(dir)) { cur = save; turn.ni = ni; if (dir > 0) { const sc = turn.under.querySelector('.bk-sc'); sc.innerHTML = pageHTML(ni); } endTurn(true); } else cur = save;
   }
-  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; bk.classList.remove('closed'); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setLeft(); setNav(); setTimeout(() => { busy = false; }, reduced() ? 10 : 2000); };
-  const closeCover = () => { if (!bk || busy || bk.classList.contains('closed')) return; busy = true; bk.classList.add('closed'); sfx('cover'); setTimeout(() => { busy = false; }, reduced() ? 10 : 1900); };
+  const moving = ms => { bk.classList.add('moving'); clearTimeout(bk._mv); bk._mv = setTimeout(() => bk && bk.classList.remove('moving'), ms); };
+  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; moving(2400); bk.classList.remove('closed'); bk.classList.add('open'); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setLeft(); setNav(); setTimeout(() => { busy = false; prefetch(); bakeAround(Math.max(1, cur)); }, reduced() ? 10 : 2400); };
+  const closeCover = () => { if (!bk || busy || bk.classList.contains('closed')) return; busy = true; moving(2300); bk.classList.remove('open'); bk.classList.add('closed'); sfx('cover'); setTimeout(() => { busy = false; }, reduced() ? 10 : 1900); };
 
   // ——— musica del libro: un tema composto apposta (tools/musica-saga.py), nordico o mediterraneo; si spegne dalla barra ———
   const MUS = { a: null, ctx: null, gain: null, t: 0 };
@@ -410,7 +484,7 @@
         <div class="bk-lpage" hidden></div>
         <div class="bk-ribbon"></div>
         <div class="bk-cover" role="button" tabindex="0" aria-label="Apri il libro">
-          <div class="cf front">${corner('tl')}${corner('tr')}${corner('bl')}${corner('br')}${emblem()}<div class="tt">${carve(COVER[0], { size: 26, w: 280, color: 'gold', hi: '#1a0c04', sw: 1.45 })}</div><p>${esc(COVER[1])}</p><div class="yr">${carve('MMXXVII', { size: 12, w: 100, color: 'gold', hi: '#1a0c04', sw: 1.4 })}</div><div class="strap"><div class="clasp"></div></div></div>
+          <div class="cf front"><i class="shine"></i>${corner('tl')}${corner('tr')}${corner('bl')}${corner('br')}${emblem()}<div class="tt">${carve(COVER[0], { size: 26, w: 280, color: 'gold', hi: '#1a0c04', sw: 1.45 })}</div><p>${esc(COVER[1])}</p><div class="yr">${carve('MMXXVII', { size: 12, w: 100, color: 'gold', hi: '#1a0c04', sw: 1.4 })}</div><div class="strap"><div class="clasp"></div></div></div>
           <div class="cf back"><div class="paste"><div class="exlib">${carve('Ex libris', { size: 15, w: 160 })}<b>${esc(nm || 'chi parte con noi')}</b>${esc(T.titolo)}</div></div></div>
         </div>
         <div class="bk-spine"></div>
@@ -418,13 +492,13 @@
       <div class="bk-nav"><button type="button" class="when-open" data-nav="prev" aria-label="Pagina precedente">‹</button><span class="pn when-open"></span><button type="button" class="when-open" data-nav="next" aria-label="Pagina successiva">›</button></div>
       <p class="bk-hint when-closed">Tocca il libro per aprirlo · trascinalo per girarlo</p>`;
     const book = $b('.bk-book'); book.insertBefore(makeLeaf(cur), $b('.bk-lpage'));
-    document.body.appendChild(bk); document.body.style.overflow = 'hidden';
+    document.body.appendChild(bk); document.body.style.overflow = 'hidden'; root.classList.add('esp-book');   // l'app sotto il libro smette di disegnarsi
     setLeft(); setNav();   // le pagine a sinistra ci sono già, chiuse sotto la copertina
     bk.addEventListener('click', onClick);
     const wrap = $b('.bk-wrap');
     wrap.addEventListener('wheel', e => {   // rotellina del mouse: scorre sempre la pagina aperta, ovunque sia il puntatore sul libro
       if (!bk || bk.classList.contains('closed') || turn) return;
-      const sc = $b('.bk-leaf .bk-sc'); if (!sc) return;
+      const sc = $b('.bk-leaf:not(.pre) .bk-sc'); if (!sc) return;
       e.preventDefault(); cancelAnimationFrame(glide);
       sc.scrollTop += e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? sc.clientHeight : 1);
     }, { passive: false });
@@ -433,7 +507,7 @@
     if (startK) setTimeout(openCover, reduced() ? 0 : 500);
     musPlay();
   }
-  function exitBook() { if (!bk) return; const was = bk; bk = null; musPause(); bk = was; bk.remove(); bk = null; busy = false; turn = null; document.body.style.overflow = ''; removeEventListener('keydown', onKey); injectAll(); }
+  function exitBook() { if (!bk) return; const was = bk; bk = null; musPause(); bk = was; bk.remove(); bk = null; root.classList.remove('esp-book'); busy = false; turn = null; document.body.style.overflow = ''; removeEventListener('keydown', onKey); injectAll(); }
 
   // ——— gesti: libro chiuso = lo giri in 3D; libro aperto = sfogli ———
   let g = null, glide = 0;
@@ -447,7 +521,7 @@
     if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (g.mode === 'tilt') {
-      if (Math.hypot(dx, dy) > 6) { bk.classList.add('grab'); g.moved = true; const book = $b('.bk-book'); book.style.setProperty('--ry', (26 + dx * .35).toFixed(1) + 'deg'); book.style.setProperty('--rx', (18 - dy * .25).toFixed(1) + 'deg'); }
+      if (Math.hypot(dx, dy) > 6) { bk.classList.add('grab'); g.moved = true; $b('.bk-book').style.transform = `rotateX(${(18 - dy * .25).toFixed(1)}deg) rotateY(${(26 + dx * .35).toFixed(1)}deg) rotateZ(-3deg) scale(.74)`; }
       return;
     }
     if (g.mode === null) {
@@ -455,7 +529,7 @@
         if (beginTurn(dx < 0 ? 1 : -1)) { g.mode = 'turn'; try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} } else g.mode = 'none';
       } else if (Math.abs(dy) > 7) {
         // scorrere la pagina col dito: i telefoni non scorrono da soli dentro gli oggetti 3D, quindi lo facciamo noi
-        const sc = !bk.classList.contains('closed') && $b('.bk-leaf .bk-sc');
+        const sc = !bk.classList.contains('closed') && $b('.bk-leaf:not(.pre) .bk-sc');
         if (sc) { cancelAnimationFrame(glide); g.mode = 'scroll'; g.sc = sc; g.top0 = sc.scrollTop + dy; g.vy = 0; g.lt = performance.now(); g.ly = e.clientY; try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} }
         else g.mode = 'none';
       }
@@ -476,7 +550,7 @@
     if (!g || e.pointerId !== g.id) return;
     const gg = g; g = null;
     if (gg.mode === 'tilt') {
-      bk.classList.remove('grab'); const book = $b('.bk-book'); book.style.removeProperty('--ry'); book.style.removeProperty('--rx');
+      const book = $b('.bk-book'); requestAnimationFrame(() => { bk && bk.classList.remove('grab'); book.style.transform = ''; });
       if (!gg.moved) openCover();
       return;
     }
@@ -496,7 +570,7 @@
       if (x > .78) go(cur + 1); else if (x < .16) go(cur - 1);
     }
   }
-  function onCancel() { if (g && g.mode === 'turn' && turn) endTurn(false); if (g && g.mode === 'tilt' && bk) { bk.classList.remove('grab'); } g = null; }
+  function onCancel() { if (g && g.mode === 'turn' && turn) endTurn(false); if (g && g.mode === 'tilt' && bk) { bk.classList.remove('grab'); $b('.bk-book').style.transform = ''; } g = null; }
   function onKey(e) {
     if (!bk) return;
     if (e.key === 'Escape') bk.classList.contains('closed') ? exitBook() : closeCover();
