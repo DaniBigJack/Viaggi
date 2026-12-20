@@ -1049,7 +1049,7 @@ function party(icon, title, sub) {
 
 // ——— PROGRAMMA ———
 const openDays = new Set();
-const segPM = v => `<nav class="seg pm" aria-label="Programma o mappa"><a href="#programma" ${v === 'programma' ? 'aria-current="page"' : ''}>Giorni</a><a href="#mappa" ${v === 'mappa' ? 'aria-current="page"' : ''}>Mappa</a></nav>`;
+const segPM = v => `<nav class="seg pm" aria-label="Programma o mappa"><a href="#programma" ${v === 'programma' ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/></svg>Giorni</a><a href="#mappa" ${v === 'mappa' ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Mappa</a></nav>`;
 function renderProg() {
   const el = $('#v-programma'), opts = optStops(), l = travellers();
   el.innerHTML = `${segPM('programma')}<h2>Programma</h2><p style="margin-top:-6px" class="mute">${fmtD(T.start)} – ${fmtD(T.end)} · ${DAYS.length} giorni, ${DAYS.filter(d => d.base).length} notti${T.formula ? ', ' + esc(T.formula) : ''}${kmTot() ? ` · <b>circa ${kmFmt(kmTot())} km</b> in auto` : ''}</p>
@@ -2158,7 +2158,7 @@ document.addEventListener('click', async e => {
       if (curView === 'programma') { e.preventDefault(); renderProg(); go(); } else { setTimeout(go, 60); }
       break;
     }
-    case 'msel': msel = a.dataset.i === '' ? null : i; if (location.hash !== '#mappa') location.hash = '#mappa'; renderMap(); if (msel != null) setTimeout(() => $('#mlist').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 950); break;
+    case 'msel': msel = a.dataset.i === '' ? null : i; if (location.hash !== '#mappa') location.hash = '#mappa'; renderMap(); break;   // si resta sulla mappa: la scheda del giorno è sotto, ci si scorre a mano
     case 'mapmode': ls('mapmode', mapLive() ? 'svg' : 'live'); if (!mapLive() && gm) { gm.remove(); gm = null; gmState = 'idle'; gmBaseMk = []; } if (mapLive()) gmState = 'idle'; renderMap(); break;
     case 'rsvp': {
       const k = a.dataset.opt + '_' + me, cur = rsvpOf(a.dataset.opt, me);

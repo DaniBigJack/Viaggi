@@ -409,9 +409,10 @@ header .logo{width:34px;height:34px;border-radius:50%;flex:none;box-shadow:0 0 0
 @media(min-width:600px){.scimg{aspect-ratio:3/2}.sc{margin-left:0;margin-right:0}.scimg{border-radius:20px}}
 .stops li{display:flow-root}
 /* ——— v0.4: Giochi ——— */
-.seg.pm{display:grid}
-.seg.pm a{display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:18px;font:700 14px Montserrat,sans-serif;color:var(--mute);text-decoration:none}
-.seg.pm a[aria-current=page]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg.pm{display:grid;padding:5px;border-radius:27px;border:1px solid var(--line);margin:14px 0 8px}
+.seg.pm a{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;border-radius:22px;font:700 16px Montserrat,sans-serif;color:var(--mute);text-decoration:none;transition:background .2s,color .2s}
+.seg.pm a svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.seg.pm a[aria-current=page]{background:var(--fjord);color:#fff;box-shadow:0 3px 10px rgba(28,74,102,.32)}
 .ghead{margin:20px 0 4px}.ghead .hand{color:var(--or2);font-size:26px}.ghead h2{margin:0 0 6px;font-size:30px}
 .board{background:var(--card);border-radius:20px;padding:6px 14px}
 .brow{display:grid;grid-template-columns:30px auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
