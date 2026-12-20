@@ -419,7 +419,7 @@
       <p class="bk-hint when-closed">Tocca il libro per aprirlo · trascinalo per girarlo</p>`;
     const book = $b('.bk-book'); book.insertBefore(makeLeaf(cur), $b('.bk-lpage'));
     document.body.appendChild(bk); document.body.style.overflow = 'hidden';
-    setNav();
+    setLeft(); setNav();   // le pagine a sinistra ci sono già, chiuse sotto la copertina
     bk.addEventListener('click', onClick);
     const wrap = $b('.bk-wrap');
     wrap.addEventListener('wheel', e => {   // rotellina del mouse: scorre sempre la pagina aperta, ovunque sia il puntatore sul libro

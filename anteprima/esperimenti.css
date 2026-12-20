@@ -94,6 +94,9 @@ html.bg-diario body{background-color:var(--bg);background-image:linear-gradient(
 .bk .bk-leaf{transform:translateZ(calc(var(--T) / 2 - 1px));touch-action:none}
 .bk .bk-lpage{left:auto;right:100%;width:100%;border-radius:8px 2px 2px 8px;transform:translateZ(calc(var(--T) / 2 + 4px));background-image:linear-gradient(270deg,rgba(70,35,10,.48) 0,rgba(70,35,10,.16) 11px,rgba(255,250,235,0) 36px,rgba(255,250,235,.2) 50%,rgba(90,55,20,.24) 100%),var(--esp-paper)}
 .bk .bk-lpage[hidden]{display:none}
+/* le pagine già lette (a sinistra) si chiudono insieme alla copertina, e si riaprono con lei */
+.bk .bk-lpage{transform-origin:right center;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform 1.2s cubic-bezier(.5,0,.25,1) .9s}
+.bk.closed .bk-lpage{transform:translateZ(calc(var(--T) / 2 + 4px)) rotateY(180deg);transition-delay:0s}
 .bk .thru{position:absolute;inset:0;transform:scaleX(-1);opacity:.11;filter:grayscale(1);pointer-events:none;overflow:hidden}
 .bk .bk-sc{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 22px 26px 30px;font:17.5px/1.55 Fell,Georgia,serif;touch-action:none;scrollbar-width:none}
 .bk .bk-sc::-webkit-scrollbar{display:none}
