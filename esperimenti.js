@@ -510,8 +510,7 @@
       return `${run}<div style="height:40px"></div><div class="ptitle">${carve('Fine', { size: 34, w: 300 })}</div>${ornament}
         <p class="center" style="font-style:italic">Il libro resta qui: puoi tornare a leggerlo quando vuoi, anche durante il viaggio, quando le storie diventano posti veri.</p>
         ${readSet().size >= C.length ? `<div class="center done"><p class="hook" style="margin-top:14px">Saga completa: hai letto tutti i ${C.length} capitoli.</p>${waxSVG('saga-' + TID, 'wax big')}</div>` : `<p class="center prog-f">Sigilli raccolti: <b class="prog-n">${readSet().size}</b> di ${C.length}</p>`}
-        <div class="center" style="margin:22px 0">${emblem('#9a6a3a').replace('class="emb"', 'class="emb" style="width:110px;opacity:.7"')}</div>
-        <p class="disc">Esperimento della copia di prova: testi da rileggere prima di pubblicarli.</p>${folio}`;
+        <div class="center" style="margin:22px 0">${emblem('#9a6a3a').replace('class="emb"', 'class="emb" style="width:110px;opacity:.7"')}</div>${folio}`;
     }
     const c = C[i - 1], sg = c.sg;
     return `${run}<i class="waxslot">${readSet().has(c.k) ? waxSVG(c.k) : ''}</i><div class="psig">${signSVG(stile(), c.k)}</div><p class="chap">Capitolo ${ROMAN(i)}</p>
@@ -833,7 +832,7 @@
     const inf = document.getElementById('v-info'), tema = inf && inf.querySelector('.seg.tema:not(.esp-sf)');
     if (tema && !inf.querySelector('.esp-sf')) {
       const v = lsG('sfondo2', 'semplice'), after = tema.nextElementSibling && tema.nextElementSibling.tagName === 'P' ? tema.nextElementSibling : tema;
-      after.insertAdjacentHTML('afterend', `<h3 style="margin:18px 0 0">Sfondo <span class="esp-tag">prova</span></h3><div class="seg tema esp-sf" role="group" aria-label="Sfondo delle pagine">${BGS.map(([k, n]) => `<button type="button" data-esp-bg="${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div><p class="small mute" style="margin:4px 0 0">Foto e Disegno cambiano da una sezione all'altra · Aurora: l'aurora boreale che si muove · Diario: carta e quadretti.</p>`);
+      after.insertAdjacentHTML('afterend', `<h3 style="margin:18px 0 0">Sfondo</h3><div class="seg tema esp-sf" role="group" aria-label="Sfondo delle pagine">${BGS.map(([k, n]) => `<button type="button" data-esp-bg="${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div><p class="small mute" style="margin:4px 0 0">Foto e Disegno cambiano da una sezione all'altra · Aurora: l'aurora boreale che si muove · Diario: carta e quadretti.</p>`);
     }
   }
   document.addEventListener('click', e => {
