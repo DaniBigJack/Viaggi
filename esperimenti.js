@@ -1,0 +1,847 @@
+// ————————————————————————————————————————————————————————————
+// ESPERIMENTI · solo nella copia di prova (anteprima/)
+//  1. Sfondi da provare (Info → Aspetto → Sfondo): Semplice, Foto, Aurora, Disegno, Diario (cambiano da sezione a sezione)
+//  2. Il Libro delle saghe: un libro vero sul tavolo, con copertina che si apre e si chiude,
+//     pagine che si girano e i titoli incisi "come rune", ma in italiano
+// Tutto sta in questo file e in esperimenti.css (più il font in fonts/): per toglierli basta non caricarli.
+// Nel libro non ci sono foto: le tavole sono le illustrazioni dell'app (art.js) con qualche disegno in più, così non servono crediti.
+// ————————————————————————————————————————————————————————————
+(function () {
+  const T = window.TRIP, V = window.VIAGGIO || { id: T.id, dir: '.' };
+  const TID = V.id, DIR = V.dir || '.', SC = T.scopri || [];
+  const REG = /^is/.test(TID) ? 'is' : /^hr/.test(TID) ? 'hr' : 'no';
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const lsG = (k, d) => { try { const v = localStorage.getItem('esp:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const lsS = (k, v) => { try { localStorage.setItem('esp:' + k, JSON.stringify(v)); } catch (e) {} };
+  const img = k => DIR + '/img/' + k + '.jpg';
+  const ROMAN = n => [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].reduce((s, [v, r]) => { while (n >= v) { s += r; n -= v; } return s; }, '');
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const svgURL = s => 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")';
+  const root = document.documentElement;
+
+  // ——— lettere "incise come rune": l'alfabeto italiano disegnato solo con tratti dritti ———
+  // Ogni lettera: [larghezza, tratti] su una griglia alta 10. Si legge in italiano, ma ha l'aria di una pietra runica.
+  const GL = {
+    A: [6, 'M0 10L3 0L6 10M1.1 6.6L4.9 4.8'], B: [5, 'M0 0V10M0 0L5 2.5L0 5L5 7.5L0 10'], C: [5, 'M5 .6L.4 3.6V6.4L5 9.4'],
+    D: [5.2, 'M0 0V10M0 0L5.2 3.2V6.8L0 10'], E: [4.8, 'M4.8 .7L0 0V10L4.8 9.3M0 5.2L3.9 4.3'], F: [4.8, 'M0 10V0L4.8 1.3M0 4.6L4 5.6'],
+    G: [5.8, 'M5.4 1.4L3 0L0 3V7L3 10L5.8 8.4V5.4H3.2'], H: [5.2, 'M0 0V10M5.2 0V10M0 6.4L5.2 3.8'], I: [1.4, 'M.7 0V10'],
+    J: [4.2, 'M3.8 0V7.6L2 10L0 8.6'], K: [5, 'M0 0V10M5 0L.4 5L5 10'], L: [4.4, 'M0 0V10L4.4 8.8'],
+    M: [6.6, 'M0 10V0L3.3 5.4L6.6 0V10'], N: [5.4, 'M0 10V0L5.4 10V0'], O: [5.8, 'M2.9 0L5.8 3V7L2.9 10L0 7V3Z'],
+    P: [5, 'M0 10V0L5 2.6L0 5.2'], Q: [5.8, 'M2.9 0L5.8 3V7L2.9 10L0 7V3ZM3.4 7.2L6.4 10.6'], R: [5, 'M0 10V0L5 2.5L.2 5L5 10'],
+    S: [5, 'M5 .6L.2 3.2L4.8 6.8L0 9.4'], T: [5.8, 'M0 1.3L2.9 0L5.8 1.3M2.9 0V10'], U: [5.2, 'M0 0V7.8L2.6 10L5.2 7.8V0'],
+    V: [5.8, 'M0 0L2.9 10L5.8 0'], W: [8, 'M0 0L2 10L4 3.6L6 10L8 0'], X: [5.2, 'M0 0L5.2 10M5.2 0L0 10'],
+    Y: [5.8, 'M0 0L2.9 5L5.8 0M2.9 5V10'], Z: [5.2, 'M0 .4H5.2L0 9.6H5.2'], 'Þ': [4.8, 'M0 0V10M0 2.2L4.6 4.4L0 6.8'],
+    0: [5.2, 'M2.6 0L5.2 3V7L2.6 10L0 7V3Z'], 1: [3, 'M0 2.4L2.2 0V10'], 2: [5, 'M0 1.8L2.6 0L5 2L0 10H5'], 3: [5, 'M0 .6L5 1.8L1.6 5L5 7.8L0 9.6'],
+    4: [5.4, 'M4 10V0L0 7H5.4'], 5: [5, 'M5 0H.6L0 4.6L5 5.8L4.2 9.2L0 10'], 6: [5, 'M4.4 0L0 6L2.4 10L5 7.8L2.6 5L.6 6.4'],
+    7: [5, 'M0 0H5L1.6 10'], 8: [5, 'M2.5 0L5 2.4L0 7.6L2.5 10L5 7.6L0 2.4Z'], 9: [5, 'M.6 10L5 4L2.6 0L0 2.2L2.4 5L4.4 3.6'],
+    '.': [1.4, 'M.7 9.3V10'], ',': [1.6, 'M1.1 8.8L.3 10.9'], "'": [1.6, 'M1.1 0L.4 2.6'], '’': [1.6, 'M1.1 0L.4 2.6'], '-': [3.4, 'M.4 5.6L3 4.6'], '–': [4.4, 'M.4 5.6L4 4.6'],
+    ':': [1.4, 'M.7 3V3.7M.7 9.3V10'], '!': [1.4, 'M.7 0V7M.7 9.3V10'], '?': [5, 'M0 1.8L2.6 0L5 2L2.6 5V7M2.6 9.3V10'],
+    '«': [4.4, 'M2.2 3L0 5L2.2 7M4.4 3L2.2 5L4.4 7'], '»': [4.4, 'M0 3L2.2 5L0 7M2.2 3L4.4 5L2.2 7'], '(': [2.4, 'M2.2 0L0 3V7L2.2 10'], ')': [2.4, 'M.2 0L2.4 3V7L.2 10'], '&': [5.4, 'M5.4 10L.6 3.4L2.6 0L4.4 2L0 7.4L2.4 10L5 7']
+  };
+  const MARKS = { '\u0301': c => `M${c - .5} -1.3L${c + 1.1} -3.4`, '\u0300': c => `M${c - 1.1} -3.4L${c + .5} -1.3`, '\u0308': c => `M${c - 1.4} -2.4v.3M${c + 1.4} -2.4v.3`,
+    '\u030a': c => `M${c} -1.2L${c + 1.1} -2.3L${c} -3.4L${c - 1.1} -2.3Z`, '\u030c': c => `M${c - 1.4} -3.4L${c} -1.6L${c + 1.4} -3.4`, '\u0302': c => `M${c - 1.4} -1.6L${c} -3.4L${c + 1.4} -1.6`, '\u0303': c => `M${c - 1.6} -2L${c - .4} -3L${c + .4} -2L${c + 1.6} -3` };
+  function glyph(ch) {
+    if (ch === 'Ø' || ch === 'ø') { const [w, d] = GL.O; return [w, d + 'M.2 10.6L5.6 -.6']; }
+    if (/[ĐđÐð]/.test(ch)) { const [w, d] = GL.D; return [w, d + 'M-.9 5H2.2']; }
+    if (ch === 'Æ' || ch === 'æ') return [9.4, 'M0 10L3 0H9.4M3 0V10H9.4M3 5H8M1 6.4H3'];
+    if (ch === 'þ') return GL['Þ'];
+    const n = ch.normalize('NFD'), base = n[0].toUpperCase(), g = GL[base];
+    if (!g) return null;
+    let [w, d] = g;
+    for (const m of n.slice(1)) if (MARKS[m]) d += MARKS[m](w / 2);
+    return [w, d];
+  }
+  // Scrive un testo "inciso": SVG con le parole che vanno a capo entro la larghezza data (px)
+  let carveId = 0;
+  function carve(text, { w = 320, size = 28, color = '#3a2414', hi = null, sw = 1.15, cls = '' } = {}) {
+    let defs = '';
+    if (color === 'gold') { const id = 'cg' + (++carveId); defs = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="-1" x2="0" y2="11"><stop offset="0" style="stop-color:var(--M1,#fff0b8)"/><stop offset=".4" style="stop-color:var(--M2,#e0b158)"/><stop offset=".6" style="stop-color:var(--M3,#a8721e)"/><stop offset="1" style="stop-color:var(--M2,#f3d488)"/></linearGradient></defs>`; color = `url(#${id})`; }
+    const LS = 1.5, WS = 3.6, LH = 16, sc = size / 10, maxU = w / sc;
+    const words = String(text).split(/\s+/).filter(Boolean).map(wd => {
+      let x = 0; const gs = [];
+      for (const ch of wd) { const g = glyph(ch); if (!g) continue; gs.push([x, g[1]]); x += g[0] + LS; }
+      return { gs, w: Math.max(0, x - LS) };
+    });
+    const lines = [[]]; let lw = 0;
+    for (const wd of words) {
+      const add = (lines[lines.length - 1].length ? WS : 0) + wd.w;
+      if (lines[lines.length - 1].length && lw + add > maxU) { lines.push([wd]); lw = wd.w; } else { lines[lines.length - 1].push(wd); lw += add; }
+    }
+    const widths = lines.map(l => l.reduce((s, wd, i) => s + wd.w + (i ? WS : 0), 0)), W = Math.max(1, ...widths);
+    let out = '';
+    lines.forEach((l, li) => {
+      let x = (W - widths[li]) / 2; const y = li * LH;
+      l.forEach(wd => { wd.gs.forEach(([gx, d]) => { out += `<path transform="translate(${(x + gx).toFixed(2)} ${y})" d="${d}"/>`; }); x += wd.w + WS; });
+    });
+    const H = (lines.length - 1) * LH + 10;
+    const grp = (c, dx, dy) => `<g fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="miter"${dx ? ` transform="translate(${dx} ${dy})"` : ''}>${out}</g>`;
+    return `<svg class="carve ${cls}" viewBox="-1 -4.5 ${(W + 2).toFixed(2)} ${(H + 6).toFixed(2)}" style="width:min(100%,${Math.round((W + 2) * sc)}px)" role="img" aria-label="${esc(text)}">${defs}${hi ? grp(hi, .28, .34) : ''}${grp(color)}</svg>`;
+  }
+
+  // ——— i testi del libro, per luogo (chiave = la k di trip.scopri; valgono per tutti i viaggi che passano di lì) ———
+  // t: titolo del capitolo · s: la storia · f: "Lo sapevi?" · w: avviso
+  // ATTENZIONE: testi scritti per l'esperimento, da rileggere prima di pubblicarli.
+  const SAGA = {
+    // Norvegia
+    heddal: { t: 'Il troll che costruì la chiesa', s: "La leggenda racconta che il contadino Raud, per costruire la chiesa, fece un patto con un troll: in tre giorni la chiesa sarebbe stata pronta, ma in cambio il troll avrebbe preso il sole e la luna, oppure il cuore di Raud. A meno che Raud non indovinasse il suo nome. L'ultimo giorno, camminando disperato nel bosco, Raud sentì la moglie del troll cantare una ninna nanna al figlio, e nella canzone c'era il nome del padre: Finn. Raud lo gridò, e il troll sparì per sempre.", f: "Le chiese di legno si chiamano stavkirker per i grandi pali portanti, gli «stav». Nel Medioevo in Norvegia ne furono costruite più di mille: oggi ne restano 28." },
+    gausta: { t: 'Il treno segreto nella montagna', s: "Dentro il Gaustatoppen corre una ferrovia che per decenni nessuno poteva vedere. La costruì la NATO negli anni Cinquanta, per portare uomini e materiali alle antenne militari sulla vetta, a 1.883 metri. Oggi la Gaustabanen porta i visitatori su per un tunnel scavato nel cuore della roccia, fin quasi in cima.", f: "Ai piedi della montagna c'è Rjukan. Nel 1943, nella centrale di Vemork, un commando norvegese sabotò la produzione di acqua pesante che serviva al programma nucleare nazista: è la storia degli «eroi di Telemark»." },
+    preik: { t: 'Il pulpito scolpito dal ghiaccio', s: "Circa diecimila anni fa, alla fine dell'era glaciale, l'acqua gelava nelle fessure della roccia e la spaccava, blocco dopo blocco. I ghiacciai si portarono via i pezzi e lasciarono un terrazzo quasi piatto, sospeso a 604 metri sopra il Lysefjord.", f: "Nel 2018 il Pulpito è comparso nel gran finale di Mission: Impossible – Fallout, dove faceva finta di essere in Kashmir." },
+    late: { t: 'Le sorelle gemelle', s: "Låtefossen scende dalla montagna in due getti separati che si riuniscono proprio davanti alla strada, dopo un salto di 165 metri. Poi l'acqua passa sotto un vecchio ponte di pietra a sei archi: per questo è una delle cascate più fotografate della Norvegia, e la si vede senza nemmeno scendere dall'auto.", f: "Il nome viene probabilmente da «låt», suono: la cascata che si fa sentire." },
+    steins: { t: 'Dietro il velo', s: "A Steinsdalsfossen il sentiero passa dietro la cascata: si cammina in una specie di grotta d'acqua, con il fiume che cade davanti agli occhi. È a due passi da Norheimsund, sulle rive del fiordo di Hardanger.", f: "L'Hardanger è la terra del violino hardingfele: oltre alle quattro corde normali ne ha altre quattro o cinque sotto, che vibrano da sole e danno alla musica popolare norvegese quel suono «incantato»." },
+    hbridge: { t: 'Il ponte che vola sul fiordo', s: "Aperto nel 2013, il ponte di Hardanger ha una campata di 1.310 metri: è il ponte sospeso più lungo della Norvegia. Le sue torri sono alte circa 200 metri e da entrambe le parti la strada si infila subito in galleria, dritta dentro la montagna.", f: "Prima del ponte, per passare da una sponda all'altra si prendeva il traghetto. In Norvegia ancora oggi decine di traghetti fanno parte delle strade nazionali, come se fossero ponti galleggianti." },
+    voring: { t: 'Il fiume che precipita', s: "Il fiume Bjoreio arriva dall'altopiano dell'Hardangervidda e si getta nella gola di Måbødalen con un salto di circa 180 metri, di cui più di 160 in caduta libera. Terrazze e passerelle permettono di affacciarsi sopra il vuoto.", f: "L'Hardangervidda, sopra la cascata, è il più grande altopiano d'Europa e ospita il branco di renne selvatiche più numeroso del continente." },
+    naeroy: { t: 'Il fiordo stretto', s: "Nel 2005 il Nærøyfjord è entrato nel Patrimonio dell'UNESCO insieme al Geirangerfjord. È lungo circa 17 chilometri e nel punto più stretto le pareti distano solo 250 metri: dal battello sembra di navigare dentro una gola.", f: "Secondo una delle ipotesi, il nome ricorda Njord, il dio norreno del mare e dei venti, protettore dei marinai." },
+    stega: { t: 'Il trampolino sul vuoto', s: "Stegastein è una piattaforma di legno e acciaio che sporge per circa 30 metri dalla montagna, a 650 metri sopra l'Aurlandsfjord. Finisce con una lastra di vetro: sotto, solo aria e fiordo.", f: "Sotto queste montagne passa il tunnel stradale più lungo del mondo, il Lærdalstunnelen: 24,5 chilometri, con tre grandi grotte illuminate di blu per dare una pausa agli occhi di chi guida." },
+    boya: { t: 'La lingua del gigante', s: "Bøyabreen è una lingua del Jostedalsbreen, il ghiacciaio più grande dell'Europa continentale. Scende verso un laghetto dove galleggiano pezzi di ghiaccio azzurro, a pochi minuti a piedi dalla strada.", f: "Il ghiaccio è azzurro perché è così compatto che quasi tutte le bolle d'aria sono state schiacciate via: assorbe il rosso della luce e lascia passare il blu." },
+    briks: { t: 'Il ghiacciaio che se ne va', s: "Fino a pochi decenni fa Briksdalsbreen arrivava a toccare il suo lago. Negli anni Novanta era addirittura avanzato, poi ha cominciato a ritirarsi in fretta: oggi la lingua di ghiaccio si è staccata dall'acqua ed è risalita sulla roccia.", f: "Un tempo si saliva verso il ghiacciaio su carretti trainati dai fjording, i cavalli norvegesi color crema con la criniera bicolore." },
+    loen: { t: 'Dal fiordo al cielo', s: "Aperta nel 2017, la Loen Skylift sale dal fiordo fino al monte Hoven, a 1.011 metri, in pochi minuti: è una delle funivie più ripide del mondo. In cima la vista abbraccia il Nordfjord e i ghiacciai intorno.", f: "Il lago di Loen, poco lontano, fu colpito due volte da enormi frane, nel 1905 e nel 1936: crollarono in acqua e sollevarono onde alte decine di metri, che cancellarono i villaggi sulle rive." },
+    geir: { t: 'Le Sette Sorelle e il Pretendente', s: "Sul Geirangerfjord sette cascate scendono una accanto all'altra: sono le Sette Sorelle. Proprio di fronte, sull'altra sponda, ce n'è una sola: il Pretendente. La leggenda dice che corteggiò le sorelle una per una, ma tutte lo respinsero. Lui, sconsolato, si diede al bere: e infatti la sua cascata ha la forma di una bottiglia.", f: "Le fattorie aggrappate alle pareti, come Skageflå, si raggiungevano solo con sentieri ripidissimi. Si racconta che quando arrivava l'esattore delle tasse, i contadini tirassero su la scala." },
+    ornes: { t: 'La strada delle aquile', s: "La Ørnevegen, la «strada delle aquile», sale da Geiranger con 11 tornanti fino alla curva di Ørnesvingen. Aperta nel 1955, regala la vista più famosa sul Geirangerfjord e sulle Sette Sorelle.", f: "Non lontano, sopra il fiordo di Sunnylvsfjorden, la montagna di Åkerneset ha una grande spaccatura che viene sorvegliata giorno e notte: se la roccia cadesse in acqua, solleverebbe un'onda enorme." },
+    troll: { t: 'La scala dei troll', s: "Trollstigen, la «scala dei troll», sale la montagna con 11 tornanti e pendenze fino al 10%. Ci vollero anni di lavoro, in gran parte a mano, e fu inaugurata nel 1936 alla presenza del re Haakon VII. D'inverno chiude: la neve la seppellisce.", f: "Le cime intorno si chiamano il Re, la Regina e il Vescovo. Nelle leggende norvegesi i troll diventano pietra se li colpisce la luce del sole: chissà quante di queste montagne erano troll sorpresi dall'alba." },
+    tveggen: { t: 'Il muro dei troll', s: "Trollveggen è la parete verticale più alta d'Europa: circa mille metri di roccia che in cima strapiombano in avanti. Fu scalata per la prima volta nel 1958 ed è ancora una delle salite più temute dagli alpinisti.", f: "Negli anni Ottanta divenne famosa per il base jumping, i lanci con il paracadute dalla parete. Dopo diversi incidenti, dal 1986 è vietato." },
+    musk: { t: "I sopravvissuti dell'era glaciale", s: "I buoi muschiati vivevano qui ai tempi dei mammut, poi scomparvero dalla Scandinavia. Furono riportati sul Dovrefjell dalla Groenlandia, prima nel 1932 e poi tra la fine degli anni Quaranta e i primi anni Cinquanta: oggi il branco conta qualche centinaio di animali.", w: 'Stai ad almeno 200 metri: un bue muschiato può caricare, e corre più veloce di te.', f: "Dovre è nel giuramento più famoso della Norvegia: nel 1814, a Eidsvoll, i padri della Costituzione promisero di restare «uniti e fedeli finché crolleranno i monti di Dovre»." },
+    // Islanda
+    vidgelmir: { t: 'Il tunnel lasciato dal fuoco', s: "Più di mille anni fa la lava dello Hallmundarhraun scendeva verso valle. In superficie si raffreddò e diventò una crosta, mentre sotto il fiume di fuoco continuava a scorrere. Quando la lava si svuotò, rimase un tunnel lungo circa un chilometro e mezzo.", f: "Dentro la grotta sono stati trovati resti dell'epoca vichinga: qualcuno la frequentava già poco dopo l'arrivo dei primi coloni." },
+    latrabjarg: { t: "La fine dell'Europa", s: "Látrabjarg è il punto più occidentale dell'Islanda: una scogliera lunga 14 chilometri e alta fino a 440 metri, dove d'estate nidificano milioni di uccelli marini, pulcinelle di mare comprese.", f: "Nel dicembre del 1947 un peschereccio inglese, il Dhoon, naufragò sotto la scogliera. I contadini della zona si calarono con le corde lungo la parete ghiacciata e salvarono dodici marinai." },
+    dynjandi: { t: 'La rimbombante', s: "Dynjandi vuol dire «la rimbombante»: scende per un centinaio di metri allargandosi come un velo. Sotto, il fiume salta ancora in una serie di cascate più piccole, ognuna con il suo nome.", f: "Gli islandesi di oggi riescono a leggere le saghe scritte nel Medioevo: la loro lingua è cambiata pochissimo rispetto al norreno dei vichinghi." },
+    godafoss: { t: 'La cascata degli dei', s: "Nell'anno 1000 l'Islanda doveva scegliere tra gli antichi dei e il cristianesimo. Il saggio Þorgeir rimase un giorno e una notte sotto il suo mantello di pelliccia a riflettere, poi decise: tutti cristiani. Tornato a casa, si racconta che gettò nella cascata le statue degli dei pagani.", f: "Il parlamento islandese, l'Alþingi, fu fondato nel 930: è uno dei più antichi del mondo ancora in funzione." },
+    askja: { t: 'Il cratere della Luna', s: "Askja è una caldera, un enorme cratere sprofondato. Dopo la grande eruzione del 1875 si è formato l'Öskjuvatn, uno dei laghi più profondi d'Islanda, e accanto il piccolo cratere Víti, con l'acqua tiepida color latte. Nel 1907 il geologo Walther von Knebel e il pittore Max Rudloff uscirono in barca sul lago e non tornarono mai più.", f: "Nel 1965 e nel 1967 gli astronauti delle missioni Apollo vennero ad allenarsi qui: il paesaggio somigliava alla Luna." },
+    dettifoss: { t: 'La più potente', s: "Il fiume Jökulsá á Fjöllum nasce dal ghiacciaio Vatnajökull e qui salta 44 metri in un canyon largo un centinaio: è la cascata più potente d'Europa. L'acqua è grigia perché trasporta la polvere di roccia macinata dal ghiacciaio.", f: "Il film Prometheus di Ridley Scott si apre proprio qui." },
+    kerlingarfjoll: { t: 'La troll di pietra', s: "Il nome vuol dire «montagne della vecchia»: una guglia di roccia, la Kerling, sarebbe una troll sorpresa dal sole mentre tornava a casa e rimasta pietrificata. Intorno, nella valle di Hveradalir, il terreno fuma e ribolle tra montagne gialle e rosse.", f: "Le montagne hanno quei colori perché sono di riolite, una roccia vulcanica chiara trasformata dal calore e dai gas del sottosuolo." },
+    landmannalaugar: { t: 'Le montagne a strisce', s: "Le montagne di Landmannalaugar sono a strisce rosa, verdi, gialle e azzurre: la riolite cambia colore con i minerali che contiene. Ai piedi della colata di lava Laugahraun sgorga una sorgente calda dove ci si può immergere.", f: "Da qui parte il Laugavegur, uno dei trekking più famosi del mondo: 55 chilometri fino a Þórsmörk, la «foresta di Thor»." },
+    jokulsarlon: { t: 'La laguna degli iceberg', s: "Jökulsárlón è giovane: ha cominciato a formarsi negli anni Trenta, quando il ghiacciaio Breiðamerkurjökull ha iniziato a ritirarsi. Oggi è il lago più profondo d'Islanda, e gli iceberg che si staccano galleggiano lentamente verso il mare, fino alla spiaggia di sabbia nera dove brillano come diamanti.", f: "Qui sono state girate scene di due film di James Bond: Bersaglio mobile e La morte può attendere, con un inseguimento in auto sul ghiaccio." },
+    // Croazia
+    plit: { t: 'La pioggia della Regina Nera', s: "Racconta una leggenda che un'estate la siccità era così terribile che la gente pregò perfino la misteriosa Regina Nera. Lei mandò una pioggia che durò giorni e giorni, finché l'acqua riempì la valle e nacquero i laghi. Nel 1979 Plitvice è stato uno dei primi luoghi al mondo a entrare nel Patrimonio dell'UNESCO.", f: "Le barriere tra un lago e l'altro sono di travertino: muschi e alghe trattengono il calcare dell'acqua e le fanno crescere di circa un centimetro l'anno. Per proteggerle, fare il bagno è vietato." },
+    krka: { t: 'La luce del fiume', s: "Skradinski buk scende in 17 gradini di travertino. Lungo le passerelle si vedono ancora i vecchi mulini ad acqua dove per secoli si è macinato il grano.", f: "Nel 1895 sulla Krka entrò in funzione la centrale di Jaruga, una delle prime al mondo a corrente alternata: grazie a lei Šibenik ebbe presto le strade illuminate con la luce elettrica." },
+    visovac: { t: "L'isola dei frati", s: "Su un isolotto in mezzo alla Krka vivono i frati francescani, arrivati qui nel 1445. Il convento, circondato dagli alberi e dall'acqua, custodisce libri antichi e una pace che si sente anche dal battello.", f: "In Croazia per secoli si è scritto anche con la glagolitica, il più antico alfabeto slavo: alcuni preti la usarono nella messa fino all'Ottocento." },
+    zagreb: { t: 'Il cannone di mezzogiorno', s: "Ogni giorno a mezzogiorno, dal 1877, dalla torre Lotrščak spara il cannone di Grič. La leggenda dice che una volta, con un solo colpo, centrò il pollo che il pascià turco stava mangiando sull'altra riva: l'esercito si spaventò e se ne andò.", f: "Le tegole colorate del tetto di San Marco disegnano due stemmi: a sinistra quello del Regno di Croazia, Dalmazia e Slavonia, a destra quello di Zagabria." }
+  };
+  const COVER = {
+    no: ['Il libro delle saghe', 'Leggende, storie e curiosità della Norvegia, da leggere prima di partire.'],
+    is: ['Il libro delle saghe', "Storie dell'isola dove le saghe sono nate, un capitolo per luogo."],
+    hr: ['Il libro delle storie', 'Leggende e curiosità della Croazia, un capitolo per luogo.']
+  }[REG];
+  const chapters = () => SC.map(s => ({ ...s, sg: SAGA[s.k] }));
+
+  // ——— texture: carta e cuoio, disegnate una volta sola in un'immagine (i filtri SVG rallentavano le animazioni) ———
+  function bakeTexture(kind) {
+    const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N;
+    const c = cv.getContext('2d'), img = c.createImageData(N, N), d = img.data;
+    let seed = kind === 'paper' ? 11 : 29; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    // rumore morbido che si ripete senza giunture
+    const G = 32, grid = Array.from({ length: G * G }, rnd), at = (x, y) => grid[((y % G + G) % G) * G + ((x % G + G) % G)];
+    const val = (x, y, s) => { const gx = x / s, gy = y / s, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, sm = t => t * t * (3 - 2 * t);
+      const a = at(x0, y0), b = at(x0 + 1, y0), cc = at(x0, y0 + 1), dd = at(x0 + 1, y0 + 1); return a + (b - a) * sm(fx) + (cc - a) * sm(fy) + (a - b - cc + dd) * sm(fx) * sm(fy); };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      if (kind === 'paper') {
+        const v = val(x, y, 8) * .5 + val(x, y, 2) * .5, grain = rnd();
+        d[i] = 115; d[i + 1] = 76; d[i + 2] = 30; d[i + 3] = Math.round(18 * v + 22 * grain * grain);
+      } else {   // cuoio: piccoli rilievi illuminati da sinistra in alto
+        const h = (x2, y2) => val(x2, y2, 2.2) * .55 + val(x2, y2, .9) * .45, sl = h(x + 1, y + 1) - h(x - 1, y - 1);
+        if (sl > 0) { d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = Math.min(255, Math.round(sl * 70)); } else { d[i] = d[i + 1] = d[i + 2] = 0; d[i + 3] = Math.min(255, Math.round(-sl * 120 + val(x, y, 16) * 22)); }
+      }
+    }
+    c.putImageData(img, 0, 0);
+    return 'url(' + cv.toDataURL('image/png') + ')';
+  }
+  root.style.setProperty('--esp-paper', bakeTexture('paper'));
+  root.style.setProperty('--esp-leather', bakeTexture('leather'));
+
+  // ——— 1. SFONDI DA PROVARE: cambiano da sezione a sezione ———
+  const BGS = [['semplice', 'Semplice'], ['foto', 'Foto'], ['aurora', 'Aurora'], ['disegno', 'Disegno'], ['diario', 'Diario']];
+  const PHOTOS = { no: ['geir', 'preik', 'troll', 'lofo', 'aur'], is: ['kirk', 'jok', 'dynj', 'landm', 'selja', 'skoga', 'puff', 'cave', 'sand', 'aur'], hr: ['plit', 'krka', 'zag'] }[REG];
+  const ILLUS = { no: ['geiranger', 'telemark', 'preikestolen', 'hardanger', 'naeroy', 'ghiacciai', 'trollstigen', 'dovre', 'ryfylke', 'arrivo'], is: ['iceberg', 'vulcano', 'scogliere', 'geotermia', 'cascatais', 'riolite', 'basalto', 'balena'], hr: ['laghi', 'krka', 'zagabria', 'rastoke', 'canyon', 'grotta'] }[REG];
+  const SECT = ['oggi', 'programma', 'mappa', 'spese', 'foto', 'giochi', 'scopri', 'info'];
+  const sect = () => Math.max(0, SECT.indexOf(location.hash.slice(1)));
+  const artSVG = k => { if (!window.ART) return ''; let s = window.ART.card(k); if (!/xmlns=/.test(s)) s = s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'); return s; };
+  const isDark = () => { const t = root.dataset.theme; return t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches); };
+  let layer = null;
+  function bgLayer() {
+    if (!layer) { layer = document.createElement('div'); layer.id = 'espbg'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = '<div class="s"></div><div class="s"></div><canvas></canvas><div class="wash"></div>'; document.body.prepend(layer); }
+    return layer;
+  }
+  function showBg(url) {
+    const L = bgLayer(), [a, b] = L.querySelectorAll('.s'), on = a.classList.contains('on') ? a : b.classList.contains('on') ? b : null;
+    if (on && on.dataset.u === url) return;
+    const next = on === a ? b : a; next.style.backgroundImage = url; next.dataset.u = url;
+    requestAnimationFrame(() => { a.classList.toggle('on', next === a); b.classList.toggle('on', next === b); });
+  }
+  // Aurora: tende di luce che ondeggiano piano (di notte sul cielo scuro, di giorno in colori tenui)
+  let auroraRaf = 0;
+  function aurora() {
+    const cv = bgLayer().querySelector('canvas'), c = cv.getContext('2d'); let W = 0, H = 0, dpr = 1, last = 0;
+    const calm = reduced(), stars = Array.from({ length: 90 }, (_, i) => [((i * 97) % 100) / 100 + Math.sin(i) * .004, ((i * 61) % 100) / 100 * .7, i % 7 === 0 ? 1.8 : 1, i]);
+    const size = () => { dpr = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
+    size(); addEventListener('resize', size);
+    const frame = t => {
+      if (!root.classList.contains('bg-aurora')) { auroraRaf = 0; return; }
+      auroraRaf = requestAnimationFrame(frame);
+      if (document.hidden || bk || (t - last < 45 && !calm)) return; last = t;   // con il libro aperto l'aurora si ferma
+      const dark = isDark(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      const sky = c.createLinearGradient(0, 0, 0, H);
+      if (dark) { sky.addColorStop(0, '#020a14'); sky.addColorStop(.5, '#08202f'); sky.addColorStop(1, '#0e171d'); }
+      else { sky.addColorStop(0, '#c7d3ef'); sky.addColorStop(.35, '#dfe8f5'); sky.addColorStop(.7, '#f4f7fb'); sky.addColorStop(1, '#ffffff'); }
+      c.fillStyle = sky; c.fillRect(0, 0, W, H);
+      if (dark) for (const [x, y, r, ph] of stars) { c.globalAlpha = .3 + .35 * Math.sin(ph + t / 900); c.fillStyle = '#fff'; c.fillRect(x * W, y * H, r, r); }
+      c.globalCompositeOperation = dark ? 'lighter' : 'source-over';
+      const curtain = (y0, amp, len, ph, sp, alpha) => {
+        const base = x => H * y0 + Math.sin(x / W * 4.2 + t / (2600 * sp) + ph) * H * amp + Math.sin(x / W * 11 + t / (1500 * sp) + ph * 2) * H * amp * .35;
+        const g = c.createLinearGradient(0, H * (y0 - len), 0, H * (y0 + .04));
+        if (dark) { g.addColorStop(0, 'rgba(170,90,255,0)'); g.addColorStop(.35, 'rgba(190,90,255,.55)'); g.addColorStop(.7, 'rgba(70,255,170,.95)'); g.addColorStop(1, 'rgba(60,255,160,0)'); }
+        else { g.addColorStop(0, 'rgba(150,100,240,0)'); g.addColorStop(.35, 'rgba(140,95,235,.55)'); g.addColorStop(.7, 'rgba(30,190,140,.8)'); g.addColorStop(1, 'rgba(30,190,140,0)'); }
+        c.globalAlpha = alpha * (dark ? .6 : .68); c.fillStyle = g; c.beginPath();
+        c.moveTo(0, base(0) - H * len); for (let x = 0; x <= W + 10; x += 10) c.lineTo(x, base(x) - H * len * (.75 + .25 * Math.sin(x / W * 9 + t / 2200 + ph)));
+        for (let x = W + 10; x >= 0; x -= 10) c.lineTo(x, base(x) + H * .03); c.closePath(); c.fill();
+        for (let x = 0; x < W; x += 3) {
+          const k = Math.sin(x * .37 + ph * 3) * .5 + Math.sin(x * .071 + t / 700 + ph) * .5; if (k < .15) continue;
+          const yb = base(x), hh = H * len * (.55 + .45 * Math.sin(x * .053 + t / 1900 + ph));
+          c.globalAlpha = alpha * k * (dark ? .7 : .4); c.fillRect(x, yb + H * .02 - hh, 1.4, hh);
+        }
+      };
+      curtain(.34, .035, .22, 0, 1, .95); curtain(.22, .03, .15, 2.3, 1.3, .75); curtain(.52, .025, .14, 4.1, .8, .5);
+      if (calm) { cancelAnimationFrame(auroraRaf); auroraRaf = 0; }
+    };
+    if (!auroraRaf) auroraRaf = requestAnimationFrame(frame);
+  }
+  function applyBg() {
+    const v = lsG('sfondo2', 'semplice');
+    BGS.forEach(([k]) => root.classList.toggle('bg-' + k, k === v && k !== 'semplice'));
+    root.classList.toggle('bgfx', v === 'foto' || v === 'disegno' || v === 'aurora');
+    root.classList.remove('bgx');
+    const n = sect();
+    if (v === 'foto') showBg(`url(sfondi/${PHOTOS[n % PHOTOS.length]}-${innerWidth > innerHeight ? 'l' : 'p'}.webp)`);
+    if (v === 'disegno') showBg(svgURL(artSVG(ILLUS[n % ILLUS.length])));
+    if (v === 'aurora') { bgLayer(); aurora(); }
+  }
+  applyBg(); addEventListener('hashchange', applyBg);
+
+  // ——— 2. IL LIBRO ———
+  // le tavole: un'illustrazione dell'app (art.js) per ogni luogo, a volte specchiata, più un disegno che la rende sua
+  const PLATE = {
+    heddal: ['telemark', 0, 'church'], gausta: ['telemark', 1, 'train'], preik: ['preikestolen', 0], late: ['ryfylke', 0], steins: ['hardanger', 0], hbridge: ['hardanger', 1, 'bridge'], voring: ['hardanger', 1],
+    naeroy: ['naeroy', 0, 'ship'], stega: ['naeroy', 1, 'deck'], boya: ['ghiacciai', 0], briks: ['ghiacciai', 1], loen: ['ghiacciai', 0, 'cable'], geir: ['geiranger', 0], ornes: ['geiranger', 1, 'eagle'],
+    troll: ['trollstigen', 0, 'troll'], tveggen: ['trollstigen', 1, 'troll'], musk: ['dovre', 0, 'ox'],
+    vidgelmir: ['grotta', 0], latrabjarg: ['scogliere', 0], dynjandi: ['cascatais', 0], godafoss: ['cascatais', 1], askja: ['vulcano', 0], dettifoss: ['cascatais', 0], kerlingarfjoll: ['geotermia', 0, 'troll'], landmannalaugar: ['riolite', 0], jokulsarlon: ['iceberg', 0],
+    plit: ['laghi', 0], plit2: ['laghi', 1], skradin: ['krka', 1], krka: ['krka', 0], visovac: ['krka', 1, 'abbey'], vranj: ['grotta', 0], cetina: ['canyon', 0], zrmanja: ['canyon', 1], rastoke: ['rastoke', 0], zvir: ['laghi', 1], zagreb: ['zagabria', 0, 'cannon']
+  };
+  const OVER = {
+    church: `<g transform="translate(262 84)"><path d="M6 116V62H58V116Z" fill="#5a3a26"/><path d="M-8 66L32 38L72 66Z" fill="#3a2214"/><path d="M6 44L32 20L58 44Z" fill="#3a2214"/><path d="M16 24L32 4L48 24Z" fill="#3a2214"/><path d="M32 4V-12M27 -6H37" stroke="#3a2214" stroke-width="3"/><path d="M-8 66l-9-8M72 66l9-8M6 44l-7-7M58 44l7-7" stroke="#3a2214" stroke-width="4" stroke-linecap="round"/><path d="M26 116V96a6 6 0 0 1 12 0V116Z" fill="#24140a"/><path d="M12 76h40M12 88h40" stroke="#4a2e1c" stroke-width="2"/></g>`,
+    train: `<g transform="translate(228 160)"><path d="M70 40V10a30 30 0 0 1 60 0V40Z" fill="#1c1410"/><rect x="0" y="12" width="46" height="26" rx="5" fill="#c8402e"/><rect x="48" y="14" width="30" height="24" rx="4" fill="#b23526"/><rect x="6" y="17" width="10" height="9" fill="#f6e9c8"/><rect x="22" y="17" width="10" height="9" fill="#f6e9c8"/><circle cx="12" cy="40" r="4" fill="#222"/><circle cx="36" cy="40" r="4" fill="#222"/></g>`,
+    bridge: `<g><path d="M78 200V64h10v136M312 200V64h10v136" fill="#c8402e"/><path d="M0 172H400" stroke="#2a2a2a" stroke-width="6"/><path d="M0 120Q60 80 83 64Q200 170 317 64Q340 80 400 120" fill="none" stroke="#2a2a2a" stroke-width="3"/>${Array.from({ length: 13 }, (_, i) => { const x = 100 + i * 17, y = 64 + 106 * (1 - Math.pow((x - 200) / 117, 2)); return `<path d="M${x} ${y.toFixed(0)}V172" stroke="#2a2a2a" stroke-width="1.4"/>`; }).join('')}</g>`,
+    deck: `<g><path d="M0 118H168Q192 118 198 132V142H0Z" fill="#8a5f34"/><path d="M168 118Q192 118 198 132" fill="none" stroke="#bfe3ee" stroke-width="5" opacity=".9"/><path d="M0 104H170" stroke="#5a3a1c" stroke-width="3"/><path d="M20 104V118M60 104V118M100 104V118M140 104V118" stroke="#5a3a1c" stroke-width="2"/><g transform="translate(150 84)"><circle cx="0" cy="0" r="5" fill="#2a2018"/><path d="M0 5V22M0 10L-7 16M0 10L7 4M0 22L-5 34M0 22L5 34" stroke="#2a2018" stroke-width="3" stroke-linecap="round"/></g></g>`,
+    ship: `<g transform="translate(120 150)"><path d="M0 30Q60 58 150 30Q140 50 75 52Q20 52 0 30Z" fill="#5a3418"/><path d="M150 30Q162 10 152 0Q146 -2 146 6" fill="none" stroke="#5a3418" stroke-width="6" stroke-linecap="round"/><path d="M0 30Q-8 14 4 8" fill="none" stroke="#5a3418" stroke-width="6" stroke-linecap="round"/><path d="M75 36V-60" stroke="#3a2210" stroke-width="4"/><path d="M40 -56H110L104 14H46Z" fill="#f2ead6"/><path d="M52 -56L50 14M68 -56V14M86 -56V14M100 -56L100 14" stroke="#c8402e" stroke-width="7"/>${[20, 40, 60, 90, 110, 130].map(x => `<circle cx="${x}" cy="38" r="6" fill="#e4b84a" stroke="#5a3418" stroke-width="2"/>`).join('')}</g>`,
+    cable: `<g><path d="M-10 214L410 26" stroke="#222" stroke-width="2.5"/><g transform="translate(246 88) rotate(-24)"><path d="M0 -4V-22" stroke="#222" stroke-width="3"/><rect x="-26" y="-4" width="52" height="34" rx="7" fill="#c8402e"/><rect x="-19" y="2" width="38" height="13" rx="2" fill="#d6ecf4"/></g></g>`,
+    eagle: `<g transform="translate(200 54)"><path d="M0 0L-78 -18Q-56 4 -20 8L-30 26L-6 16L16 28L8 8Q46 4 78 -18Z" fill="#2c2018"/><circle cx="0" cy="-2" r="7" fill="#f2ead6"/><path d="M5 -2l6 3l-6 2z" fill="#e4a52a"/></g>`,
+    troll: `<g transform="translate(268 74)"><ellipse cx="54" cy="122" rx="62" ry="48" fill="#6b7a62"/><ellipse cx="54" cy="52" rx="38" ry="36" fill="#7a8a70"/><path d="M24 26Q30 8 44 18Q50 4 62 16Q74 6 80 26" fill="#4f6b3a"/><ellipse cx="66" cy="62" rx="17" ry="13" fill="#8c9a80"/><circle cx="44" cy="46" r="6" fill="#f2ead6"/><circle cx="64" cy="44" r="6" fill="#f2ead6"/><circle cx="46" cy="47" r="2.6" fill="#222"/><circle cx="66" cy="45" r="2.6" fill="#222"/><path d="M36 76Q52 86 70 78" stroke="#3a4634" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M16 48l-12-10M92 46l12-12" stroke="#7a8a70" stroke-width="10" stroke-linecap="round"/><path d="M2 120Q-14 100 4 96M104 120Q124 98 108 94" stroke="#6b7a62" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M30 104q6-6 12 0M64 112q6-6 12 0" stroke="#4f6b3a" stroke-width="5" fill="none"/></g>`,
+    ox: `<g transform="translate(214 142)"><path d="M0 46Q-6 4 42 -8Q96 -14 118 22Q124 50 104 56H10Q2 54 0 46Z" fill="#4a3220"/><path d="M8 50l2 16M30 54v14M86 54v14M106 50l-2 16" stroke="#3a2616" stroke-width="8" stroke-linecap="round"/><path d="M6 40q6 10 12 0q6 10 12 0q6 10 12 0q6 10 12 0q6 10 12 0q6 10 12 0q6 10 12 0q6 10 12 0" stroke="#5e4028" stroke-width="3" fill="none"/><path d="M104 12Q132 4 138 32Q136 50 120 50Q106 44 102 26Z" fill="#3a2616"/><path d="M110 12Q98 -4 116 -2Q132 0 128 14" stroke="#eadfc4" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="124" cy="28" r="2.5" fill="#111"/></g>`,
+    abbey: `<g transform="translate(130 150)"><ellipse cx="70" cy="40" rx="96" ry="18" fill="#4f7a4a"/><circle cx="10" cy="22" r="16" fill="#3e6a3a"/><circle cx="132" cy="20" r="18" fill="#3e6a3a"/><rect x="40" y="0" width="56" height="36" fill="#f2ead6"/><path d="M36 2L68 -18L100 2Z" fill="#b8452e"/><rect x="92" y="-26" width="16" height="62" fill="#f2ead6"/><path d="M90 -26L100 -42L110 -26Z" fill="#b8452e"/><rect x="62" y="16" width="10" height="20" fill="#5a3a26"/></g>`,
+    cannon: `<g transform="translate(296 60)"><rect x="0" y="40" width="60" height="70" fill="#d9cdb4" stroke="#8a7a5a" stroke-width="2"/><path d="M0 40h60v-8h-60z" fill="#b8452e"/><path d="M14 30L52 14" stroke="#222" stroke-width="10" stroke-linecap="round"/><circle cx="20" cy="34" r="8" fill="#5a3a26"/><circle cx="70" cy="2" r="12" fill="#fff" opacity=".85"/><circle cx="88" cy="-8" r="16" fill="#fff" opacity=".7"/><circle cx="62" cy="-12" r="9" fill="#fff" opacity=".75"/></g>`
+  };
+  const plateImg = {};   // k -> indirizzo dell'immagine già pronta (blob: si decodifica una volta sola)
+  const idle = fn => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 150));
+  const calmNow = () => !bk || (!busy && !turn && !bk.classList.contains('moving'));
+  function bakePlate(k) {
+    if (plateImg[k]) return Promise.resolve(plateImg[k]);
+    const svg = plateSVG(k); if (!svg) return Promise.resolve(null);
+    return new Promise(res => {
+      const im = new Image(), W = 640, H = 384;
+      im.onload = () => {
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+        if ('filter' in c) c.filter = 'sepia(.3) saturate(.85) contrast(1.04)';   // filtro del browser, veloce; dove manca resta a colori
+        c.drawImage(im, 0, 0, W, H); c.filter = 'none';
+        c.globalCompositeOperation = 'multiply'; c.strokeStyle = 'rgba(70,40,15,.09)'; c.lineWidth = 1;
+        c.beginPath(); for (let x = -H; x < W; x += 6) { c.moveTo(x, H); c.lineTo(x + H * .55, 0); } c.stroke();
+        const v = c.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, W * .62); v.addColorStop(0, 'rgba(255,255,255,0)'); v.addColorStop(1, 'rgba(90,55,20,.45)');
+        c.fillStyle = v; c.fillRect(0, 0, W, H);
+        cv.toBlob(bl => { plateImg[k] = bl ? URL.createObjectURL(bl) : null; res(plateImg[k]); }, 'image/jpeg', .86);
+      };
+      im.onerror = () => res(null);
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.includes('xmlns=') ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'));
+    });
+  }
+  // prepara le tavole quando il libro è fermo: prima quelle vicine alla pagina aperta, poi le altre, una alla volta
+  let bakeQ = [], baking = false;
+  function bakeAround(i) {
+    const C = chapters();
+    bakeQ = [i, i + 1, i - 1, i + 2, i - 2, ...C.map((_, k) => k + 1)].filter((x, n, a) => x >= 1 && x <= C.length && a.indexOf(x) === n).map(x => C[x - 1].k).filter(k => !plateImg[k]);
+    if (!baking) bakeNext();
+  }
+  function bakeNext() {
+    if (!bakeQ.length) { baking = false; return; }
+    baking = true;
+    idle(() => {
+      if (!calmNow()) { setTimeout(bakeNext, 300); return; }
+      const k = bakeQ.shift(); if (plateImg[k]) return bakeNext();
+      bakePlate(k).then(u => { if (u && bk) bk.querySelectorAll(`.pl[data-k="${k}"]`).forEach(pl => { if (!pl.querySelector('img')) pl.innerHTML = plateHTML(k); }); setTimeout(bakeNext, 60); });
+    });
+  }
+  const plateHTML = k => plateImg[k] ? `<img src="${plateImg[k]}" alt="" width="800" height="480" decoding="async">` : plateSVG(k);
+  function plateSVG(k) {
+    const [key, mirror, over] = PLATE[k] || [ILLUS[0], 0];
+    let s = artSVG(key); if (!s) return '';
+    if (mirror) s = s.replace(/(<svg[^>]*>)/, '$1<g transform="translate(400 0) scale(-1 1)">').replace(/<\/svg>\s*$/, '</g></svg>');
+    if (over && OVER[over]) s = s.replace(/<\/svg>\s*$/, OVER[over] + '</svg>');
+    return s.replace('<svg', '<svg aria-hidden="true"');
+  }
+
+  // disegni a inchiostro sul tavolo intorno al libro
+  const INK = {
+    compass: [160, 160, `<circle class="bk-ink" cx="80" cy="80" r="70"/><circle class="bk-ink thin" cx="80" cy="80" r="61"/><circle class="bk-ink thin" cx="80" cy="80" r="8"/><path class="bk-ink" d="M80 12L89 80L80 148L71 80ZM12 80L80 71L148 80L80 89Z"/><path class="bk-ink thin" d="M80 80L120 40M80 80L40 40M80 80L120 120M80 80L40 120"/><path class="bk-ink" d="M75 -6V-18L85 -6V-18"/>`],
+    candle: [90, 180, `<defs><radialGradient id="cg"><stop offset="0" stop-color="#ffcf80" stop-opacity=".55"/><stop offset="1" stop-color="#ffb060" stop-opacity="0"/></radialGradient></defs><circle class="glow" cx="45" cy="36" r="80" fill="url(#cg)"/><path class="flame" d="M45 14C52 28 54 38 45 50C36 38 38 28 45 14Z" fill="#ffc35a"/><path class="flame" d="M45 30C48 37 48 43 45 48C42 43 42 37 45 30Z" fill="#fff4c8"/><path d="M45 48V58" stroke="#1c120a" stroke-width="2.5"/><path d="M31 58H59V150H31Z" fill="#efe2c4"/><path d="M31 58q5 12 1 22M52 58q4 16 -1 26M40 58q2 7 0 11" stroke="#d6c39b" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="45" cy="154" rx="38" ry="10" fill="#7a5a30"/><ellipse cx="45" cy="151" rx="30" ry="6" fill="#9a7840"/><path d="M82 150c14 0 14 18 0 16" stroke="#9a7840" stroke-width="4" fill="none"/>`],
+    quill: [150, 170, `<path class="bk-ink" d="M18 158h62a7 7 0 0 0 7-7v-32a22 13 0 0 0-22-13H33a22 13 0 0 0-22 13v32a7 7 0 0 0 7 7z"/><path class="bk-ink" d="M36 106V94h30v12"/><path class="bk-ink" d="M51 94C62 62 96 26 142 4"/><path class="bk-ink thin" d="M142 4C118 12 100 30 88 52M140 8C134 30 116 52 96 62M128 10L114 34M120 16L102 46M134 14L124 38M110 24L94 54"/>`],
+    map: [210, 150, `<path d="M6 10L70 2L140 12L204 4L200 140L136 148L66 138L2 146Z" fill="#d9c49a" opacity=".85"/><path d="M70 2L66 138M140 12L136 148" stroke="#a88a5a" stroke-width="1.5" opacity=".7"/><path d="M24 116C50 90 60 104 84 80S120 40 150 56S182 40 188 30" fill="none" stroke="#8a2a12" stroke-width="2.4" stroke-dasharray="6 5"/><path d="M182 22l12 12M194 22l-12 12" stroke="#8a2a12" stroke-width="3"/><path d="M20 40q10-8 20 0t20 0M110 110q10-8 20 0t20 0" stroke="#6a8aa0" stroke-width="2" fill="none"/><path d="M40 70l8-14l8 14M150 90l8-14l8 14" stroke="#6a5030" stroke-width="2" fill="none"/>`],
+    ship: [230, 150, `<path class="bk-ink" d="M10 92C40 120 175 120 212 94C204 108 172 120 112 120C60 120 26 110 10 92Z"/><path class="bk-ink" d="M212 94C222 72 220 52 206 46C198 44 196 54 203 56"/><path class="bk-ink" d="M10 92C2 74 6 58 17 56C24 56 24 65 17 65"/><path class="bk-ink" d="M112 108V18"/><path class="bk-ink" d="M72 26H152L146 88H78Z"/><path class="bk-ink thin" d="M92 26L90 88M112 26V88M132 26L134 88"/><g class="bk-ink thin">${[40, 62, 84, 140, 162, 184].map(x => `<circle cx="${x}" cy="102" r="7"/>`).join('')}</g><path class="bk-ink thin" d="M0 144q12-7 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0"/>`],
+    boat: [200, 150, `<path class="bk-ink" d="M20 104H182L160 128H42Z"/><path class="bk-ink" d="M100 104V14"/><path class="bk-ink" d="M100 18L158 96H100"/><path class="bk-ink" d="M96 26L46 96H96"/><path class="bk-ink thin" d="M0 140q12-7 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0"/>`],
+    whale: [190, 100, `<path class="bk-ink" d="M10 60C20 30 90 22 132 40C150 48 158 58 158 66C130 76 60 82 26 74C16 72 10 66 10 60Z"/><path class="bk-ink" d="M156 64L182 42M156 64L184 80M182 42L184 80"/><path class="bk-ink thin" d="M60 34C58 22 52 16 46 14M60 34C64 22 70 18 76 16M60 34V18"/><path class="bk-ink thin" d="M0 92q12-7 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0"/>`],
+    volcano: [190, 130, `<path class="bk-ink" d="M0 124L66 52H96L170 124"/><path class="bk-ink thin" d="M66 52Q81 60 96 52M74 52L70 70M88 52L94 74"/><path class="bk-ink" d="M80 46C70 34 84 26 78 14C90 22 98 10 96 2"/>`],
+    lighthouse: [110, 190, `<path class="bk-ink" d="M36 176L44 52H66L74 176Z"/><path class="bk-ink thin" d="M40 120H70M42 90H68M38 150H72"/><path class="bk-ink" d="M40 52H70V40H40ZM44 40V28H66V40M48 28L55 18L62 28"/><path class="bk-ink thin" d="M70 34L106 20M70 40L108 44M40 34L4 20M40 40L2 44"/>`],
+    stars: [140, 80, `<path class="bk-ink thin" d="M20 10l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM100 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM60 60l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/>`]
+  };
+  const SET = { no: ['compass', 'candle', 'ship', 'quill', 'map', 'whale', 'stars'], is: ['compass', 'candle', 'ship', 'quill', 'map', 'volcano', 'stars'], hr: ['compass', 'candle', 'boat', 'quill', 'map', 'lighthouse', 'stars'] }[REG];
+  const POS = ['top:62px;left:-40px;width:150px;transform:rotate(-12deg)', 'top:50px;right:-4px;width:84px', 'bottom:70px;right:-30px;width:200px;transform:rotate(6deg)', 'bottom:84px;left:-26px;width:124px;transform:rotate(-8deg)',
+    'bottom:150px;left:20%;width:200px;transform:rotate(-7deg)', 'top:48%;right:-60px;width:160px;transform:rotate(-82deg)', 'top:74px;left:40%;width:130px'];
+  const desk = () => SET.map((k, i) => { const [w, h, b] = INK[k]; return `<svg viewBox="0 0 ${w} ${h}" style="${POS[i]}" aria-hidden="true">${b}</svg>`; }).join('');
+  const emblem = (c = 'gold', st = STILE0) => {
+    const g = c === 'gold' ? `<defs><linearGradient id="eg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="200"><stop offset="0" style="stop-color:var(--M1,#fff0b8)"/><stop offset=".45" style="stop-color:var(--M2,#d6a24a)"/><stop offset=".7" style="stop-color:var(--M3,#9a6618)"/><stop offset="1" style="stop-color:var(--M2,#e9c46e)"/></linearGradient></defs>` : '';
+    const col = c === 'gold' ? 'url(#eg)' : c;
+    if (st === 'ghiaccio') {
+      const sg = 'emblema-' + TID, gi = c === 'gold' ? `<defs><linearGradient id="egi" gradientUnits="userSpaceOnUse" x1="-20" y1="-20" x2="20" y2="20"><stop offset="0" style="stop-color:var(--M1,#fff)"/><stop offset=".5" style="stop-color:var(--M2,#b9c6d2)"/><stop offset="1" style="stop-color:var(--M3,#5d6b78)"/></linearGradient></defs>` : '', ci = c === 'gold' ? 'url(#egi)' : c;
+      return `<svg class="emb" viewBox="0 0 200 200" aria-hidden="true">${g}${gi}<g fill="none" stroke="${col}"><circle cx="100" cy="100" r="92" stroke-width="3"/><circle cx="100" cy="100" r="84" stroke-width="1.2" stroke-dasharray="1 6" stroke-linecap="round"/></g><g transform="translate(100 100) scale(3.7)" fill="none" stroke="${ci}" stroke-width=".95" stroke-linecap="round" stroke-linejoin="round"><path d="${signD('ghiaccio', sg + 'a')}"/><path d="${signD('ghiaccio', sg + 'b')}" transform="rotate(45) scale(.72)"/></g></svg>`;
+    }
+    return st === 'corallo'
+      ? `<svg class="emb" viewBox="0 0 200 200" aria-hidden="true">${g}<g fill="none" stroke="${col}"><circle cx="100" cy="100" r="92" stroke-width="3"/><circle cx="100" cy="100" r="80" stroke-width="1.4" stroke-dasharray="2 5"/><circle cx="100" cy="100" r="58" stroke-width="2.4"/></g><path d="M100 30L112 88L170 100L112 112L100 170L88 112L30 100L88 88Z" fill="${col}"/><circle cx="100" cy="100" r="10" fill="#3c2012" stroke="${col}" stroke-width="2"/></svg>`
+      : `<svg class="emb" viewBox="0 0 200 200" aria-hidden="true">${g}<g fill="none" stroke="${col}" stroke-linejoin="round"><circle cx="100" cy="100" r="92" stroke-width="3"/><circle cx="100" cy="100" r="82" stroke-width="1.4"/>${Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12, x = 100 + Math.cos(a) * 87, y = 100 + Math.sin(a) * 87; return `<path d="M${(x - 2.6).toFixed(1)} ${y.toFixed(1)}L${x.toFixed(1)} ${(y - 2.6).toFixed(1)}L${(x + 2.6).toFixed(1)} ${y.toFixed(1)}L${x.toFixed(1)} ${(y + 2.6).toFixed(1)}Z" stroke-width="1.2"/>`; }).join('')}<rect x="52" y="52" width="96" height="96" stroke-width="3.4" transform="rotate(45 100 100)"/><rect x="58" y="58" width="84" height="84" stroke-width="3.4"/><circle cx="100" cy="100" r="30" stroke-width="3.4"/><path d="M100 70V130M70 100H130M79 79L121 121M121 79L79 121" stroke-width="2.4"/></g><circle cx="100" cy="100" r="7" fill="${col}"/></svg>`;
+  };
+  const corner = cls => `<svg class="corner ${cls}" viewBox="0 0 62 62" aria-hidden="true"><defs><linearGradient id="br${cls}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--M1,#f6dc90)"/><stop offset=".5" style="stop-color:var(--M2,#b8842c)"/><stop offset="1" style="stop-color:var(--M3,#6e4a14)"/></linearGradient></defs><path d="M0 0H60Q54 7 46 10H16Q11 11 10 16V46Q7 54 0 60Z" fill="url(#br${cls})"/><path d="M6 6H44M6 6V44" stroke="#fff0c0" stroke-width="1" opacity=".5"/><circle cx="24" cy="5.5" r="2.2" fill="#5a3a10"/><circle cx="5.5" cy="24" r="2.2" fill="#5a3a10"/><path d="M14 14l8 8" stroke="#6e4a14" stroke-width="2"/></svg>`;
+  // ——— stili del tomo e segni runici: ogni luogo ha il suo segno, generato dal nome (sempre uguale per lo stesso posto) ———
+  const STILI = { ferro: 'Ferro', ghiaccio: 'Ghiaccio', corallo: 'Corallo' };
+  const STILE0 = { no: 'ferro', is: 'ghiaccio', hr: 'corallo' }[REG];
+  const stile = () => { const s = lsG('saga-stile', STILE0); return STILI[s] ? s : STILE0; };
+  const hashS = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const rngOf = s => { let x = hashS(s) || 1; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); };
+  const pick = (r, a) => a[Math.floor(r() * a.length)];
+  const P2 = n => +n.toFixed(2);
+  // un segno in un quadrato di 40×40 centrato sullo zero
+  function signD(st, seed) {
+    const r = rngOf(st + ':' + seed), out = [];
+    const line = (...p) => out.push('M' + p.reduce((a, v, i) => a.concat(i % 2 ? [] : [P2(v) + ' ' + P2(p[i + 1])]), []).join('L'));
+    if (st === 'ferro') {             // runa a bastoncino: un'asta (a volte due) e rami obliqui, spesso specchiati
+      const B = [[0, -16, 9, -8], [0, -8, 9, 0], [0, 0, 9, 8], [0, 8, 9, 16], [0, -16, 9, -10, 0, -4], [0, -4, 9, 2, 0, 8], [-9, -12, 9, 4], [0, -16, 9, -4], [0, 16, 9, 4], [0, -12, 9, -12]];
+      const two = r() < .2, mir = r() < .4, n = 2 + (r() < .45 ? 1 : 0);
+      if (two) { line(-5, -16, -5, 16); line(5, -16, 5, 16); } else line(0, -16, 0, 16);
+      for (let i = 0; i < n; i++) {
+        const b = pick(r, B).slice(), dx = two ? 5 : 0, flip = r() < .5 ? -1 : 1;
+        const p = b.map((v, j) => j % 2 ? v : v * flip + (v === 0 ? flip * dx : 0));
+        line(...p); if (mir) line(...p.map((v, j) => j % 2 ? v : -v));
+      }
+    } else if (st === 'ghiaccio') {   // segno magico islandese (inventato): bracci dal centro, ognuno con la sua punta
+      const n = pick(r, [4, 4, 6, 8]), L = 15, ends = Array.from({ length: n / 2 }, () => pick(r, ['fork', 'bar', 'ring', 'tri', 'hook', 'bar2']));
+      for (let k = 0; k < n; k++) {
+        const a = -Math.PI / 2 + k * 2 * Math.PI / n, c = Math.cos(a), s = Math.sin(a), tx = c * L, ty = s * L, e = ends[k % (n / 2)];
+        const px = -s, py = c;   // perpendicolare
+        line(0, 0, tx, ty);
+        if (e === 'fork') { line(tx, ty, tx + (c * 4 + px * 4), ty + (s * 4 + py * 4)); line(tx, ty, tx + (c * 4 - px * 4), ty + (s * 4 - py * 4)); }
+        if (e === 'bar') line(tx - px * 5, ty - py * 5, tx + px * 5, ty + py * 5);
+        if (e === 'bar2') { line(tx - px * 4, ty - py * 4, tx + px * 4, ty + py * 4); line(c * 9 - px * 3, s * 9 - py * 3, c * 9 + px * 3, s * 9 + py * 3); }
+        if (e === 'ring') out.push(`M${P2(tx + c * 2.6 - px * 2.6)} ${P2(ty + s * 2.6 - py * 2.6)}a2.6 2.6 0 1 0 ${P2(px * 5.2)} ${P2(py * 5.2)}a2.6 2.6 0 1 0 ${P2(-px * 5.2)} ${P2(-py * 5.2)}`);
+        if (e === 'tri') { line(tx - px * 5, ty - py * 5, tx + px * 5, ty + py * 5); line(tx - px * 5, ty - py * 5, tx - px * 5 + c * 4, ty - py * 5 + s * 4); line(tx + px * 5, ty + py * 5, tx + px * 5 + c * 4, ty + py * 5 + s * 4); line(tx, ty, tx + c * 4, ty + s * 4); }
+        if (e === 'hook') out.push(`M${P2(tx)} ${P2(ty)}q${P2(c * 4 + px * 6)} ${P2(s * 4 + py * 6)} ${P2(px * 6)} ${P2(py * 6)}`);
+      }
+      if (r() < .6) out.push('M-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0');
+    } else {                          // corallo: nodi intrecciati come il pleter dalmata, a petali che si incrociano
+      const n = pick(r, [3, 4, 5, 6, 8]), L = 16, w = .38 + r() * .3;
+      for (let k = 0; k < n; k++) {
+        const a = -Math.PI / 2 + k * 2 * Math.PI / n, c1 = [Math.cos(a - w) * L * 1.15, Math.sin(a - w) * L * 1.15], c2 = [Math.cos(a + w) * L * 1.15, Math.sin(a + w) * L * 1.15];
+        out.push(`M0 0Q${P2(c1[0])} ${P2(c1[1])} ${P2(Math.cos(a) * L)} ${P2(Math.sin(a) * L)}Q${P2(c2[0])} ${P2(c2[1])} 0 0`);
+        if (r() < .5) { const b = a + Math.PI / n; out.push(`M${P2(Math.cos(b) * 14 - .1)} ${P2(Math.sin(b) * 14)}a1.4 1.4 0 1 0 .2 0`); }
+      }
+      if (r() < .55) out.push('M-17 0a17 17 0 1 0 34 0a17 17 0 1 0 -34 0');
+    }
+    return out.join('');
+  }
+  const signSVG = (st, seed, cls = 'sig') => `<svg class="${cls}" viewBox="-21 -21 42 42" aria-hidden="true"><path d="${signD(st, seed)}"/></svg>`;
+  // la fascia incisa lungo i bordi della copertina: segni in fila (o, per il corallo, una treccia)
+  function band(st, side) {
+    const v = side === 'l' || side === 'r', id = 'bp' + side;
+    let tile, W, H;
+    if (st === 'corallo') {
+      W = 26; H = 18;
+      const a = 'M0 4.5C6.5 4.5 6.5 13.5 13 13.5S19.5 4.5 26 4.5', b = 'M0 13.5C6.5 13.5 6.5 4.5 13 4.5S19.5 13.5 26 13.5';
+      tile = `<path d="M0 .8H26M0 17.2H26" style="stroke:var(--M2)" stroke-width="1"/><path d="${a}" style="stroke:var(--L3)" stroke-width="4.2"/><path d="${a}" style="stroke:var(--M2)" stroke-width="1.6"/><path d="${b}" style="stroke:var(--L3)" stroke-width="4.2"/><path d="${b}" style="stroke:var(--M2)" stroke-width="1.6"/>`;
+    } else {
+      W = 22; H = 22; const n = 12, seeds = Array.from({ length: n }, (_, i) => side + i);
+      W = n * 22;
+      tile = seeds.map((s, i) => { const d = signD(st, 'band' + s); return `<g transform="translate(${i * 22 + 11} 11) scale(.42)"><path d="${d}" transform="translate(1.6 2)" style="stroke:rgba(0,0,0,.55)" stroke-width="3.2"/><path d="${d}" style="stroke:var(--M2)" stroke-width="3"/><path d="${d}" style="stroke:var(--M1)" stroke-width="1" opacity=".55"/></g>`; }).join('');
+    }
+    const pw = v ? H : W, ph = v ? W : H, tr = v ? ` patternTransform="rotate(90) translate(0 ${-H})"` : '';
+    return `<svg class="band ${side}" aria-hidden="true"><defs><pattern id="${id}" width="${W}" height="${H}" patternUnits="userSpaceOnUse"${tr}><g fill="none" stroke-linecap="round" stroke-linejoin="round">${tile}</g></pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>`;
+  }
+  // i segni luminosi sul tavolo intorno al tomo: uno per ogni luogo del viaggio, quello del capitolo aperto si accende
+  function ring(st) {
+    const C = chapters(), N = Math.max(12, C.length);
+    return Array.from({ length: N }, (_, i) => {
+      const a = -Math.PI / 2 + (i + .5) * 2 * Math.PI / N, seed = C[i] ? C[i].k : TID + i;
+      return `<i class="rn${C[i] ? ' pl' + (i + 1) : ''}" style="left:calc(50% + ${Math.cos(a).toFixed(3)} * var(--rx));top:calc(50% + ${Math.sin(a).toFixed(3)} * var(--ry));animation-delay:${(-i * .73).toFixed(2)}s">${signSVG(st, seed, 'rsg')}</i>`;
+    }).join('');
+  }
+  const coverFront = st => `<i class="shine"></i>${band(st, 't')}${band(st, 'b')}${band(st, 'l')}${band(st, 'r')}${corner('tl')}${corner('tr')}${corner('bl')}${corner('br')}${emblem('gold', st)}<div class="tt">${carve(COVER[0], { size: 26, w: 280, color: 'gold', hi: '#1a0c04', sw: 1.45 })}</div><p>${esc(COVER[1])}</p><div class="yr">${carve('MMXXVII', { size: 12, w: 100, color: 'gold', hi: '#1a0c04', sw: 1.4 })}</div>${logoSVG('var(--M2)', 'var(--G)', 'logo cv')}<div class="strap"><div class="clasp"></div></div>`;
+  // ——— il logo (aurora, montagne, il pupazzo con le corna e la sciarpa), inciso nel metallo di ogni tomo ———
+  let logoN = 0;
+  const logoSVG = (col = 'var(--M2,#d6a24a)', glow = 'var(--G,#5fe6cf)', cls = 'logo') => { const id = 'lgc' + (++logoN); return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="44"/></clipPath></defs>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="46" style="stroke:${col}" stroke-width="3.2"/>
+    <g clip-path="url(#${id})"><path d="M4 46C22 30 44 34 60 25S84 8 98 14" style="stroke:${glow}" stroke-width="6" opacity=".9"/><path d="M4 56C24 42 44 44 62 35S86 22 98 28" style="stroke:${glow}" stroke-width="2.6" opacity=".5"/>
+    <path d="M2 78L20 62L30 72L46 54L62 72L78 57L98 76" style="stroke:${col}" stroke-width="2.6"/><path d="M41 59.5L46 54L51 59.5M73 62L78 57L83 62" style="stroke:${col}" stroke-width="1.8"/>
+    <path d="M4 86Q50 76 96 84" style="stroke:${col}" stroke-width="2"/>
+    <path d="M23 86V68Q23 63.5 28 63.5Q33 63.5 33 68V86" style="stroke:${col}" stroke-width="2.2"/><circle cx="28" cy="57.5" r="5" style="stroke:${col}" stroke-width="2"/>
+    <path d="M22.5 56.5a5.5 5.5 0 0 1 11 0z" style="fill:${col};stroke:${col}" stroke-width="1"/><path d="M25 52L22 45M22.6 47.5L18.5 46.5M31 52L34 44M33.3 46.5L37.5 45.5" style="stroke:${col}" stroke-width="1.7"/>
+    <path d="M22.5 64.5H33.5M31.5 64.5V74" style="stroke:${glow}" stroke-width="2.2" opacity=".85"/></g>
+    <path d="M24 13.5l1.4 3.1 3.1 1.4-3.1 1.4-1.4 3.1-1.4-3.1-3.1-1.4 3.1-1.4zM79 26l1 2.3 2.3 1-2.3 1-1 2.3-1-2.3-2.3-1 2.3-1z" style="fill:${col}"/></g></svg>`; };
+
+  // ——— la carta del viaggio sul risguardo (l'interno della copertina): un punto per ogni capitolo ———
+  function placeLL(k) {
+    let hit = null; const walk = o => { if (hit || !o || typeof o !== 'object') return; if (o.foto === k && Array.isArray(o.ll)) { hit = o.ll; return; } for (const v of Object.values(o)) walk(v); };
+    walk(T.days); return hit;
+  }
+  function mapModel(A) {
+    const M = window.MAPDATA; if (!M) return null;
+    const xy = ll => [(ll[1] - M.B[0]) * M.K * M.sx, (M.B[3] - ll[0]) * M.sx];
+    const pts = chapters().map((c, i) => { const ll = placeLL(c.k); return ll && { i: i + 1, c, p: xy(ll) }; }).filter(Boolean);
+    if (!pts.length) return null;
+    const xs = pts.map(q => q.p[0]), ys = pts.map(q => q.p[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    let W = Math.max((Math.max(...xs) - Math.min(...xs)) * 1.3, 180), H = Math.max((Math.max(...ys) - Math.min(...ys)) * 1.3, 180);
+    const inner = .66;   // in alto il titolo, in basso l'ex libris
+    if (W / (H / inner) > A) H = W / A * inner; else W = H / inner * A;
+    const HT = H / inner;
+    return { M, pts, vb: [cx - W / 2, cy - H / 2 - HT * .19, W, HT] };
+  }
+  function mapSVG(m, px) {
+    const [x, y, w, h] = m.vb, u = w / 300;
+    const route = m.pts.map(q => q.p.map(P2).join(' ')).join('L');
+    const waves = Array.from({ length: 70 }, (_, i) => `M${P2(x)} ${P2(y + i * h / 70)}H${P2(x + w)}`).join('');
+    const rose = (rx, ry, r) => `<g transform="translate(${P2(rx)} ${P2(ry)})" fill="none" stroke="#6a4424" stroke-width="${P2(u * .9)}"><circle r="${P2(r)}"/><circle r="${P2(r * .8)}" stroke-dasharray="${P2(u)} ${P2(u * 2)}"/><path d="M0 ${P2(-r * 1.25)}L${P2(r * .18)} 0L0 ${P2(r * 1.25)}L${P2(-r * .18)} 0Z" fill="#8a2a12"/><path d="M${P2(-r * 1.25)} 0L0 ${P2(r * .18)}L${P2(r * 1.25)} 0L0 ${P2(-r * .18)}Z" fill="#6a4424"/></g>`;
+    const bl = Math.min(w, h) * .03, ins = bl * 1.6;   // la carta sfuma ai bordi dei dati, come una vecchia carta consumata
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${px[0]}" height="${px[1]}" viewBox="${m.vb.map(P2).join(' ')}" preserveAspectRatio="none">
+      <defs><filter id="mf" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${P2(bl)}"/></filter>
+      <mask id="mk" maskUnits="userSpaceOnUse" x="${P2(x - w)}" y="${P2(y - h)}" width="${P2(w * 3)}" height="${P2(h * 3)}"><rect x="${P2(ins)}" y="${P2(ins)}" width="${P2(m.M.w - 2 * ins)}" height="${P2(m.M.h - 2 * ins)}" fill="#fff" filter="url(#mf)"/></mask></defs>
+      <g mask="url(#mk)"><path d="${waves}" stroke="#5d7d92" stroke-width="${P2(u * .5)}" opacity=".28"/>
+      <path d="${m.M.d}" fill="none" stroke="#5d7d92" stroke-width="${P2(u * 7)}" stroke-linejoin="round" opacity=".22"/>
+      <path d="${m.M.d}" fill="#ead9ad" stroke="#6a4424" stroke-width="${P2(u * 1.3)}" stroke-linejoin="round"/></g>
+      <path d="M${route}" fill="none" stroke="#8a2a12" stroke-width="${P2(u * 1.6)}" stroke-dasharray="${P2(u * 4)} ${P2(u * 3)}" stroke-linecap="round" opacity=".8"/>
+      ${rose(x + w * .84, y + h * .26, w * .07)}</svg>`;
+  }
+  let mapImg = null;
+  function mapHTML() {
+    const nm = meName();
+    return `<div class="tmap"><img class="tm-img" alt=""${mapImg ? ` src="${mapImg}"` : ''}><div class="tm-h">${carve('Carta del viaggio', { size: 19, w: 260 })}</div><div class="tm-dots"></div>
+      <div class="tm-foot"><div class="exlib">${carve('Ex libris', { size: 11, w: 110 })}<b>${esc(nm || 'chi parte con noi')}</b></div>${logoSVG('#6a4424', '#3f7f86', 'logo stamp')}</div></div>`;
+  }
+  function drawMap() {   // misura il risguardo, disegna la carta una volta sola in un'immagine e mette i punti cliccabili
+    const box = $b('.cf.back .paste'); if (!box) return;
+    const A = box.offsetWidth / box.offsetHeight, m = mapModel(A); if (!m) { $b('.tmap').classList.add('nomap'); return; }
+    const [x, y, w, h] = m.vb;
+    setTimeout(refreshRead, 0);
+    $b('.tm-dots').innerHTML = m.pts.map(q => `<button type="button" class="tm-dot" data-go="${q.i}" style="left:${((q.p[0] - x) / w * 100).toFixed(2)}%;top:${((q.p[1] - y) / h * 100).toFixed(2)}%" aria-label="Capitolo ${ROMAN(q.i)}: ${esc(q.c.n)}"><b>${ROMAN(q.i)}</b><span>${esc(q.c.n)}</span></button>`).join('');
+    if (mapImg) return;
+    const px = [Math.round(box.offsetWidth * 2), Math.round(box.offsetHeight * 2)];
+    const im = new Image();
+    im.onload = () => { const cv = document.createElement('canvas'); cv.width = px[0]; cv.height = px[1]; cv.getContext('2d').drawImage(im, 0, 0);
+      cv.toBlob(b => { if (!b) return; mapImg = URL.createObjectURL(b); const i = $b('.tm-img'); if (i) i.src = mapImg; }); };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mapSVG(m, px));
+  }
+  function showMap() {   // dal pulsante "Mappa": torna all'indice; sul telefono sposta il libro per mostrare la pagina sinistra
+    if (!bk || bk.classList.contains('closed')) return;
+    const narrow = !matchMedia('(min-width:900px)').matches;
+    const slide = () => { if (bk && narrow) bk.classList.add('showleft'); };
+    if (cur === 0) return slide();
+    go(0); const w = () => { if (!bk) return; if (cur === 0 && !busy) slide(); else setTimeout(w, 80); }; setTimeout(w, 200);
+  }
+
+  const paletteIcon = '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.1-4-7.5-9-7.5z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>';
+
+  const ornament = `<svg class="orn" viewBox="0 0 160 14" aria-hidden="true"><g fill="none" stroke="#9a6a3a" stroke-width="1.3" stroke-linecap="round"><path d="M4 7H58M102 7H156"/><path d="M80 1L86 7L80 13L74 7Z"/><path d="M62 7l5-4l5 4l-5 4zM88 7l5-4l5 4l-5 4z"/></g></svg>`;
+  const meName = () => { try { const id = JSON.parse(localStorage.getItem('trip:' + T.id + ':ui:me') || 'null'); const t = id && window.Store && Store.get('viaggiatori', id); return (t && t.nome) || ''; } catch (e) { return ''; } };
+
+  let bk = null, cur = 0, busy = false, turn = null;
+  const LAST = () => chapters().length + 1;      // 0 = indice, 1..n = capitoli, n+1 = fine
+  const BM = 'saga-segno:' + TID;
+  const $b = s => bk && bk.querySelector(s);
+
+  // ——— progressi di lettura: ogni capitolo letto riceve un sigillo di ceralacca col segno del suo luogo ———
+  const RD = 'saga-letti:' + TID;
+  const readSet = () => new Set((lsG(RD, []) || []).filter(k => chapters().some(c => c.k === k)));
+  const isRead = i => { const c = chapters()[i - 1]; return !!c && readSet().has(c.k); };
+  function waxSVG(seed, cls = 'wax') {
+    const r = rngOf('wax:' + seed), N = 22, pts = Array.from({ length: N }, (_, k) => { const a = k / N * Math.PI * 2, R = 19 + r() * 2.6 - (r() < .18 ? 2.2 : 0); return [Math.cos(a) * R, Math.sin(a) * R]; });
+    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    let d = `M${mid(pts[N - 1], pts[0]).map(P2).join(' ')}`; pts.forEach((p, k) => { const m = mid(p, pts[(k + 1) % N]); d += `Q${P2(p[0])} ${P2(p[1])} ${P2(m[0])} ${P2(m[1])}`; });
+    const g = signD(stile(), seed), id = 'wx' + hashS(seed + cls).toString(36);
+    return `<svg class="${cls}" viewBox="-24 -24 48 48" aria-hidden="true"><defs><radialGradient id="${id}" cx="38%" cy="32%" r="75%"><stop offset="0" style="stop-color:var(--W1,#c2302a)"/><stop offset=".55" style="stop-color:var(--W2,#8e1515)"/><stop offset="1" style="stop-color:var(--W3,#4f0808)"/></radialGradient></defs>
+      <path d="${d}" transform="translate(1.2 2)" fill="rgba(40,10,0,.3)"/><path d="${d}" fill="url(#${id})"/><circle r="13.2" fill="none" style="stroke:var(--W3,#4f0808)" stroke-width="1.6" opacity=".7"/><circle r="12" fill="none" stroke="#fff" stroke-width=".6" opacity=".22"/>
+      <g transform="scale(.52)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${g}" transform="translate(.9 1.1)" stroke="#fff" stroke-width="2.6" opacity=".2"/><path d="${g}" style="stroke:var(--W3,#4f0808)" stroke-width="3"/></g>
+      <ellipse cx="-8" cy="-10" rx="5" ry="2.4" transform="rotate(-35 -8 -10)" fill="#fff" opacity=".22"/></svg>`;
+  }
+  let readT = 0;
+  function markRead(i) {   // dopo qualche secondo sulla pagina il capitolo è letto: il sigillo si posa con un tonfo
+    const c = chapters()[i - 1]; if (!bk || !c) return; const S = readSet(); if (S.has(c.k)) return;
+    S.add(c.k); lsS(RD, [...S]);
+    const s = sheets.get(i), slot = s && s.querySelector('.front .waxslot');
+    if (slot) { slot.innerHTML = waxSVG(c.k, 'wax stamp'); }
+    sfx('seal'); refreshRead();
+  }
+  function refreshRead() {   // indice, carta e segni sul tavolo seguono i capitoli letti
+    if (!bk) return; const S = readSet(), C = chapters();
+    bk.querySelectorAll('.toc button[data-go]').forEach(b => { const c = C[+b.dataset.go - 1], on = !!c && S.has(c.k); b.classList.toggle('read', on); const w = b.querySelector('.tw'); if (w) w.innerHTML = on ? waxSVG(c.k, 'wax mini') : ''; });
+    bk.querySelectorAll('.tm-dot').forEach(b => { const c = C[+b.dataset.go - 1]; b.classList.toggle('read', !!c && S.has(c.k)); });
+    C.forEach((c, k) => { const r = $b('.bk-runes .pl' + (k + 1)); r && r.classList.toggle('read', S.has(c.k)); });
+    bk.querySelectorAll('.prog-n').forEach(x => x.textContent = S.size);
+  }
+
+  function pageHTML(i) {
+    const C = chapters(), run = `<div class="run"><span>${esc(T.titolo)}</span><span>${i === 0 ? 'Indice' : i === LAST() ? 'Fine' : 'Giorno ' + (C[i - 1].day + 1)}</span></div>`, folio = `<p class="folio">— ${i + 1} —</p>`;
+    if (i === 0) {
+      return `${run}<div class="ptitle">${carve('Indice', { size: 30, w: 300 })}</div>${ornament}
+        <p class="center" style="margin:0 0 6px;font-style:italic">${C.length} capitoli, uno per ogni luogo del viaggio. Gira le pagine col dito, come un libro vero.</p>
+        <p class="prog-l"><span>Sigilli</span> <b class="prog-n">${readSet().size}</b> di ${C.length}</p>
+        <ul class="toc">${C.map((c, k) => `<li><button type="button" data-go="${k + 1}" class="${lsG(BM, 0) === k + 1 ? 'here' : ''}${readSet().has(c.k) ? ' read' : ''}"><span class="tn">${ROMAN(k + 1)}</span><span class="td">${esc(c.n)}${c.sg ? `<small>${esc(c.sg.t)}</small>` : ''}</span><span class="tdots"></span><span class="tw">${readSet().has(c.k) ? waxSVG(c.k, 'wax mini') : ''}</span><span class="tp">${k + 2}</span></button></li>`).join('')}</ul>${folio}`;
+    }
+    if (i === LAST()) {
+      return `${run}<div style="height:40px"></div><div class="ptitle">${carve('Fine', { size: 34, w: 300 })}</div>${ornament}
+        <p class="center" style="font-style:italic">Il libro resta qui: puoi tornare a leggerlo quando vuoi, anche durante il viaggio, quando le storie diventano posti veri.</p>
+        ${readSet().size >= C.length ? `<div class="center done"><p class="hook" style="margin-top:14px">Saga completa: hai letto tutti i ${C.length} capitoli.</p>${waxSVG('saga-' + TID, 'wax big')}</div>` : `<p class="center prog-f">Sigilli raccolti: <b class="prog-n">${readSet().size}</b> di ${C.length}</p>`}
+        <div class="center" style="margin:22px 0">${emblem('#9a6a3a').replace('class="emb"', 'class="emb" style="width:110px;opacity:.7"')}</div>${folio}`;
+    }
+    const c = C[i - 1], sg = c.sg;
+    return `${run}<i class="waxslot">${readSet().has(c.k) ? waxSVG(c.k) : ''}</i><div class="psig">${signSVG(stile(), c.k)}</div><p class="chap">Capitolo ${ROMAN(i)}</p>
+      <div class="ptitle">${carve(c.n, { size: 27, w: 300 })}</div>${ornament}
+      <p class="hook">${esc(sg ? sg.t : c.hook)}</p>
+      <figure class="plate"><div class="pl" data-k="${c.k}">${plateHTML(c.k)}</div><figcaption>Tavola ${ROMAN(i)} · ${esc(c.n)}</figcaption></figure>
+      <p class="story">${esc(sg ? sg.s : c.txt)}</p>
+      ${sg && sg.w ? `<p class="bk-warn">${esc(sg.w)}</p>` : ''}
+      ${sg && sg.f ? `<div class="note"><b>Lo sapevi?</b>${esc(sg.f)}</div>` : ''}${folio}`;
+  }
+  const scHTML = i => `<div class="bk-sc">${pageHTML(i)}</div>`;
+  const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
+
+  // ——— le pagine come fogli veri: ogni foglio ha un fronte (la pagina) e un retro (la stessa pagina in trasparenza) ———
+  // A destra stanno i fogli da leggere (quello aperto in cima), a sinistra quelli già girati (l'ultimo in cima, mostra il retro).
+  // Girare pagina = ruotare un foglio da una parte all'altra: niente viene ridisegnato o sostituito, quindi niente scatti.
+  const sheets = new Map();          // indice -> foglio
+  const Z0 = 'calc(var(--T) / 2 + 2px)';
+  function makeSheet(i) {
+    const s = el('div', 'bk-sheet'), front = el('div', 'bk-face front', scHTML(i)), back = el('div', 'bk-face back');
+    const thru = el('div', 'thru'); thru.appendChild(front.firstElementChild.cloneNode(true)); back.appendChild(thru);
+    front.appendChild(el('i', 'fx')); back.appendChild(el('i', 'fx'));
+    s.append(front, back); s.dataset.i = i; return s;
+  }
+  // posizione di ogni foglio: a destra (0°) o a sinistra (-180°), un filo più in alto quelli più vicini alla pagina aperta
+  const zOf = i => i >= cur ? -(i - cur) * .6 : -(cur - 1 - i) * .6;
+  function place(s, i, open) {
+    const left = open && i < cur;
+    s.style.transform = `translateZ(calc(${Z0} + ${open ? zOf(i) : -4 - Math.abs(i - cur) * .4}px)) rotateY(${left ? -180 : 0}deg)`;
+    s.classList.toggle('cur', open && i === cur); s.classList.toggle('left', left);
+  }
+  function layout(snap) {
+    if (!bk) return; const book = $b('.bk-book'), open = !bk.classList.contains('closed');
+    if (snap) book.classList.add('snap');
+    sheets.forEach((s, i) => place(s, i, open));
+    if (snap) requestAnimationFrame(() => requestAnimationFrame(() => book && book.classList.remove('snap')));
+  }
+  // tiene pronti i fogli intorno alla pagina aperta: due a sinistra, la pagina e la successiva a destra
+  function ensureSheets(sync) {
+    if (!bk) return; const book = $b('.bk-book'), want = [cur - 2, cur - 1, cur, cur + 1].filter(i => i >= 0 && i <= LAST());
+    sheets.forEach((s, i) => { if (!want.includes(i) && (!turn || (turn.s !== s && turn.under !== s))) { s.remove(); sheets.delete(i); } });
+    const anchor = $b('.bk-ribbon');
+    want.forEach(i => { if (!sheets.has(i)) { const s = makeSheet(i); sheets.set(i, s); place(s, i, !bk.classList.contains('closed')); book.insertBefore(s, anchor); } });
+    if (!sync) bakeAround(Math.max(1, cur));
+  }
+  const curSc = () => { const s = sheets.get(cur); return s && s.querySelector('.front .bk-sc'); };
+  function setNav() {
+    $b('[data-nav=prev]').disabled = cur <= 0;
+    $b('[data-nav=next]').disabled = cur >= LAST();
+    bk.querySelectorAll('.bk-runes .rn.on').forEach(x => x.classList.remove('on')); const rl = !bk.classList.contains('closed') && $b('.bk-runes .pl' + cur); rl && rl.classList.add('on');
+    clearTimeout(readT); if (cur >= 1 && cur < LAST() && !bk.classList.contains('closed') && !isRead(cur)) { const at = cur; readT = setTimeout(() => { if (bk && cur === at && !turn && !bk.classList.contains('closed')) markRead(at); }, 6000); }
+    $b('.pn').textContent = cur === 0 ? 'Indice' : cur === LAST() ? 'Fine' : `Capitolo ${ROMAN(cur)}`;
+    $b('.bk-stack').style.setProperty('--sw', (4 + 20 * (1 - cur / LAST())).toFixed(1) + 'px');
+  }
+
+  // ——— girare pagina: il foglio si solleva dal libro, ruota sulla cucitura e la sua ombra segue la piega ———
+  function beginTurn(dir, target, jump) {
+    if (!bk || busy || bk.classList.contains('closed')) return false;
+    bk.classList.remove('showleft');
+    const ni = target == null ? cur + dir : target; if (ni < 0 || ni > LAST() || ni === cur) return false;
+    if (!jump) ensureSheets(true);
+    const s = dir > 0 ? sheets.get(cur) : (jump ? sheets.get(ni) : sheets.get(cur - 1)); if (!s) return false;
+    busy = true;
+    if (dir > 0) { const sc = curSc(), bsc = s.querySelector('.back .bk-sc'); if (sc && bsc) bsc.scrollTop = sc.scrollTop; }   // il retro mostra in trasparenza proprio la parte che si stava leggendo
+    s.classList.add('turning'); s.classList.remove('cur');
+    turn = { dir, ni, s, jump, a: dir > 0 ? 0 : -180, from: dir > 0 ? 0 : -180, to: dir > 0 ? -180 : 0, ff: s.querySelector('.front .fx'), bf: s.querySelector('.back .fx'), fold: $b('.bk-fold'), foldl: $b('.bk-foldl'), w: $b('.bk-float').offsetWidth };
+    turn.fold.style.opacity = 0; turn.foldl.style.opacity = 0; turn.fold.hidden = turn.foldl.hidden = false;
+    setAngle(turn.a); return true;
+  }
+  function setAngle(a) {
+    const t = turn; t.a = a; const p = -a / 180, lift = Math.sin(p * Math.PI);
+    t.s.style.transform = `translateZ(calc(${Z0} + ${(3 + lift * 26).toFixed(2)}px)) rotateY(${a.toFixed(2)}deg)`;
+    t.ff.style.opacity = Math.min(1, p * 1.6).toFixed(3);
+    t.bf.style.opacity = Math.max(0, (1 - p) * 1.6).toFixed(3);
+    const edge = Math.cos(a * Math.PI / 180) * t.w;   // dove cade il bordo libero del foglio, visto dall'alto
+    t.fold.style.transform = `translateZ(calc(${Z0} + 1px)) translateX(${Math.max(0, edge).toFixed(1)}px)`; t.fold.style.opacity = (p < .5 ? lift * .9 : 0).toFixed(3);
+    t.foldl.style.transform = `translateZ(calc(${Z0} + 1px)) translateX(${Math.min(0, edge).toFixed(1)}px)`; t.foldl.style.opacity = (p > .5 ? lift * .9 : 0).toFixed(3);
+  }
+  function endTurn(commit, fast) {
+    const t = turn; if (!t) return;
+    const target = commit ? t.to : t.from, from = t.a, d = Math.abs(target - from), ms = reduced() ? 1 : (fast ? 140 : 260) + d * (fast ? 2 : 2.6), t0 = performance.now();
+    const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // parte piano, accelera, si posa piano
+    if (commit) sfx('page');
+    const step = now => {
+      const k = Math.min(1, (now - t0) / ms); setAngle(from + (target - from) * ease(k));
+      if (k < 1) return requestAnimationFrame(step);
+      if (commit) cur = t.ni;
+      t.s.classList.remove('turning'); t.fold.hidden = t.foldl.hidden = true;
+      turn = null; busy = false;
+      if (t.jump && commit) { sheets.forEach((x, i) => { if (i !== cur && (t.dir > 0 ? i > cur || x === t.s : i < cur)) { x.remove(); sheets.delete(i); } }); ensureSheets(true); }
+      layout(true); setNav(); lsS(BM, cur);
+      if (commit && navigator.vibrate) navigator.vibrate(8);
+      setTimeout(() => idle(() => { if (bk && !turn) ensureSheets(); }), 250);
+    };
+    requestAnimationFrame(step);
+  }
+  // salti (indice ↔ capitolo): un foglio solo gira, e sotto c'è già la pagina di destinazione
+  function go(ni) {
+    if (!bk || ni === cur || ni < 0 || ni > LAST() || busy || bk.classList.contains('closed')) return;
+    if (Math.abs(ni - cur) === 1) { if (beginTurn(ni - cur)) endTurn(true); return; }
+    const book = $b('.bk-book'), anchor = $b('.bk-ribbon');
+    if (ni > cur) {   // avanti: la pagina aperta gira, sotto trova la destinazione
+      ensureSheets(true);
+      sheets.forEach((x, i) => { if (i > cur) { x.remove(); sheets.delete(i); } });
+      const t = makeSheet(ni); sheets.set(ni, t); place(t, ni, true); book.insertBefore(t, anchor);
+      if (beginTurn(1, ni, true)) endTurn(true);
+    } else {          // indietro: la destinazione arriva da sinistra e si posa sopra la pagina aperta
+      sheets.forEach((x, i) => { if (i < cur) { x.remove(); sheets.delete(i); } });
+      const t = makeSheet(ni); sheets.set(ni, t); place(t, ni, true); book.insertBefore(t, anchor);
+      if (beginTurn(-1, ni, true)) endTurn(true);
+    }
+  }
+  function calmBob() {   // ferma il tomo che galleggia portandolo piano in posizione, senza salti
+    const b = $b('.bk-bob'); if (!b || !b.animate) return;
+    const tf = getComputedStyle(b).transform; if (!tf || tf === 'none') return;
+    b.animate([{ transform: tf }, { transform: 'none' }], { duration: 450, easing: 'ease-out' });
+  }
+  const moving = ms => { bk.classList.add('moving'); clearTimeout(bk._mv); bk._mv = setTimeout(() => bk && bk.classList.remove('moving'), ms); };
+  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; moving(2400); calmBob(); bk.classList.remove('closed'); bk.classList.add('open'); layout(); setNav(); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setTimeout(() => { busy = false; ensureSheets(); setNav(); }, reduced() ? 10 : 2400); };
+  const closeCover = () => { if (!bk || busy || bk.classList.contains('closed')) return; busy = true; moving(2300); bk.classList.remove('open', 'showleft'); bk.classList.add('closed'); layout(); setNav(); sfx('cover'); setTimeout(() => { busy = false; }, reduced() ? 10 : 1900); };
+
+  // ——— musica del libro: un tema composto apposta (tools/musica-saga.py), nordico o mediterraneo; si spegne dalla barra ———
+  const MUS = { a: null, ctx: null, gain: null, t: 0 };
+  const musOn = () => lsG('saga-musica', true);
+  function audioCtx() {
+    if (!MUS.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { MUS.ctx = new C(); } catch (e) { return null; } }
+    if (MUS.ctx.state === 'suspended') MUS.ctx.resume().catch(() => {});
+    return MUS.ctx;
+  }
+  function musEl() {
+    if (MUS.a) return MUS.a;
+    const a = new Audio(), mp4 = a.canPlayType('audio/mp4; codecs="mp4a.40.2"');
+    a.src = `audio/saga-${REG === 'hr' ? 'sud' : 'nord'}.${mp4 ? 'm4a' : 'webm'}`; a.loop = true; a.preload = 'auto';
+    const c = audioCtx();
+    if (c) { try { const src = c.createMediaElementSource(a); MUS.gain = c.createGain(); MUS.gain.gain.value = 0; src.connect(MUS.gain).connect(c.destination); } catch (e) { MUS.gain = null; } }
+    if (!MUS.gain) try { a.volume = 0; } catch (e) {}
+    return MUS.a = a;
+  }
+  function musFade(to, secs) {
+    const g = MUS.gain;
+    if (g) { const t = MUS.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(to, t + secs); }
+    else if (MUS.a) try { MUS.a.volume = to; } catch (e) {}
+  }
+  function musPlay() {
+    if (!bk || !musOn() || document.hidden) return;
+    if (typeof window.musStop === 'function') try { window.musStop(); } catch (e) {}   // la musica del trailer si ferma
+    const a = musEl(); clearTimeout(MUS.t);
+    const p = a.play(); if (p && p.then) p.then(() => musFade(.85, 2.5)).catch(() => {}); else musFade(.85, 2.5);
+  }
+  function musPause(fast) {
+    if (!MUS.a) return; musFade(0, fast ? .05 : .9); clearTimeout(MUS.t);
+    MUS.t = setTimeout(() => { if (MUS.a && (!bk || !musOn() || document.hidden)) MUS.a.pause(); }, fast ? 80 : 950);
+  }
+  document.addEventListener('visibilitychange', () => { if (bk) document.hidden ? musPause(true) : musPlay(); });
+  // il fruscio della pagina e il cuoio della copertina: rumore filtrato, niente file
+  function sfx(kind) {
+    if (!musOn() || reduced()) return; const c = audioCtx(); if (!c) return;
+    if (kind === 'seal') { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(55, t + .18); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .3); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .32); return; }
+    const page = kind === 'page', dur = page ? .42 : .8, n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) { const x = i / n; d[i] = (Math.random() * 2 - 1) * (page ? Math.pow(Math.sin(Math.PI * Math.min(1, x * 1.5)), 2) * (1 - x) * (.7 + .3 * Math.random()) : Math.sin(Math.PI * x) * (.55 + .45 * Math.sin(x * 70))); }
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = page ? 2400 : 380; f.Q.value = page ? .6 : 2.2;
+    const g = c.createGain(); g.gain.value = page ? .3 : .22;
+    src.connect(f).connect(g).connect(c.destination); src.start();
+  }
+  const noteIcon = on => `<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>${on ? '' : '<path d="M3 3l18 18"/>'}</svg>`;
+
+  function openBook(startK) {
+    if (bk) return;
+    const C = chapters(), si = startK ? C.findIndex(c => c.k === startK) + 1 : 0;
+    cur = si > 0 ? si : Math.min(lsG(BM, 0), LAST());
+    bk = el('div', 'bk closed th-' + stile()); bk.setAttribute('role', 'dialog'); bk.setAttribute('aria-modal', 'true'); bk.setAttribute('aria-label', COVER[0]);
+    const bookIcon = '<svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/></svg>', nm = meName();
+    bk.innerHTML = `<div class="bk-desk">${desk()}</div>
+      <div class="bk-bar"><button type="button" data-x aria-label="Torna all'app">×</button><span class="t">${esc(T.titolo)}</span><button type="button" class="txt" data-stile aria-label="Cambia stile del tomo">${paletteIcon}<span class="bk-lb">${STILI[stile()]}</span></button><button type="button" class="txt" data-mus aria-pressed="${musOn()}" aria-label="Musica">${noteIcon(musOn())}</button><button type="button" class="txt when-open" data-mappa aria-label="Carta del viaggio"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13"/></svg><span class="bk-lb">Mappa</span></button><button type="button" class="txt when-open" data-go="0" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="bk-lb">Indice</span></button><button type="button" class="txt when-open" data-shut aria-label="Chiudi il libro">${bookIcon}<span class="bk-lb">Chiudi</span></button></div>
+      <div class="bk-wrap"><div class="bk-runes" aria-hidden="true">${ring(stile())}</div><div class="bk-float"><div class="bk-bob"><div class="bk-book">
+        <div class="bk-back"></div><div class="bk-tedge"></div><div class="bk-bedge"></div><div class="bk-pedge"></div><div class="bk-stack"></div>
+        <div class="bk-fold" hidden></div><div class="bk-foldl" hidden></div>
+        <div class="bk-ribbon"></div>
+        <div class="bk-cover" role="button" tabindex="0" aria-label="Apri il libro">
+          <div class="cf front">${coverFront(stile())}</div>
+          <div class="cf back"><div class="paste">${mapHTML()}</div></div>
+        </div>
+        <div class="bk-spine"><div class="sp-t">${carve(T.titolo, { size: 13, w: 400, color: 'gold', hi: '#000', sw: 1.5 })}</div>${logoSVG('var(--M2)', 'var(--G)', 'logo sp')}</div>
+      </div></div></div></div>
+      <div class="bk-nav"><button type="button" class="when-open" data-nav="prev" aria-label="Pagina precedente">‹</button><span class="pn when-open"></span><button type="button" class="when-open" data-nav="next" aria-label="Pagina successiva">›</button></div>
+      <div class="bk-light" aria-hidden="true"><i class="lt"></i>${Array.from({ length: 12 }, (_, i) => `<b style="left:${(58 + (i * 37) % 40)}%;top:${(8 + (i * 53) % 70)}%;animation-delay:${(-i * 2.3).toFixed(1)}s;animation-duration:${(16 + (i * 7) % 11)}s"></b>`).join('')}</div><p class="bk-hint when-closed">Tocca il libro per aprirlo · trascinalo per girarlo</p>`;
+    sheets.clear();
+    document.body.appendChild(bk); document.body.style.overflow = 'hidden'; root.classList.add('esp-book');   // l'app sotto il libro smette di disegnarsi
+    idle(() => { drawMap(); refreshRead(); }); ensureSheets(true); setNav();   // i fogli intorno alla pagina segnata ci sono già, chiusi sotto la copertina
+    bk.addEventListener('click', onClick);
+    const wrap = $b('.bk-wrap');
+    bk.addEventListener('dragstart', e => e.preventDefault());   // le immagini non si trascinano fuori: dal disegno si sfoglia come dal testo
+    wrap.addEventListener('wheel', e => {   // rotellina del mouse: scorre sempre la pagina aperta, ovunque sia il puntatore sul libro
+      if (!bk || bk.classList.contains('closed') || turn) return;
+      const sc = curSc(); if (!sc) return;
+      e.preventDefault(); cancelAnimationFrame(glide);
+      sc.scrollTop += e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? sc.clientHeight : 1);
+    }, { passive: false });
+    wrap.addEventListener('pointerdown', onDown); wrap.addEventListener('pointermove', onMove); wrap.addEventListener('pointerup', onUp); wrap.addEventListener('pointercancel', onCancel);
+    addEventListener('keydown', onKey);
+    if (startK) setTimeout(openCover, reduced() ? 0 : 500);
+    musPlay();
+  }
+  function cycleStile(btn) {   // prova gli stili: ferro, ghiaccio, corallo
+    if (!bk || turn) return;
+    const ks = Object.keys(STILI), st = ks[(ks.indexOf(stile()) + 1) % ks.length]; lsS('saga-stile', st);
+    ks.forEach(k => bk.classList.toggle('th-' + k, k === st));
+    $b('.cf.front').innerHTML = coverFront(st); $b('.bk-runes').innerHTML = ring(st); btn.querySelector('.bk-lb').textContent = STILI[st]; refreshRead();
+    sheets.forEach(x => x.remove()); sheets.clear(); ensureSheets(true); layout(true); setNav();
+  }
+  function exitBook() { if (!bk) return; const was = bk; bk = null; musPause(); bk = was; bk.remove(); bk = null; sheets.clear(); root.classList.remove('esp-book'); busy = false; turn = null; document.body.style.overflow = ''; removeEventListener('keydown', onKey); injectAll(); }
+
+  // ——— gesti: libro chiuso = lo giri in 3D; libro aperto = sfogli ———
+  let g = null, glide = 0;
+  function onDown(e) {
+    cancelAnimationFrame(glide);
+    if (!bk || e.button > 0) return;
+    g = { x0: e.clientX, y0: e.clientY, t0: performance.now(), id: e.pointerId, mode: null, w: $b('.bk-float').getBoundingClientRect().width, onBtn: !!e.target.closest('button,a') };
+    if (bk.classList.contains('closed')) g.mode = 'tilt';
+  }
+  function onMove(e) {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    if (g.mode === 'tilt') {
+      if (Math.hypot(dx, dy) > 6) { if (!bk.classList.contains('grab')) calmBob(); bk.classList.add('grab'); g.moved = true; $b('.bk-book').style.transform = `rotateX(${(15 - dy * .25).toFixed(1)}deg) rotateY(${(30 + dx * .35).toFixed(1)}deg) rotateZ(-3deg) scale(var(--cs))`; }
+      return;
+    }
+    if (g.mode === null) {
+      if (Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (beginTurn(dx < 0 ? 1 : -1)) { g.mode = 'turn'; try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} } else g.mode = 'none';
+      } else if (Math.abs(dy) > 7) {
+        // scorrere la pagina col dito: i telefoni non scorrono da soli dentro gli oggetti 3D, quindi lo facciamo noi
+        const sc = !bk.classList.contains('closed') && curSc();
+        if (sc) { cancelAnimationFrame(glide); g.mode = 'scroll'; g.sc = sc; g.top0 = sc.scrollTop + dy; g.vy = 0; g.lt = performance.now(); g.ly = e.clientY; try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} }
+        else g.mode = 'none';
+      }
+    }
+    if (g.mode === 'scroll') {
+      const now = performance.now(), dt = Math.max(1, now - g.lt);
+      g.sc.scrollTop = g.top0 - dy;
+      g.vy = .8 * ((e.clientY - g.ly) / dt) + .2 * g.vy; g.lt = now; g.ly = e.clientY;
+      return;
+    }
+    if (g.mode === 'turn' && turn) {
+      const k = dx / g.w * 180 * 1.05;
+      setAngle(turn.dir > 0 ? Math.max(-180, Math.min(0, k)) : Math.max(-180, Math.min(0, -180 + k)));
+      g.vx = dx / Math.max(1, performance.now() - g.t0);
+    }
+  }
+  function onUp(e) {
+    if (!g || e.pointerId !== g.id) return;
+    const gg = g; g = null;
+    if (gg.mode === 'tilt') {
+      const book = $b('.bk-book'); requestAnimationFrame(() => { bk && bk.classList.remove('grab'); book.style.transform = ''; });
+      if (!gg.moved) openCover();
+      return;
+    }
+    if (gg.mode === 'scroll') {   // lo slancio: la pagina continua a scorrere e rallenta piano
+      let v = performance.now() - gg.lt > 90 ? 0 : gg.vy * 16, last = performance.now();
+      const run = now => { const f = Math.min(3, (now - last) / 16); last = now; v *= Math.pow(.95, f); gg.sc.scrollTop -= v * f; if (Math.abs(v) > .3) glide = requestAnimationFrame(run); };
+      if (Math.abs(v) > .5) glide = requestAnimationFrame(run);
+      return;
+    }
+    if (gg.mode === 'turn' && turn) {
+      const v = (e.clientX - gg.x0) / Math.max(1, performance.now() - gg.t0), p = -turn.a / 180;
+      endTurn(turn.dir > 0 ? (p > .35 || v < -.5) : (p < .65 || v > .5));
+      return;
+    }
+    if (gg.mode === null && !gg.onBtn && !bk.classList.contains('closed')) {   // un tocco sul bordo della pagina la gira
+      const r = $b('.bk-float').getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+      if (x > .78) go(cur + 1); else if (x < .16) go(cur - 1);
+    }
+  }
+  function onCancel() { if (g && g.mode === 'turn' && turn) endTurn(false); if (g && g.mode === 'tilt' && bk) { bk.classList.remove('grab'); $b('.bk-book').style.transform = ''; } g = null; }
+  function onKey(e) {
+    if (!bk) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const closed = bk.classList.contains('closed'), k = e.key;
+    if (k === 'Escape') closed ? exitBook() : closeCover();
+    else if (closed && (k === 'ArrowRight' || k === 'PageDown')) openCover();
+    else if (k === 'ArrowRight' || k === 'PageDown') go(cur + 1); else if (k === 'ArrowLeft' || k === 'PageUp') go(cur - 1);
+    else if (k === 'Home') go(0); else if (k === 'End') go(LAST());
+    else if (k === 'm' || k === 'M') showMap();
+    else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.bk-cover')) { e.preventDefault(); openCover(); }
+  }
+  function onClick(e) {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.matches('[data-x]')) return exitBook();
+    if (t.matches('[data-mus]')) { const on = !musOn(); lsS('saga-musica', on); t.setAttribute('aria-pressed', on); t.innerHTML = noteIcon(on); t.setAttribute('aria-label', on ? 'Spegni la musica' : 'Accendi la musica'); on ? musPlay() : musPause(true); return; }
+    if (t.matches('[data-shut]')) return closeCover();
+    if (t.matches('[data-stile]')) return cycleStile(t);
+    if (t.matches('[data-mappa]')) return showMap();
+    if (bk.classList.contains('showleft')) bk.classList.remove('showleft');
+    if (t.dataset.nav) return go(cur + (t.dataset.nav === 'next' ? 1 : -1));
+    if (t.dataset.go != null) return go(+t.dataset.go);
+  }
+
+  // ——— punti d'ingresso: scheda in Oggi e in Scopri, "Leggi la saga" su ogni luogo, scelta dello sfondo in Info ———
+  const bookCard = () => {
+    const C = chapters(), b = lsG(BM, 0), here = b > 0 && b <= C.length;
+    return `<button type="button" class="esp-bookcard" data-esp-book><span class="ic">${emblem('#e8c77a').replace('class="emb"', 'class="emb" width="28" height="28"')}</span><span style="min-width:0;flex:1"><span class="tt">${carve(COVER[0], { size: 17, w: 200, color: 'gold', hi: '#1c0e06', sw: 1.4 })}</span><small>${here ? `Sei al capitolo ${ROMAN(b)}: ${esc(C[b - 1].n)}` : `${C.length} capitoli · leggende e curiosità dei luoghi`}</small></span><span class="go">${here ? 'Continua' : 'Apri'}</span></button>`;
+  };
+  function injectAll() {
+    if (!SC.length) return;
+    const o = document.getElementById('v-oggi');
+    if (o && o.children.length) {
+      const c = o.querySelector('[data-esp-book]'), html = bookCard();
+      if (!c) { const a = o.querySelector('.hero') || o.firstElementChild; a && a.insertAdjacentHTML('afterend', html); }
+      else if (c.dataset.sig !== String(lsG(BM, 0))) c.outerHTML = html;
+      const n = o.querySelector('[data-esp-book]'); if (n) n.dataset.sig = String(lsG(BM, 0));
+    }
+    const sc = document.getElementById('v-scopri');
+    if (sc && sc.querySelector('.schead') && !sc.querySelector('[data-esp-book]')) sc.querySelector('.schead').insertAdjacentHTML('afterend', bookCard());
+    if (sc) sc.querySelectorAll('article.sc').forEach(a => {
+      const row = a.querySelector('.row'), k = a.id.replace(/^sc-/, '');
+      if (row && !row.querySelector('[data-esp-saga]')) row.insertAdjacentHTML('afterbegin', `<button type="button" class="esp-saga-btn" data-esp-saga="${esc(k)}">📖 Leggi la saga</button>`);
+    });
+    const inf = document.getElementById('v-info'), tema = inf && inf.querySelector('.seg.tema:not(.esp-sf)');
+    if (tema && !inf.querySelector('.esp-sf')) {
+      const v = lsG('sfondo2', 'semplice'), after = tema.nextElementSibling && tema.nextElementSibling.tagName === 'P' ? tema.nextElementSibling : tema;
+      after.insertAdjacentHTML('afterend', `<h3 style="margin:18px 0 0">Sfondo</h3><div class="seg tema esp-sf" role="group" aria-label="Sfondo delle pagine">${BGS.map(([k, n]) => `<button type="button" data-esp-bg="${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div><p class="small mute" style="margin:4px 0 0">Foto e Disegno cambiano da una sezione all'altra · Aurora: l'aurora boreale che si muove · Diario: carta e quadretti.</p>`);
+    }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-esp-book],[data-esp-saga],[data-esp-bg]'); if (!b) return;
+    if (b.dataset.espBg) { lsS('sfondo2', b.dataset.espBg); applyBg(); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
+    openBook(b.dataset.espSaga || null);
+  });
+  const mo = new MutationObserver(() => { mo.disconnect(); try { injectAll(); } finally { watch(); } });
+  const watch = () => ['v-oggi', 'v-scopri', 'v-info'].forEach(id => { const e2 = document.getElementById(id); e2 && mo.observe(e2, { childList: true }); });
+  injectAll(); watch();
+  window.__esp = { musOn, musPlay, musPause, sfx, MUS, applyBg, openBook, exitBook, openCover, closeCover, go, carve, chapters, beginTurn, setAngle, endTurn };   // per le prove
+})();
