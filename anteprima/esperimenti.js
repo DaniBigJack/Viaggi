@@ -55,7 +55,7 @@
   let carveId = 0;
   function carve(text, { w = 320, size = 28, color = '#3a2414', hi = null, sw = 1.15, cls = '' } = {}) {
     let defs = '';
-    if (color === 'gold') { const id = 'cg' + (++carveId); defs = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="-1" x2="0" y2="11"><stop offset="0" stop-color="#fff0b8"/><stop offset=".4" stop-color="#e0b158"/><stop offset=".6" stop-color="#a8721e"/><stop offset="1" stop-color="#f3d488"/></linearGradient></defs>`; color = `url(#${id})`; }
+    if (color === 'gold') { const id = 'cg' + (++carveId); defs = `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="-1" x2="0" y2="11"><stop offset="0" style="stop-color:var(--M1,#fff0b8)"/><stop offset=".4" style="stop-color:var(--M2,#e0b158)"/><stop offset=".6" style="stop-color:var(--M3,#a8721e)"/><stop offset="1" style="stop-color:var(--M2,#f3d488)"/></linearGradient></defs>`; color = `url(#${id})`; }
     const LS = 1.5, WS = 3.6, LH = 16, sc = size / 10, maxU = w / sc;
     const words = String(text).split(/\s+/).filter(Boolean).map(wd => {
       let x = 0; const gs = [];
@@ -302,14 +302,163 @@
   const POS = ['top:62px;left:-40px;width:150px;transform:rotate(-12deg)', 'top:50px;right:-4px;width:84px', 'bottom:70px;right:-30px;width:200px;transform:rotate(6deg)', 'bottom:84px;left:-26px;width:124px;transform:rotate(-8deg)',
     'bottom:150px;left:20%;width:200px;transform:rotate(-7deg)', 'top:48%;right:-60px;width:160px;transform:rotate(-82deg)', 'top:74px;left:40%;width:130px'];
   const desk = () => SET.map((k, i) => { const [w, h, b] = INK[k]; return `<svg viewBox="0 0 ${w} ${h}" style="${POS[i]}" aria-hidden="true">${b}</svg>`; }).join('');
-  const emblem = (c = 'gold') => {
-    const g = c === 'gold' ? `<defs><linearGradient id="eg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="200"><stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#d6a24a"/><stop offset=".7" stop-color="#9a6618"/><stop offset="1" stop-color="#e9c46e"/></linearGradient></defs>` : '';
+  const emblem = (c = 'gold', st = STILE0) => {
+    const g = c === 'gold' ? `<defs><linearGradient id="eg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="200"><stop offset="0" style="stop-color:var(--M1,#fff0b8)"/><stop offset=".45" style="stop-color:var(--M2,#d6a24a)"/><stop offset=".7" style="stop-color:var(--M3,#9a6618)"/><stop offset="1" style="stop-color:var(--M2,#e9c46e)"/></linearGradient></defs>` : '';
     const col = c === 'gold' ? 'url(#eg)' : c;
-    return REG === 'hr'
+    if (st === 'ghiaccio') {
+      const sg = 'emblema-' + TID, gi = c === 'gold' ? `<defs><linearGradient id="egi" gradientUnits="userSpaceOnUse" x1="-20" y1="-20" x2="20" y2="20"><stop offset="0" style="stop-color:var(--M1,#fff)"/><stop offset=".5" style="stop-color:var(--M2,#b9c6d2)"/><stop offset="1" style="stop-color:var(--M3,#5d6b78)"/></linearGradient></defs>` : '', ci = c === 'gold' ? 'url(#egi)' : c;
+      return `<svg class="emb" viewBox="0 0 200 200" aria-hidden="true">${g}${gi}<g fill="none" stroke="${col}"><circle cx="100" cy="100" r="92" stroke-width="3"/><circle cx="100" cy="100" r="84" stroke-width="1.2" stroke-dasharray="1 6" stroke-linecap="round"/></g><g transform="translate(100 100) scale(3.7)" fill="none" stroke="${ci}" stroke-width=".95" stroke-linecap="round" stroke-linejoin="round"><path d="${signD('ghiaccio', sg + 'a')}"/><path d="${signD('ghiaccio', sg + 'b')}" transform="rotate(45) scale(.72)"/></g></svg>`;
+    }
+    return st === 'corallo'
       ? `<svg class="emb" viewBox="0 0 200 200" aria-hidden="true">${g}<g fill="none" stroke="${col}"><circle cx="100" cy="100" r="92" stroke-width="3"/><circle cx="100" cy="100" r="80" stroke-width="1.4" stroke-dasharray="2 5"/><circle cx="100" cy="100" r="58" stroke-width="2.4"/></g><path d="M100 30L112 88L170 100L112 112L100 170L88 112L30 100L88 88Z" fill="${col}"/><circle cx="100" cy="100" r="10" fill="#3c2012" stroke="${col}" stroke-width="2"/></svg>`
       : `<svg class="emb" viewBox="0 0 200 200" aria-hidden="true">${g}<g fill="none" stroke="${col}" stroke-linejoin="round"><circle cx="100" cy="100" r="92" stroke-width="3"/><circle cx="100" cy="100" r="82" stroke-width="1.4"/>${Array.from({ length: 24 }, (_, i) => { const a = i * Math.PI / 12, x = 100 + Math.cos(a) * 87, y = 100 + Math.sin(a) * 87; return `<path d="M${(x - 2.6).toFixed(1)} ${y.toFixed(1)}L${x.toFixed(1)} ${(y - 2.6).toFixed(1)}L${(x + 2.6).toFixed(1)} ${y.toFixed(1)}L${x.toFixed(1)} ${(y + 2.6).toFixed(1)}Z" stroke-width="1.2"/>`; }).join('')}<rect x="52" y="52" width="96" height="96" stroke-width="3.4" transform="rotate(45 100 100)"/><rect x="58" y="58" width="84" height="84" stroke-width="3.4"/><circle cx="100" cy="100" r="30" stroke-width="3.4"/><path d="M100 70V130M70 100H130M79 79L121 121M121 79L79 121" stroke-width="2.4"/></g><circle cx="100" cy="100" r="7" fill="${col}"/></svg>`;
   };
-  const corner = cls => `<svg class="corner ${cls}" viewBox="0 0 62 62" aria-hidden="true"><defs><linearGradient id="br${cls}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc90"/><stop offset=".5" stop-color="#b8842c"/><stop offset="1" stop-color="#6e4a14"/></linearGradient></defs><path d="M0 0H60Q54 7 46 10H16Q11 11 10 16V46Q7 54 0 60Z" fill="url(#br${cls})"/><path d="M6 6H44M6 6V44" stroke="#fff0c0" stroke-width="1" opacity=".5"/><circle cx="24" cy="5.5" r="2.2" fill="#5a3a10"/><circle cx="5.5" cy="24" r="2.2" fill="#5a3a10"/><path d="M14 14l8 8" stroke="#6e4a14" stroke-width="2"/></svg>`;
+  const corner = cls => `<svg class="corner ${cls}" viewBox="0 0 62 62" aria-hidden="true"><defs><linearGradient id="br${cls}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--M1,#f6dc90)"/><stop offset=".5" style="stop-color:var(--M2,#b8842c)"/><stop offset="1" style="stop-color:var(--M3,#6e4a14)"/></linearGradient></defs><path d="M0 0H60Q54 7 46 10H16Q11 11 10 16V46Q7 54 0 60Z" fill="url(#br${cls})"/><path d="M6 6H44M6 6V44" stroke="#fff0c0" stroke-width="1" opacity=".5"/><circle cx="24" cy="5.5" r="2.2" fill="#5a3a10"/><circle cx="5.5" cy="24" r="2.2" fill="#5a3a10"/><path d="M14 14l8 8" stroke="#6e4a14" stroke-width="2"/></svg>`;
+  // ——— stili del tomo e segni runici: ogni luogo ha il suo segno, generato dal nome (sempre uguale per lo stesso posto) ———
+  const STILI = { ferro: 'Ferro', ghiaccio: 'Ghiaccio', corallo: 'Corallo' };
+  const STILE0 = { no: 'ferro', is: 'ghiaccio', hr: 'corallo' }[REG];
+  const stile = () => { const s = lsG('saga-stile', STILE0); return STILI[s] ? s : STILE0; };
+  const hashS = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const rngOf = s => { let x = hashS(s) || 1; return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296); };
+  const pick = (r, a) => a[Math.floor(r() * a.length)];
+  const P2 = n => +n.toFixed(2);
+  // un segno in un quadrato di 40×40 centrato sullo zero
+  function signD(st, seed) {
+    const r = rngOf(st + ':' + seed), out = [];
+    const line = (...p) => out.push('M' + p.reduce((a, v, i) => a.concat(i % 2 ? [] : [P2(v) + ' ' + P2(p[i + 1])]), []).join('L'));
+    if (st === 'ferro') {             // runa a bastoncino: un'asta (a volte due) e rami obliqui, spesso specchiati
+      const B = [[0, -16, 9, -8], [0, -8, 9, 0], [0, 0, 9, 8], [0, 8, 9, 16], [0, -16, 9, -10, 0, -4], [0, -4, 9, 2, 0, 8], [-9, -12, 9, 4], [0, -16, 9, -4], [0, 16, 9, 4], [0, -12, 9, -12]];
+      const two = r() < .2, mir = r() < .4, n = 2 + (r() < .45 ? 1 : 0);
+      if (two) { line(-5, -16, -5, 16); line(5, -16, 5, 16); } else line(0, -16, 0, 16);
+      for (let i = 0; i < n; i++) {
+        const b = pick(r, B).slice(), dx = two ? 5 : 0, flip = r() < .5 ? -1 : 1;
+        const p = b.map((v, j) => j % 2 ? v : v * flip + (v === 0 ? flip * dx : 0));
+        line(...p); if (mir) line(...p.map((v, j) => j % 2 ? v : -v));
+      }
+    } else if (st === 'ghiaccio') {   // segno magico islandese (inventato): bracci dal centro, ognuno con la sua punta
+      const n = pick(r, [4, 4, 6, 8]), L = 15, ends = Array.from({ length: n / 2 }, () => pick(r, ['fork', 'bar', 'ring', 'tri', 'hook', 'bar2']));
+      for (let k = 0; k < n; k++) {
+        const a = -Math.PI / 2 + k * 2 * Math.PI / n, c = Math.cos(a), s = Math.sin(a), tx = c * L, ty = s * L, e = ends[k % (n / 2)];
+        const px = -s, py = c;   // perpendicolare
+        line(0, 0, tx, ty);
+        if (e === 'fork') { line(tx, ty, tx + (c * 4 + px * 4), ty + (s * 4 + py * 4)); line(tx, ty, tx + (c * 4 - px * 4), ty + (s * 4 - py * 4)); }
+        if (e === 'bar') line(tx - px * 5, ty - py * 5, tx + px * 5, ty + py * 5);
+        if (e === 'bar2') { line(tx - px * 4, ty - py * 4, tx + px * 4, ty + py * 4); line(c * 9 - px * 3, s * 9 - py * 3, c * 9 + px * 3, s * 9 + py * 3); }
+        if (e === 'ring') out.push(`M${P2(tx + c * 2.6 - px * 2.6)} ${P2(ty + s * 2.6 - py * 2.6)}a2.6 2.6 0 1 0 ${P2(px * 5.2)} ${P2(py * 5.2)}a2.6 2.6 0 1 0 ${P2(-px * 5.2)} ${P2(-py * 5.2)}`);
+        if (e === 'tri') { line(tx - px * 5, ty - py * 5, tx + px * 5, ty + py * 5); line(tx - px * 5, ty - py * 5, tx - px * 5 + c * 4, ty - py * 5 + s * 4); line(tx + px * 5, ty + py * 5, tx + px * 5 + c * 4, ty + py * 5 + s * 4); line(tx, ty, tx + c * 4, ty + s * 4); }
+        if (e === 'hook') out.push(`M${P2(tx)} ${P2(ty)}q${P2(c * 4 + px * 6)} ${P2(s * 4 + py * 6)} ${P2(px * 6)} ${P2(py * 6)}`);
+      }
+      if (r() < .6) out.push('M-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0');
+    } else {                          // corallo: nodi intrecciati come il pleter dalmata, a petali che si incrociano
+      const n = pick(r, [3, 4, 5, 6, 8]), L = 16, w = .38 + r() * .3;
+      for (let k = 0; k < n; k++) {
+        const a = -Math.PI / 2 + k * 2 * Math.PI / n, c1 = [Math.cos(a - w) * L * 1.15, Math.sin(a - w) * L * 1.15], c2 = [Math.cos(a + w) * L * 1.15, Math.sin(a + w) * L * 1.15];
+        out.push(`M0 0Q${P2(c1[0])} ${P2(c1[1])} ${P2(Math.cos(a) * L)} ${P2(Math.sin(a) * L)}Q${P2(c2[0])} ${P2(c2[1])} 0 0`);
+        if (r() < .5) { const b = a + Math.PI / n; out.push(`M${P2(Math.cos(b) * 14 - .1)} ${P2(Math.sin(b) * 14)}a1.4 1.4 0 1 0 .2 0`); }
+      }
+      if (r() < .55) out.push('M-17 0a17 17 0 1 0 34 0a17 17 0 1 0 -34 0');
+    }
+    return out.join('');
+  }
+  const signSVG = (st, seed, cls = 'sig') => `<svg class="${cls}" viewBox="-21 -21 42 42" aria-hidden="true"><path d="${signD(st, seed)}"/></svg>`;
+  // la fascia incisa lungo i bordi della copertina: segni in fila (o, per il corallo, una treccia)
+  function band(st, side) {
+    const v = side === 'l' || side === 'r', id = 'bp' + side;
+    let tile, W, H;
+    if (st === 'corallo') {
+      W = 26; H = 18;
+      const a = 'M0 4.5C6.5 4.5 6.5 13.5 13 13.5S19.5 4.5 26 4.5', b = 'M0 13.5C6.5 13.5 6.5 4.5 13 4.5S19.5 13.5 26 13.5';
+      tile = `<path d="M0 .8H26M0 17.2H26" style="stroke:var(--M2)" stroke-width="1"/><path d="${a}" style="stroke:var(--L3)" stroke-width="4.2"/><path d="${a}" style="stroke:var(--M2)" stroke-width="1.6"/><path d="${b}" style="stroke:var(--L3)" stroke-width="4.2"/><path d="${b}" style="stroke:var(--M2)" stroke-width="1.6"/>`;
+    } else {
+      W = 22; H = 22; const n = 12, seeds = Array.from({ length: n }, (_, i) => side + i);
+      W = n * 22;
+      tile = seeds.map((s, i) => { const d = signD(st, 'band' + s); return `<g transform="translate(${i * 22 + 11} 11) scale(.42)"><path d="${d}" transform="translate(1.6 2)" style="stroke:rgba(0,0,0,.55)" stroke-width="3.2"/><path d="${d}" style="stroke:var(--M2)" stroke-width="3"/><path d="${d}" style="stroke:var(--M1)" stroke-width="1" opacity=".55"/></g>`; }).join('');
+    }
+    const pw = v ? H : W, ph = v ? W : H, tr = v ? ` patternTransform="rotate(90) translate(0 ${-H})"` : '';
+    return `<svg class="band ${side}" aria-hidden="true"><defs><pattern id="${id}" width="${W}" height="${H}" patternUnits="userSpaceOnUse"${tr}><g fill="none" stroke-linecap="round" stroke-linejoin="round">${tile}</g></pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>`;
+  }
+  // i segni luminosi sul tavolo intorno al tomo: uno per ogni luogo del viaggio, quello del capitolo aperto si accende
+  function ring(st) {
+    const C = chapters(), N = Math.max(12, C.length);
+    return Array.from({ length: N }, (_, i) => {
+      const a = -Math.PI / 2 + (i + .5) * 2 * Math.PI / N, seed = C[i] ? C[i].k : TID + i;
+      return `<i class="rn${C[i] ? ' pl' + (i + 1) : ''}" style="left:calc(50% + ${Math.cos(a).toFixed(3)} * var(--rx));top:calc(50% + ${Math.sin(a).toFixed(3)} * var(--ry));animation-delay:${(-i * .73).toFixed(2)}s">${signSVG(st, seed, 'rsg')}</i>`;
+    }).join('');
+  }
+  const coverFront = st => `<i class="shine"></i>${band(st, 't')}${band(st, 'b')}${band(st, 'l')}${band(st, 'r')}${corner('tl')}${corner('tr')}${corner('bl')}${corner('br')}${emblem('gold', st)}<div class="tt">${carve(COVER[0], { size: 26, w: 280, color: 'gold', hi: '#1a0c04', sw: 1.45 })}</div><p>${esc(COVER[1])}</p><div class="yr">${carve('MMXXVII', { size: 12, w: 100, color: 'gold', hi: '#1a0c04', sw: 1.4 })}</div>${logoSVG('var(--M2)', 'var(--G)', 'logo cv')}<div class="strap"><div class="clasp"></div></div>`;
+  // ——— il logo (aurora, montagne, il pupazzo con le corna e la sciarpa), inciso nel metallo di ogni tomo ———
+  let logoN = 0;
+  const logoSVG = (col = 'var(--M2,#d6a24a)', glow = 'var(--G,#5fe6cf)', cls = 'logo') => { const id = 'lgc' + (++logoN); return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="44"/></clipPath></defs>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="46" style="stroke:${col}" stroke-width="3.2"/>
+    <g clip-path="url(#${id})"><path d="M4 46C22 30 44 34 60 25S84 8 98 14" style="stroke:${glow}" stroke-width="6" opacity=".9"/><path d="M4 56C24 42 44 44 62 35S86 22 98 28" style="stroke:${glow}" stroke-width="2.6" opacity=".5"/>
+    <path d="M2 78L20 62L30 72L46 54L62 72L78 57L98 76" style="stroke:${col}" stroke-width="2.6"/><path d="M41 59.5L46 54L51 59.5M73 62L78 57L83 62" style="stroke:${col}" stroke-width="1.8"/>
+    <path d="M4 86Q50 76 96 84" style="stroke:${col}" stroke-width="2"/>
+    <path d="M23 86V68Q23 63.5 28 63.5Q33 63.5 33 68V86" style="stroke:${col}" stroke-width="2.2"/><circle cx="28" cy="57.5" r="5" style="stroke:${col}" stroke-width="2"/>
+    <path d="M22.5 56.5a5.5 5.5 0 0 1 11 0z" style="fill:${col};stroke:${col}" stroke-width="1"/><path d="M25 52L22 45M22.6 47.5L18.5 46.5M31 52L34 44M33.3 46.5L37.5 45.5" style="stroke:${col}" stroke-width="1.7"/>
+    <path d="M22.5 64.5H33.5M31.5 64.5V74" style="stroke:${glow}" stroke-width="2.2" opacity=".85"/></g>
+    <path d="M24 13.5l1.4 3.1 3.1 1.4-3.1 1.4-1.4 3.1-1.4-3.1-3.1-1.4 3.1-1.4zM79 26l1 2.3 2.3 1-2.3 1-1 2.3-1-2.3-2.3-1 2.3-1z" style="fill:${col}"/></g></svg>`; };
+
+  // ——— la carta del viaggio sul risguardo (l'interno della copertina): un punto per ogni capitolo ———
+  function placeLL(k) {
+    let hit = null; const walk = o => { if (hit || !o || typeof o !== 'object') return; if (o.foto === k && Array.isArray(o.ll)) { hit = o.ll; return; } for (const v of Object.values(o)) walk(v); };
+    walk(T.days); return hit;
+  }
+  function mapModel(A) {
+    const M = window.MAPDATA; if (!M) return null;
+    const xy = ll => [(ll[1] - M.B[0]) * M.K * M.sx, (M.B[3] - ll[0]) * M.sx];
+    const pts = chapters().map((c, i) => { const ll = placeLL(c.k); return ll && { i: i + 1, c, p: xy(ll) }; }).filter(Boolean);
+    if (!pts.length) return null;
+    const xs = pts.map(q => q.p[0]), ys = pts.map(q => q.p[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    let W = Math.max((Math.max(...xs) - Math.min(...xs)) * 1.3, 180), H = Math.max((Math.max(...ys) - Math.min(...ys)) * 1.3, 180);
+    const inner = .66;   // in alto il titolo, in basso l'ex libris
+    if (W / (H / inner) > A) H = W / A * inner; else W = H / inner * A;
+    const HT = H / inner;
+    return { M, pts, vb: [cx - W / 2, cy - H / 2 - HT * .19, W, HT] };
+  }
+  function mapSVG(m, px) {
+    const [x, y, w, h] = m.vb, u = w / 300;
+    const route = m.pts.map(q => q.p.map(P2).join(' ')).join('L');
+    const waves = Array.from({ length: 70 }, (_, i) => `M${P2(x)} ${P2(y + i * h / 70)}H${P2(x + w)}`).join('');
+    const rose = (rx, ry, r) => `<g transform="translate(${P2(rx)} ${P2(ry)})" fill="none" stroke="#6a4424" stroke-width="${P2(u * .9)}"><circle r="${P2(r)}"/><circle r="${P2(r * .8)}" stroke-dasharray="${P2(u)} ${P2(u * 2)}"/><path d="M0 ${P2(-r * 1.25)}L${P2(r * .18)} 0L0 ${P2(r * 1.25)}L${P2(-r * .18)} 0Z" fill="#8a2a12"/><path d="M${P2(-r * 1.25)} 0L0 ${P2(r * .18)}L${P2(r * 1.25)} 0L0 ${P2(-r * .18)}Z" fill="#6a4424"/></g>`;
+    const bl = Math.min(w, h) * .03, ins = bl * 1.6;   // la carta sfuma ai bordi dei dati, come una vecchia carta consumata
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${px[0]}" height="${px[1]}" viewBox="${m.vb.map(P2).join(' ')}" preserveAspectRatio="none">
+      <defs><filter id="mf" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${P2(bl)}"/></filter>
+      <mask id="mk" maskUnits="userSpaceOnUse" x="${P2(x - w)}" y="${P2(y - h)}" width="${P2(w * 3)}" height="${P2(h * 3)}"><rect x="${P2(ins)}" y="${P2(ins)}" width="${P2(m.M.w - 2 * ins)}" height="${P2(m.M.h - 2 * ins)}" fill="#fff" filter="url(#mf)"/></mask></defs>
+      <g mask="url(#mk)"><path d="${waves}" stroke="#5d7d92" stroke-width="${P2(u * .5)}" opacity=".28"/>
+      <path d="${m.M.d}" fill="none" stroke="#5d7d92" stroke-width="${P2(u * 7)}" stroke-linejoin="round" opacity=".22"/>
+      <path d="${m.M.d}" fill="#ead9ad" stroke="#6a4424" stroke-width="${P2(u * 1.3)}" stroke-linejoin="round"/></g>
+      <path d="M${route}" fill="none" stroke="#8a2a12" stroke-width="${P2(u * 1.6)}" stroke-dasharray="${P2(u * 4)} ${P2(u * 3)}" stroke-linecap="round" opacity=".8"/>
+      ${rose(x + w * .84, y + h * .26, w * .07)}</svg>`;
+  }
+  let mapImg = null;
+  function mapHTML() {
+    const nm = meName();
+    return `<div class="tmap"><img class="tm-img" alt=""${mapImg ? ` src="${mapImg}"` : ''}><div class="tm-h">${carve('Carta del viaggio', { size: 19, w: 260 })}</div><div class="tm-dots"></div>
+      <div class="tm-foot"><div class="exlib">${carve('Ex libris', { size: 11, w: 110 })}<b>${esc(nm || 'chi parte con noi')}</b></div>${logoSVG('#6a4424', '#3f7f86', 'logo stamp')}</div></div>`;
+  }
+  function drawMap() {   // misura il risguardo, disegna la carta una volta sola in un'immagine e mette i punti cliccabili
+    const box = $b('.cf.back .paste'); if (!box) return;
+    const A = box.offsetWidth / box.offsetHeight, m = mapModel(A); if (!m) { $b('.tmap').classList.add('nomap'); return; }
+    const [x, y, w, h] = m.vb;
+    $b('.tm-dots').innerHTML = m.pts.map(q => `<button type="button" class="tm-dot" data-go="${q.i}" style="left:${((q.p[0] - x) / w * 100).toFixed(2)}%;top:${((q.p[1] - y) / h * 100).toFixed(2)}%" aria-label="Capitolo ${ROMAN(q.i)}: ${esc(q.c.n)}"><b>${ROMAN(q.i)}</b><span>${esc(q.c.n)}</span></button>`).join('');
+    if (mapImg) return;
+    const px = [Math.round(box.offsetWidth * 2), Math.round(box.offsetHeight * 2)];
+    const im = new Image();
+    im.onload = () => { const cv = document.createElement('canvas'); cv.width = px[0]; cv.height = px[1]; cv.getContext('2d').drawImage(im, 0, 0);
+      cv.toBlob(b => { if (!b) return; mapImg = URL.createObjectURL(b); const i = $b('.tm-img'); if (i) i.src = mapImg; }); };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mapSVG(m, px));
+  }
+  function showMap() {   // dal pulsante "Mappa": torna all'indice; sul telefono sposta il libro per mostrare la pagina sinistra
+    if (!bk || bk.classList.contains('closed')) return;
+    const narrow = !matchMedia('(min-width:900px)').matches;
+    const slide = () => { if (bk && narrow) bk.classList.add('showleft'); };
+    if (cur === 0) return slide();
+    go(0); const w = () => { if (!bk) return; if (cur === 0 && !busy) slide(); else setTimeout(w, 80); }; setTimeout(w, 200);
+  }
+
+  const paletteIcon = '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.1-4-7.5-9-7.5z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>';
+
   const ornament = `<svg class="orn" viewBox="0 0 160 14" aria-hidden="true"><g fill="none" stroke="#9a6a3a" stroke-width="1.3" stroke-linecap="round"><path d="M4 7H58M102 7H156"/><path d="M80 1L86 7L80 13L74 7Z"/><path d="M62 7l5-4l5 4l-5 4zM88 7l5-4l5 4l-5 4z"/></g></svg>`;
   const meName = () => { try { const id = JSON.parse(localStorage.getItem('trip:' + T.id + ':ui:me') || 'null'); const t = id && window.Store && Store.get('viaggiatori', id); return (t && t.nome) || ''; } catch (e) { return ''; } };
 
@@ -332,7 +481,7 @@
         <p class="disc">Esperimento della copia di prova: testi da rileggere prima di pubblicarli.</p>${folio}`;
     }
     const c = C[i - 1], sg = c.sg;
-    return `${run}<p class="chap">Capitolo ${ROMAN(i)}</p>
+    return `${run}<div class="psig">${signSVG(stile(), c.k)}</div><p class="chap">Capitolo ${ROMAN(i)}</p>
       <div class="ptitle">${carve(c.n, { size: 27, w: 300 })}</div>${ornament}
       <p class="hook">${esc(sg ? sg.t : c.hook)}</p>
       <figure class="plate"><div class="pl" data-k="${c.k}">${plateHTML(c.k)}</div><figcaption>Tavola ${ROMAN(i)} · ${esc(c.n)}</figcaption></figure>
@@ -379,13 +528,15 @@
   function setNav() {
     $b('[data-nav=prev]').disabled = cur <= 0;
     $b('[data-nav=next]').disabled = cur >= LAST();
+    bk.querySelectorAll('.bk-runes .rn.on').forEach(x => x.classList.remove('on')); const rl = !bk.classList.contains('closed') && $b('.bk-runes .pl' + cur); rl && rl.classList.add('on');
     $b('.pn').textContent = cur === 0 ? 'Indice' : cur === LAST() ? 'Fine' : `Capitolo ${ROMAN(cur)}`;
-    $b('.bk-stack').style.setProperty('--sw', (2 + 9 * (1 - cur / LAST())).toFixed(1) + 'px');
+    $b('.bk-stack').style.setProperty('--sw', (4 + 20 * (1 - cur / LAST())).toFixed(1) + 'px');
   }
 
   // ——— girare pagina: il foglio si solleva dal libro, ruota sulla cucitura e la sua ombra segue la piega ———
   function beginTurn(dir, target, jump) {
     if (!bk || busy || bk.classList.contains('closed')) return false;
+    bk.classList.remove('showleft');
     const ni = target == null ? cur + dir : target; if (ni < 0 || ni > LAST() || ni === cur) return false;
     if (!jump) ensureSheets(true);
     const s = dir > 0 ? sheets.get(cur) : (jump ? sheets.get(ni) : sheets.get(cur - 1)); if (!s) return false;
@@ -439,9 +590,14 @@
       if (beginTurn(-1, ni, true)) endTurn(true);
     }
   }
+  function calmBob() {   // ferma il tomo che galleggia portandolo piano in posizione, senza salti
+    const b = $b('.bk-bob'); if (!b || !b.animate) return;
+    const tf = getComputedStyle(b).transform; if (!tf || tf === 'none') return;
+    b.animate([{ transform: tf }, { transform: 'none' }], { duration: 450, easing: 'ease-out' });
+  }
   const moving = ms => { bk.classList.add('moving'); clearTimeout(bk._mv); bk._mv = setTimeout(() => bk && bk.classList.remove('moving'), ms); };
-  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; moving(2400); bk.classList.remove('closed'); bk.classList.add('open'); layout(); setNav(); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setTimeout(() => { busy = false; ensureSheets(); }, reduced() ? 10 : 2400); };
-  const closeCover = () => { if (!bk || busy || bk.classList.contains('closed')) return; busy = true; moving(2300); bk.classList.remove('open'); bk.classList.add('closed'); layout(); sfx('cover'); setTimeout(() => { busy = false; }, reduced() ? 10 : 1900); };
+  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; moving(2400); calmBob(); bk.classList.remove('closed'); bk.classList.add('open'); layout(); setNav(); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setTimeout(() => { busy = false; ensureSheets(); setNav(); }, reduced() ? 10 : 2400); };
+  const closeCover = () => { if (!bk || busy || bk.classList.contains('closed')) return; busy = true; moving(2300); bk.classList.remove('open', 'showleft'); bk.classList.add('closed'); layout(); setNav(); sfx('cover'); setTimeout(() => { busy = false; }, reduced() ? 10 : 1900); };
 
   // ——— musica del libro: un tema composto apposta (tools/musica-saga.py), nordico o mediterraneo; si spegne dalla barra ———
   const MUS = { a: null, ctx: null, gain: null, t: 0 };
@@ -492,25 +648,25 @@
     if (bk) return;
     const C = chapters(), si = startK ? C.findIndex(c => c.k === startK) + 1 : 0;
     cur = si > 0 ? si : Math.min(lsG(BM, 0), LAST());
-    bk = el('div', 'bk closed'); bk.setAttribute('role', 'dialog'); bk.setAttribute('aria-modal', 'true'); bk.setAttribute('aria-label', COVER[0]);
+    bk = el('div', 'bk closed th-' + stile()); bk.setAttribute('role', 'dialog'); bk.setAttribute('aria-modal', 'true'); bk.setAttribute('aria-label', COVER[0]);
     const bookIcon = '<svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/></svg>', nm = meName();
     bk.innerHTML = `<div class="bk-desk">${desk()}</div>
-      <div class="bk-bar"><button type="button" data-x aria-label="Torna all'app">×</button><span class="t">${esc(T.titolo)}</span><button type="button" class="txt" data-mus aria-pressed="${musOn()}" aria-label="Musica">${noteIcon(musOn())}</button><button type="button" class="txt when-open" data-go="0">Indice</button><button type="button" class="txt when-open" data-shut aria-label="Chiudi il libro">${bookIcon} Chiudi</button></div>
-      <div class="bk-wrap"><div class="bk-float"><div class="bk-book">
+      <div class="bk-bar"><button type="button" data-x aria-label="Torna all'app">×</button><span class="t">${esc(T.titolo)}</span><button type="button" class="txt" data-stile aria-label="Cambia stile del tomo">${paletteIcon}<span>${STILI[stile()]}</span></button><button type="button" class="txt" data-mus aria-pressed="${musOn()}" aria-label="Musica">${noteIcon(musOn())}</button><button type="button" class="txt when-open" data-mappa>Mappa</button><button type="button" class="txt when-open" data-go="0">Indice</button><button type="button" class="txt when-open" data-shut aria-label="Chiudi il libro">${bookIcon} Chiudi</button></div>
+      <div class="bk-wrap"><div class="bk-runes" aria-hidden="true">${ring(stile())}</div><div class="bk-float"><div class="bk-bob"><div class="bk-book">
         <div class="bk-back"></div><div class="bk-tedge"></div><div class="bk-bedge"></div><div class="bk-pedge"></div><div class="bk-stack"></div>
         <div class="bk-fold" hidden></div><div class="bk-foldl" hidden></div>
         <div class="bk-ribbon"></div>
         <div class="bk-cover" role="button" tabindex="0" aria-label="Apri il libro">
-          <div class="cf front"><i class="shine"></i>${corner('tl')}${corner('tr')}${corner('bl')}${corner('br')}${emblem()}<div class="tt">${carve(COVER[0], { size: 26, w: 280, color: 'gold', hi: '#1a0c04', sw: 1.45 })}</div><p>${esc(COVER[1])}</p><div class="yr">${carve('MMXXVII', { size: 12, w: 100, color: 'gold', hi: '#1a0c04', sw: 1.4 })}</div><div class="strap"><div class="clasp"></div></div></div>
-          <div class="cf back"><div class="paste"><div class="exlib">${carve('Ex libris', { size: 15, w: 160 })}<b>${esc(nm || 'chi parte con noi')}</b>${esc(T.titolo)}</div></div></div>
+          <div class="cf front">${coverFront(stile())}</div>
+          <div class="cf back"><div class="paste">${mapHTML()}</div></div>
         </div>
-        <div class="bk-spine"></div>
-      </div></div></div>
+        <div class="bk-spine"><div class="sp-t">${carve(T.titolo, { size: 13, w: 400, color: 'gold', hi: '#000', sw: 1.5 })}</div>${logoSVG('var(--M2)', 'var(--G)', 'logo sp')}</div>
+      </div></div></div></div>
       <div class="bk-nav"><button type="button" class="when-open" data-nav="prev" aria-label="Pagina precedente">‹</button><span class="pn when-open"></span><button type="button" class="when-open" data-nav="next" aria-label="Pagina successiva">›</button></div>
       <p class="bk-hint when-closed">Tocca il libro per aprirlo · trascinalo per girarlo</p>`;
     sheets.clear();
     document.body.appendChild(bk); document.body.style.overflow = 'hidden'; root.classList.add('esp-book');   // l'app sotto il libro smette di disegnarsi
-    ensureSheets(true); setNav();   // i fogli intorno alla pagina segnata ci sono già, chiusi sotto la copertina
+    idle(drawMap); ensureSheets(true); setNav();   // i fogli intorno alla pagina segnata ci sono già, chiusi sotto la copertina
     bk.addEventListener('click', onClick);
     const wrap = $b('.bk-wrap');
     wrap.addEventListener('wheel', e => {   // rotellina del mouse: scorre sempre la pagina aperta, ovunque sia il puntatore sul libro
@@ -523,6 +679,13 @@
     addEventListener('keydown', onKey);
     if (startK) setTimeout(openCover, reduced() ? 0 : 500);
     musPlay();
+  }
+  function cycleStile(btn) {   // prova gli stili: ferro, ghiaccio, corallo
+    if (!bk || turn) return;
+    const ks = Object.keys(STILI), st = ks[(ks.indexOf(stile()) + 1) % ks.length]; lsS('saga-stile', st);
+    ks.forEach(k => bk.classList.toggle('th-' + k, k === st));
+    $b('.cf.front').innerHTML = coverFront(st); $b('.bk-runes').innerHTML = ring(st); btn.querySelector('span').textContent = STILI[st];
+    sheets.forEach(x => x.remove()); sheets.clear(); ensureSheets(true); layout(true); setNav();
   }
   function exitBook() { if (!bk) return; const was = bk; bk = null; musPause(); bk = was; bk.remove(); bk = null; sheets.clear(); root.classList.remove('esp-book'); busy = false; turn = null; document.body.style.overflow = ''; removeEventListener('keydown', onKey); injectAll(); }
 
@@ -538,7 +701,7 @@
     if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (g.mode === 'tilt') {
-      if (Math.hypot(dx, dy) > 6) { bk.classList.add('grab'); g.moved = true; $b('.bk-book').style.transform = `rotateX(${(18 - dy * .25).toFixed(1)}deg) rotateY(${(26 + dx * .35).toFixed(1)}deg) rotateZ(-3deg) scale(.74)`; }
+      if (Math.hypot(dx, dy) > 6) { if (!bk.classList.contains('grab')) calmBob(); bk.classList.add('grab'); g.moved = true; $b('.bk-book').style.transform = `rotateX(${(15 - dy * .25).toFixed(1)}deg) rotateY(${(30 + dx * .35).toFixed(1)}deg) rotateZ(-3deg) scale(var(--cs))`; }
       return;
     }
     if (g.mode === null) {
@@ -599,6 +762,9 @@
     if (t.matches('[data-x]')) return exitBook();
     if (t.matches('[data-mus]')) { const on = !musOn(); lsS('saga-musica', on); t.setAttribute('aria-pressed', on); t.innerHTML = noteIcon(on); t.setAttribute('aria-label', on ? 'Spegni la musica' : 'Accendi la musica'); on ? musPlay() : musPause(true); return; }
     if (t.matches('[data-shut]')) return closeCover();
+    if (t.matches('[data-stile]')) return cycleStile(t);
+    if (t.matches('[data-mappa]')) return showMap();
+    if (bk.classList.contains('showleft')) bk.classList.remove('showleft');
     if (t.dataset.nav) return go(cur + (t.dataset.nav === 'next' ? 1 : -1));
     if (t.dataset.go != null) return go(+t.dataset.go);
   }
