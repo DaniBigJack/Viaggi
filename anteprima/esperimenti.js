@@ -422,6 +422,12 @@
     setNav();
     bk.addEventListener('click', onClick);
     const wrap = $b('.bk-wrap');
+    wrap.addEventListener('wheel', e => {   // rotellina del mouse: scorre sempre la pagina aperta, ovunque sia il puntatore sul libro
+      if (!bk || bk.classList.contains('closed') || turn) return;
+      const sc = $b('.bk-leaf .bk-sc'); if (!sc) return;
+      e.preventDefault(); cancelAnimationFrame(glide);
+      sc.scrollTop += e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? sc.clientHeight : 1);
+    }, { passive: false });
     wrap.addEventListener('pointerdown', onDown); wrap.addEventListener('pointermove', onMove); wrap.addEventListener('pointerup', onUp); wrap.addEventListener('pointercancel', onCancel);
     addEventListener('keydown', onKey);
     if (startK) setTimeout(openCover, reduced() ? 0 : 500);
