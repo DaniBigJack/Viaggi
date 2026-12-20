@@ -441,6 +441,7 @@
     const box = $b('.cf.back .paste'); if (!box) return;
     const A = box.offsetWidth / box.offsetHeight, m = mapModel(A); if (!m) { $b('.tmap').classList.add('nomap'); return; }
     const [x, y, w, h] = m.vb;
+    setTimeout(refreshRead, 0);
     $b('.tm-dots').innerHTML = m.pts.map(q => `<button type="button" class="tm-dot" data-go="${q.i}" style="left:${((q.p[0] - x) / w * 100).toFixed(2)}%;top:${((q.p[1] - y) / h * 100).toFixed(2)}%" aria-label="Capitolo ${ROMAN(q.i)}: ${esc(q.c.n)}"><b>${ROMAN(q.i)}</b><span>${esc(q.c.n)}</span></button>`).join('');
     if (mapImg) return;
     const px = [Math.round(box.offsetWidth * 2), Math.round(box.offsetHeight * 2)];
@@ -467,21 +468,53 @@
   const BM = 'saga-segno:' + TID;
   const $b = s => bk && bk.querySelector(s);
 
+  // ——— progressi di lettura: ogni capitolo letto riceve un sigillo di ceralacca col segno del suo luogo ———
+  const RD = 'saga-letti:' + TID;
+  const readSet = () => new Set((lsG(RD, []) || []).filter(k => chapters().some(c => c.k === k)));
+  const isRead = i => { const c = chapters()[i - 1]; return !!c && readSet().has(c.k); };
+  function waxSVG(seed, cls = 'wax') {
+    const r = rngOf('wax:' + seed), N = 22, pts = Array.from({ length: N }, (_, k) => { const a = k / N * Math.PI * 2, R = 19 + r() * 2.6 - (r() < .18 ? 2.2 : 0); return [Math.cos(a) * R, Math.sin(a) * R]; });
+    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    let d = `M${mid(pts[N - 1], pts[0]).map(P2).join(' ')}`; pts.forEach((p, k) => { const m = mid(p, pts[(k + 1) % N]); d += `Q${P2(p[0])} ${P2(p[1])} ${P2(m[0])} ${P2(m[1])}`; });
+    const g = signD(stile(), seed), id = 'wx' + hashS(seed + cls).toString(36);
+    return `<svg class="${cls}" viewBox="-24 -24 48 48" aria-hidden="true"><defs><radialGradient id="${id}" cx="38%" cy="32%" r="75%"><stop offset="0" style="stop-color:var(--W1,#c2302a)"/><stop offset=".55" style="stop-color:var(--W2,#8e1515)"/><stop offset="1" style="stop-color:var(--W3,#4f0808)"/></radialGradient></defs>
+      <path d="${d}" transform="translate(1.2 2)" fill="rgba(40,10,0,.3)"/><path d="${d}" fill="url(#${id})"/><circle r="13.2" fill="none" style="stroke:var(--W3,#4f0808)" stroke-width="1.6" opacity=".7"/><circle r="12" fill="none" stroke="#fff" stroke-width=".6" opacity=".22"/>
+      <g transform="scale(.52)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${g}" transform="translate(.9 1.1)" stroke="#fff" stroke-width="2.6" opacity=".2"/><path d="${g}" style="stroke:var(--W3,#4f0808)" stroke-width="3"/></g>
+      <ellipse cx="-8" cy="-10" rx="5" ry="2.4" transform="rotate(-35 -8 -10)" fill="#fff" opacity=".22"/></svg>`;
+  }
+  let readT = 0;
+  function markRead(i) {   // dopo qualche secondo sulla pagina il capitolo è letto: il sigillo si posa con un tonfo
+    const c = chapters()[i - 1]; if (!bk || !c) return; const S = readSet(); if (S.has(c.k)) return;
+    S.add(c.k); lsS(RD, [...S]);
+    const s = sheets.get(i), slot = s && s.querySelector('.front .waxslot');
+    if (slot) { slot.innerHTML = waxSVG(c.k, 'wax stamp'); }
+    sfx('seal'); refreshRead();
+  }
+  function refreshRead() {   // indice, carta e segni sul tavolo seguono i capitoli letti
+    if (!bk) return; const S = readSet(), C = chapters();
+    bk.querySelectorAll('.toc button[data-go]').forEach(b => { const c = C[+b.dataset.go - 1], on = !!c && S.has(c.k); b.classList.toggle('read', on); const w = b.querySelector('.tw'); if (w) w.innerHTML = on ? waxSVG(c.k, 'wax mini') : ''; });
+    bk.querySelectorAll('.tm-dot').forEach(b => { const c = C[+b.dataset.go - 1]; b.classList.toggle('read', !!c && S.has(c.k)); });
+    C.forEach((c, k) => { const r = $b('.bk-runes .pl' + (k + 1)); r && r.classList.toggle('read', S.has(c.k)); });
+    bk.querySelectorAll('.prog-n').forEach(x => x.textContent = S.size);
+  }
+
   function pageHTML(i) {
     const C = chapters(), run = `<div class="run"><span>${esc(T.titolo)}</span><span>${i === 0 ? 'Indice' : i === LAST() ? 'Fine' : 'Giorno ' + (C[i - 1].day + 1)}</span></div>`, folio = `<p class="folio">— ${i + 1} —</p>`;
     if (i === 0) {
       return `${run}<div class="ptitle">${carve('Indice', { size: 30, w: 300 })}</div>${ornament}
         <p class="center" style="margin:0 0 6px;font-style:italic">${C.length} capitoli, uno per ogni luogo del viaggio. Gira le pagine col dito, come un libro vero.</p>
-        <ul class="toc">${C.map((c, k) => `<li><button type="button" data-go="${k + 1}"${lsG(BM, 0) === k + 1 ? ' class="here"' : ''}><span class="tn">${ROMAN(k + 1)}</span><span class="td">${esc(c.n)}${c.sg ? `<small>${esc(c.sg.t)}</small>` : ''}</span><span class="tdots"></span><span class="tp">${k + 2}</span></button></li>`).join('')}</ul>${folio}`;
+        <p class="prog-l"><span>Sigilli</span> <b class="prog-n">${readSet().size}</b> di ${C.length}</p>
+        <ul class="toc">${C.map((c, k) => `<li><button type="button" data-go="${k + 1}" class="${lsG(BM, 0) === k + 1 ? 'here' : ''}${readSet().has(c.k) ? ' read' : ''}"><span class="tn">${ROMAN(k + 1)}</span><span class="td">${esc(c.n)}${c.sg ? `<small>${esc(c.sg.t)}</small>` : ''}</span><span class="tdots"></span><span class="tw">${readSet().has(c.k) ? waxSVG(c.k, 'wax mini') : ''}</span><span class="tp">${k + 2}</span></button></li>`).join('')}</ul>${folio}`;
     }
     if (i === LAST()) {
       return `${run}<div style="height:40px"></div><div class="ptitle">${carve('Fine', { size: 34, w: 300 })}</div>${ornament}
         <p class="center" style="font-style:italic">Il libro resta qui: puoi tornare a leggerlo quando vuoi, anche durante il viaggio, quando le storie diventano posti veri.</p>
+        ${readSet().size >= C.length ? `<div class="center done"><p class="hook" style="margin-top:14px">Saga completa: hai letto tutti i ${C.length} capitoli.</p>${waxSVG('saga-' + TID, 'wax big')}</div>` : `<p class="center prog-f">Sigilli raccolti: <b class="prog-n">${readSet().size}</b> di ${C.length}</p>`}
         <div class="center" style="margin:22px 0">${emblem('#9a6a3a').replace('class="emb"', 'class="emb" style="width:110px;opacity:.7"')}</div>
         <p class="disc">Esperimento della copia di prova: testi da rileggere prima di pubblicarli.</p>${folio}`;
     }
     const c = C[i - 1], sg = c.sg;
-    return `${run}<div class="psig">${signSVG(stile(), c.k)}</div><p class="chap">Capitolo ${ROMAN(i)}</p>
+    return `${run}<i class="waxslot">${readSet().has(c.k) ? waxSVG(c.k) : ''}</i><div class="psig">${signSVG(stile(), c.k)}</div><p class="chap">Capitolo ${ROMAN(i)}</p>
       <div class="ptitle">${carve(c.n, { size: 27, w: 300 })}</div>${ornament}
       <p class="hook">${esc(sg ? sg.t : c.hook)}</p>
       <figure class="plate"><div class="pl" data-k="${c.k}">${plateHTML(c.k)}</div><figcaption>Tavola ${ROMAN(i)} · ${esc(c.n)}</figcaption></figure>
@@ -529,6 +562,7 @@
     $b('[data-nav=prev]').disabled = cur <= 0;
     $b('[data-nav=next]').disabled = cur >= LAST();
     bk.querySelectorAll('.bk-runes .rn.on').forEach(x => x.classList.remove('on')); const rl = !bk.classList.contains('closed') && $b('.bk-runes .pl' + cur); rl && rl.classList.add('on');
+    clearTimeout(readT); if (cur >= 1 && cur < LAST() && !bk.classList.contains('closed') && !isRead(cur)) { const at = cur; readT = setTimeout(() => { if (bk && cur === at && !turn && !bk.classList.contains('closed')) markRead(at); }, 6000); }
     $b('.pn').textContent = cur === 0 ? 'Indice' : cur === LAST() ? 'Fine' : `Capitolo ${ROMAN(cur)}`;
     $b('.bk-stack').style.setProperty('--sw', (4 + 20 * (1 - cur / LAST())).toFixed(1) + 'px');
   }
@@ -635,6 +669,7 @@
   // il fruscio della pagina e il cuoio della copertina: rumore filtrato, niente file
   function sfx(kind) {
     if (!musOn() || reduced()) return; const c = audioCtx(); if (!c) return;
+    if (kind === 'seal') { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(55, t + .18); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .3); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .32); return; }
     const page = kind === 'page', dur = page ? .42 : .8, n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) { const x = i / n; d[i] = (Math.random() * 2 - 1) * (page ? Math.pow(Math.sin(Math.PI * Math.min(1, x * 1.5)), 2) * (1 - x) * (.7 + .3 * Math.random()) : Math.sin(Math.PI * x) * (.55 + .45 * Math.sin(x * 70))); }
     const src = c.createBufferSource(); src.buffer = buf;
@@ -651,7 +686,7 @@
     bk = el('div', 'bk closed th-' + stile()); bk.setAttribute('role', 'dialog'); bk.setAttribute('aria-modal', 'true'); bk.setAttribute('aria-label', COVER[0]);
     const bookIcon = '<svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/></svg>', nm = meName();
     bk.innerHTML = `<div class="bk-desk">${desk()}</div>
-      <div class="bk-bar"><button type="button" data-x aria-label="Torna all'app">×</button><span class="t">${esc(T.titolo)}</span><button type="button" class="txt" data-stile aria-label="Cambia stile del tomo">${paletteIcon}<span>${STILI[stile()]}</span></button><button type="button" class="txt" data-mus aria-pressed="${musOn()}" aria-label="Musica">${noteIcon(musOn())}</button><button type="button" class="txt when-open" data-mappa>Mappa</button><button type="button" class="txt when-open" data-go="0">Indice</button><button type="button" class="txt when-open" data-shut aria-label="Chiudi il libro">${bookIcon} Chiudi</button></div>
+      <div class="bk-bar"><button type="button" data-x aria-label="Torna all'app">×</button><span class="t">${esc(T.titolo)}</span><button type="button" class="txt" data-stile aria-label="Cambia stile del tomo">${paletteIcon}<span class="bk-lb">${STILI[stile()]}</span></button><button type="button" class="txt" data-mus aria-pressed="${musOn()}" aria-label="Musica">${noteIcon(musOn())}</button><button type="button" class="txt when-open" data-mappa aria-label="Carta del viaggio"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13"/></svg><span class="bk-lb">Mappa</span></button><button type="button" class="txt when-open" data-go="0" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="bk-lb">Indice</span></button><button type="button" class="txt when-open" data-shut aria-label="Chiudi il libro">${bookIcon}<span class="bk-lb">Chiudi</span></button></div>
       <div class="bk-wrap"><div class="bk-runes" aria-hidden="true">${ring(stile())}</div><div class="bk-float"><div class="bk-bob"><div class="bk-book">
         <div class="bk-back"></div><div class="bk-tedge"></div><div class="bk-bedge"></div><div class="bk-pedge"></div><div class="bk-stack"></div>
         <div class="bk-fold" hidden></div><div class="bk-foldl" hidden></div>
@@ -663,10 +698,10 @@
         <div class="bk-spine"><div class="sp-t">${carve(T.titolo, { size: 13, w: 400, color: 'gold', hi: '#000', sw: 1.5 })}</div>${logoSVG('var(--M2)', 'var(--G)', 'logo sp')}</div>
       </div></div></div></div>
       <div class="bk-nav"><button type="button" class="when-open" data-nav="prev" aria-label="Pagina precedente">‹</button><span class="pn when-open"></span><button type="button" class="when-open" data-nav="next" aria-label="Pagina successiva">›</button></div>
-      <p class="bk-hint when-closed">Tocca il libro per aprirlo · trascinalo per girarlo</p>`;
+      <div class="bk-light" aria-hidden="true"><i class="lt"></i>${Array.from({ length: 12 }, (_, i) => `<b style="left:${(58 + (i * 37) % 40)}%;top:${(8 + (i * 53) % 70)}%;animation-delay:${(-i * 2.3).toFixed(1)}s;animation-duration:${(16 + (i * 7) % 11)}s"></b>`).join('')}</div><p class="bk-hint when-closed">Tocca il libro per aprirlo · trascinalo per girarlo</p>`;
     sheets.clear();
     document.body.appendChild(bk); document.body.style.overflow = 'hidden'; root.classList.add('esp-book');   // l'app sotto il libro smette di disegnarsi
-    idle(drawMap); ensureSheets(true); setNav();   // i fogli intorno alla pagina segnata ci sono già, chiusi sotto la copertina
+    idle(() => { drawMap(); refreshRead(); }); ensureSheets(true); setNav();   // i fogli intorno alla pagina segnata ci sono già, chiusi sotto la copertina
     bk.addEventListener('click', onClick);
     const wrap = $b('.bk-wrap');
     bk.addEventListener('dragstart', e => e.preventDefault());   // le immagini non si trascinano fuori: dal disegno si sfoglia come dal testo
@@ -685,7 +720,7 @@
     if (!bk || turn) return;
     const ks = Object.keys(STILI), st = ks[(ks.indexOf(stile()) + 1) % ks.length]; lsS('saga-stile', st);
     ks.forEach(k => bk.classList.toggle('th-' + k, k === st));
-    $b('.cf.front').innerHTML = coverFront(st); $b('.bk-runes').innerHTML = ring(st); btn.querySelector('span').textContent = STILI[st];
+    $b('.cf.front').innerHTML = coverFront(st); $b('.bk-runes').innerHTML = ring(st); btn.querySelector('.bk-lb').textContent = STILI[st]; refreshRead();
     sheets.forEach(x => x.remove()); sheets.clear(); ensureSheets(true); layout(true); setNav();
   }
   function exitBook() { if (!bk) return; const was = bk; bk = null; musPause(); bk = was; bk.remove(); bk = null; sheets.clear(); root.classList.remove('esp-book'); busy = false; turn = null; document.body.style.overflow = ''; removeEventListener('keydown', onKey); injectAll(); }
@@ -754,8 +789,13 @@
   function onCancel() { if (g && g.mode === 'turn' && turn) endTurn(false); if (g && g.mode === 'tilt' && bk) { bk.classList.remove('grab'); $b('.bk-book').style.transform = ''; } g = null; }
   function onKey(e) {
     if (!bk) return;
-    if (e.key === 'Escape') bk.classList.contains('closed') ? exitBook() : closeCover();
-    else if (e.key === 'ArrowRight') go(cur + 1); else if (e.key === 'ArrowLeft') go(cur - 1);
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const closed = bk.classList.contains('closed'), k = e.key;
+    if (k === 'Escape') closed ? exitBook() : closeCover();
+    else if (closed && (k === 'ArrowRight' || k === 'PageDown')) openCover();
+    else if (k === 'ArrowRight' || k === 'PageDown') go(cur + 1); else if (k === 'ArrowLeft' || k === 'PageUp') go(cur - 1);
+    else if (k === 'Home') go(0); else if (k === 'End') go(LAST());
+    else if (k === 'm' || k === 'M') showMap();
     else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.bk-cover')) { e.preventDefault(); openCover(); }
   }
   function onClick(e) {
