@@ -328,6 +328,7 @@
     const t = turn; if (!t) return;
     const target = commit ? t.to : t.from, from = t.a, d = Math.abs(target - from), ms = reduced() ? 1 : 180 + d * 3.2, t0 = performance.now();
     const ease = x => 1 - Math.pow(1 - x, 3);
+    if (commit) sfx('page');
     const step = now => {
       const k = Math.min(1, (now - t0) / ms); setAngle(from + (target - from) * ease(k));
       if (k < 1) return requestAnimationFrame(step);
@@ -348,8 +349,53 @@
     const dir = ni > cur ? 1 : -1, save = cur; cur = ni - dir;
     if (beginTurn(dir)) { cur = save; turn.ni = ni; if (dir > 0) { const sc = turn.under.querySelector('.bk-sc'); sc.innerHTML = pageHTML(ni); } endTurn(true); } else cur = save;
   }
-  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; bk.classList.remove('closed'); setLeft(); setNav(); setTimeout(() => { busy = false; }, reduced() ? 10 : 2000); };
-  const closeCover = () => { if (!bk || busy || bk.classList.contains('closed')) return; busy = true; bk.classList.add('closed'); setTimeout(() => { busy = false; }, reduced() ? 10 : 1900); };
+  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; bk.classList.remove('closed'); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setLeft(); setNav(); setTimeout(() => { busy = false; }, reduced() ? 10 : 2000); };
+  const closeCover = () => { if (!bk || busy || bk.classList.contains('closed')) return; busy = true; bk.classList.add('closed'); sfx('cover'); setTimeout(() => { busy = false; }, reduced() ? 10 : 1900); };
+
+  // ——— musica del libro: un tema composto apposta (tools/musica-saga.py), nordico o mediterraneo; si spegne dalla barra ———
+  const MUS = { a: null, ctx: null, gain: null, t: 0 };
+  const musOn = () => lsG('saga-musica', true);
+  function audioCtx() {
+    if (!MUS.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { MUS.ctx = new C(); } catch (e) { return null; } }
+    if (MUS.ctx.state === 'suspended') MUS.ctx.resume().catch(() => {});
+    return MUS.ctx;
+  }
+  function musEl() {
+    if (MUS.a) return MUS.a;
+    const a = new Audio(), mp4 = a.canPlayType('audio/mp4; codecs="mp4a.40.2"');
+    a.src = `audio/saga-${REG === 'hr' ? 'sud' : 'nord'}.${mp4 ? 'm4a' : 'webm'}`; a.loop = true; a.preload = 'auto';
+    const c = audioCtx();
+    if (c) { try { const src = c.createMediaElementSource(a); MUS.gain = c.createGain(); MUS.gain.gain.value = 0; src.connect(MUS.gain).connect(c.destination); } catch (e) { MUS.gain = null; } }
+    if (!MUS.gain) try { a.volume = 0; } catch (e) {}
+    return MUS.a = a;
+  }
+  function musFade(to, secs) {
+    const g = MUS.gain;
+    if (g) { const t = MUS.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(to, t + secs); }
+    else if (MUS.a) try { MUS.a.volume = to; } catch (e) {}
+  }
+  function musPlay() {
+    if (!bk || !musOn() || document.hidden) return;
+    if (typeof window.musStop === 'function') try { window.musStop(); } catch (e) {}   // la musica del trailer si ferma
+    const a = musEl(); clearTimeout(MUS.t);
+    const p = a.play(); if (p && p.then) p.then(() => musFade(.85, 2.5)).catch(() => {}); else musFade(.85, 2.5);
+  }
+  function musPause(fast) {
+    if (!MUS.a) return; musFade(0, fast ? .05 : .9); clearTimeout(MUS.t);
+    MUS.t = setTimeout(() => { if (MUS.a && (!bk || !musOn() || document.hidden)) MUS.a.pause(); }, fast ? 80 : 950);
+  }
+  document.addEventListener('visibilitychange', () => { if (bk) document.hidden ? musPause(true) : musPlay(); });
+  // il fruscio della pagina e il cuoio della copertina: rumore filtrato, niente file
+  function sfx(kind) {
+    if (!musOn() || reduced()) return; const c = audioCtx(); if (!c) return;
+    const page = kind === 'page', dur = page ? .42 : .8, n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) { const x = i / n; d[i] = (Math.random() * 2 - 1) * (page ? Math.pow(Math.sin(Math.PI * Math.min(1, x * 1.5)), 2) * (1 - x) * (.7 + .3 * Math.random()) : Math.sin(Math.PI * x) * (.55 + .45 * Math.sin(x * 70))); }
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = page ? 2400 : 380; f.Q.value = page ? .6 : 2.2;
+    const g = c.createGain(); g.gain.value = page ? .3 : .22;
+    src.connect(f).connect(g).connect(c.destination); src.start();
+  }
+  const noteIcon = on => `<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>${on ? '' : '<path d="M3 3l18 18"/>'}</svg>`;
 
   function openBook(startK) {
     if (bk) return;
@@ -358,7 +404,7 @@
     bk = el('div', 'bk closed'); bk.setAttribute('role', 'dialog'); bk.setAttribute('aria-modal', 'true'); bk.setAttribute('aria-label', COVER[0]);
     const bookIcon = '<svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/></svg>', nm = meName();
     bk.innerHTML = `<div class="bk-desk">${desk()}</div>
-      <div class="bk-bar"><button type="button" data-x aria-label="Torna all'app">×</button><span class="t">${esc(T.titolo)}</span><button type="button" class="txt when-open" data-go="0">Indice</button><button type="button" class="txt when-open" data-shut aria-label="Chiudi il libro">${bookIcon} Chiudi</button></div>
+      <div class="bk-bar"><button type="button" data-x aria-label="Torna all'app">×</button><span class="t">${esc(T.titolo)}</span><button type="button" class="txt" data-mus aria-pressed="${musOn()}" aria-label="Musica">${noteIcon(musOn())}</button><button type="button" class="txt when-open" data-go="0">Indice</button><button type="button" class="txt when-open" data-shut aria-label="Chiudi il libro">${bookIcon} Chiudi</button></div>
       <div class="bk-wrap"><div class="bk-float"><div class="bk-book">
         <div class="bk-back"></div><div class="bk-tedge"></div><div class="bk-bedge"></div><div class="bk-pedge"></div><div class="bk-stack"></div>
         <div class="bk-lpage" hidden></div>
@@ -379,8 +425,9 @@
     wrap.addEventListener('pointerdown', onDown); wrap.addEventListener('pointermove', onMove); wrap.addEventListener('pointerup', onUp); wrap.addEventListener('pointercancel', onCancel);
     addEventListener('keydown', onKey);
     if (startK) setTimeout(openCover, reduced() ? 0 : 500);
+    musPlay();
   }
-  function exitBook() { if (!bk) return; bk.remove(); bk = null; busy = false; turn = null; document.body.style.overflow = ''; removeEventListener('keydown', onKey); injectAll(); }
+  function exitBook() { if (!bk) return; const was = bk; bk = null; musPause(); bk = was; bk.remove(); bk = null; busy = false; turn = null; document.body.style.overflow = ''; removeEventListener('keydown', onKey); injectAll(); }
 
   // ——— gesti: libro chiuso = lo giri in 3D; libro aperto = sfogli ———
   let g = null;
@@ -435,6 +482,7 @@
   function onClick(e) {
     const t = e.target.closest('button'); if (!t) return;
     if (t.matches('[data-x]')) return exitBook();
+    if (t.matches('[data-mus]')) { const on = !musOn(); lsS('saga-musica', on); t.setAttribute('aria-pressed', on); t.innerHTML = noteIcon(on); t.setAttribute('aria-label', on ? 'Spegni la musica' : 'Accendi la musica'); on ? musPlay() : musPause(true); return; }
     if (t.matches('[data-shut]')) return closeCover();
     if (t.dataset.nav) return go(cur + (t.dataset.nav === 'next' ? 1 : -1));
     if (t.dataset.go != null) return go(+t.dataset.go);
@@ -474,5 +522,5 @@
   const mo = new MutationObserver(() => { mo.disconnect(); try { injectAll(); } finally { watch(); } });
   const watch = () => ['v-oggi', 'v-scopri', 'v-info'].forEach(id => { const e2 = document.getElementById(id); e2 && mo.observe(e2, { childList: true }); });
   injectAll(); watch();
-  window.__esp = { applyBg, openBook, exitBook, openCover, closeCover, go, carve, chapters, beginTurn, setAngle, endTurn };   // per le prove
+  window.__esp = { musOn, musPlay, musPause, sfx, MUS, applyBg, openBook, exitBook, openCover, closeCover, go, carve, chapters, beginTurn, setAngle, endTurn };   // per le prove
 })();
