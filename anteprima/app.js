@@ -2002,17 +2002,31 @@ function splash() {
   const left = Math.round((pd(T.start) - pd(today())) / 864e5);
   const chip = ph === 'pre' ? (left === 1 ? 'Si parte domani!' : `Mancano <b>${left}</b> giorni`) : ph === 'during' && di >= 0 ? `Giorno <b>${di + 1}</b> di ${n} · ${esc(DAYS[di].t)}` : 'Il viaggio è finito, i ricordi no';
   const go = ph === 'post' ? 'Rivivi il viaggio' : 'Entra nel viaggio';
+  // Prima della partenza lo sfondo è il globo: la rotta dalla propria città ("Parto da") fino alla meta del viaggio.
+  // Durante e dopo il viaggio resta la foto del giorno o la più amata dal gruppo.
+  const globe = ph === 'pre' && VIAGGIO.ll && !pod;
+  const citta = (() => { try { return localStorage.getItem('parto-da') || ''; } catch (e) { return ''; } })();
   const w = document.createElement('div'); w.className = 'spl'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', T.titolo);
-  w.innerHTML = `${pod ? `<img class="splimg" alt="" data-ref='${esc(JSON.stringify(pod.f.full))}'>` : pic ? `<img class="splimg" src="${imgURL(pic.k)}" alt="">` : `<div class="splimg">${ART.card((T.benvenuto || [])[0] || 'benvenuto')}</div>`}<div class="splsh"></div>
+  w.innerHTML = `${globe ? '<div class="splglobo" aria-hidden="true"></div>' : pod ? `<img class="splimg" alt="" data-ref='${esc(JSON.stringify(pod.f.full))}'>` : pic ? `<img class="splimg" src="${imgURL(pic.k)}" alt="">` : `<div class="splimg">${ART.card((T.benvenuto || [])[0] || 'benvenuto')}</div>`}<div class="splsh"></div>
   <div class="spltop"><img src="logo.png" alt="" width="40" height="40"><span>${greet()}${me && tr(me) ? ', ' + esc(nameOf(me)) : ''}</span></div>
-  <div class="spltx"><span class="hand">${esc(VIAGGIO.date || '')}</span><h1>${esc(T.titolo)}</h1><p class="splsl">${esc(sl)}</p><p class="splchip">${chip}</p>
+  <div class="spltx"><span class="hand">${esc(VIAGGIO.date || '')}</span><h1>${esc(T.titolo)}</h1><p class="splsl">${esc(sl)}</p><p class="splchip">${chip}</p>${globe ? `<label class="hubfrom splfrom"><span>Parto da</span><select data-citta><option value="">tutta Italia</option>${citta ? `<option selected>${esc(citta)}</option>` : ''}</select></label>` : ''}
   <button class="btn splgo" type="button" data-go>${go} <span aria-hidden="true">→</span></button><button class="splalt" type="button" data-prog>Guarda il programma</button>
-  ${pod ? `<p class="splcr splpod">${ph === 'post' ? 'La foto più amata del viaggio' : 'Foto del giorno di ieri'} · di ${esc(nameOf(pod.f.by))} · ${pod.n} ${pod.n === 1 ? 'cuore' : 'cuori'}</p>` : pic ? `<p class="splcr">Foto: ${esc(pic.n)} · ${esc(pic.cr.a)}, ${esc(pic.cr.l)}</p>` : ''}</div>`;
-  const close = h => { w.classList.add('out'); setTimeout(() => w.remove(), 280); location.hash = h; };
+  ${pod ? `<p class="splcr splpod">${ph === 'post' ? 'La foto più amata del viaggio' : 'Foto del giorno di ieri'} · di ${esc(nameOf(pod.f.by))} · ${pod.n} ${pod.n === 1 ? 'cuore' : 'cuori'}</p>` : pic && !globe ? `<p class="splcr">Foto: ${esc(pic.n)} · ${esc(pic.cr.a)}, ${esc(pic.cr.l)}</p>` : ''}</div>`;
+  const close = h => { w.classList.add('out'); setTimeout(() => { w.remove(); if (globe && window.hubSfondoStop) hubSfondoStop(); }, 280); location.hash = h; };
   w.querySelector('[data-go]').onclick = () => close('#oggi');
   w.querySelector('[data-prog]').onclick = () => close('#programma');
   w.addEventListener('keydown', e => { if (e.key === 'Escape') close('#oggi'); });
   document.body.appendChild(w); if (pod) hydrate(w); w.querySelector('[data-go]').focus({ focusVisible: false });
+  if (globe) {
+    const bg = w.querySelector('.splglobo'), sel = w.querySelector('[data-citta]');
+    const avvia = () => { window.hubCitta = sel.value; window.hubSfondo(bg, [VIAGGIO], 'globo', true); };
+    const pronto = () => {
+      if (!sel.dataset.ok) { sel.dataset.ok = 1; sel.innerHTML = '<option value="">tutta Italia</option>' + (window.HUB_CITTA || []).map(c => `<option${c === citta ? ' selected' : ''}>${esc(c)}</option>`).join(''); }
+      avvia();
+    };
+    sel.addEventListener('change', () => { window.hubCittaFade = true; try { sel.value ? localStorage.setItem('parto-da', sel.value) : localStorage.removeItem('parto-da'); } catch (e) {} avvia(); });
+    if (window.hubSfondo) pronto(); else { const sc = document.createElement('script'); sc.src = 'hub-sfondo.js'; sc.onload = pronto; document.head.appendChild(sc); }
+  }
 }
 const splashDue = () => { try { const v = sessionStorage.getItem('apri-viaggio'); if (v === VIAGGIO.id) { sessionStorage.removeItem('apri-viaggio'); return true; } } catch (e) {} return false; };
 function welcome(done) {

@@ -741,6 +741,9 @@ body.hubdark .hub a:not(.hubc){color:#ffd0b5}
   body.hubdark:not(.hubglobo) .hubcap:not(:empty){display:block;margin:2px 16px 0;font-size:11.5px;line-height:1.35;color:rgba(255,255,255,.78);text-shadow:0 1px 3px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hubcap b{font:800 13px Montserrat,sans-serif;color:#fff}
   .hubbg .tcap{display:none}
-  body.hubdark:not(.hubglobo) .hubin{padding-top:calc(42vh - 130px)}
   body.hubdark:not(.hubglobo) .hubc{-webkit-backdrop-filter:blur(6px) saturate(1.15);backdrop-filter:blur(6px) saturate(1.15);background:rgba(8,22,32,.66)}
 }
+/* Pannello di benvenuto del viaggio con il globo */
+.spl .splglobo{position:absolute;inset:0}
+.spl .splglobo.hubbg{position:absolute}
+.spltx .splfrom{margin:0 0 14px;padding:0}

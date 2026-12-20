@@ -189,10 +189,12 @@
     stop = () => { dead = true; cancelAnimationFrame(raf); removeEventListener('resize', resize); };
   }
 
-  window.hubSfondo = function (bg, trips, mode) {
+  // solo = true: sfondo di un singolo pannello (benvenuto del viaggio), senza toccare la pagina dell'elenco
+  window.hubSfondoStop = () => stop();
+  window.hubSfondo = function (bg, trips, mode, solo) {
     stop();
-    const hc0 = document.querySelector('.hubcap'); if (hc0) hc0.textContent = '';
-    bg.className = 'hubbg ' + mode; document.body.classList.toggle('hubglobo', mode === 'globo');
+    if (!solo) { const hc0 = document.querySelector('.hubcap'); if (hc0) hc0.textContent = ''; document.body.classList.toggle('hubglobo', mode === 'globo'); }
+    bg.className = (solo ? 'splglobo ' : '') + 'hubbg ' + mode;
     if (mode === 'globo') {
       if (window.GLOBO_TERRE) return globo(bg, trips);
       const s = document.createElement('script'); s.src = 'globo-dati.js'; s.onload = () => globo(bg, trips); document.head.appendChild(s);
