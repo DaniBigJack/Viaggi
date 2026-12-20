@@ -634,6 +634,7 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .mp text.ml{font-family:Montserrat,sans-serif;paint-order:stroke;stroke:#163c54;stroke-linejoin:round}
 .mp text.ml-l{font-weight:800;fill:#ffd7b8}
 .mp text.ml-c{font-weight:600;fill:#e8f1f6}
+.mp text.ml-b{font-weight:700;fill:#fff}
 /* Verso del viaggio sulla mappa grande */
 .mp .rarr{fill:#ffb98a;stroke:#163c54;stroke-width:1px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 @media (prefers-reduced-motion:no-preference){.mp .route-flow{animation:rflow 1.4s linear infinite}}
