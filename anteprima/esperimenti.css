@@ -204,6 +204,9 @@ html.esp-book #espbg canvas{display:none}
 .bk .psig{display:flex;justify-content:center;margin:2px 0 -2px}
 .bk .psig .sig{width:44px;height:44px;fill:none;stroke:#8a4a22;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 
+/* immagini e disegni: niente trascinamento né selezione, così lo swipe parte anche da lì */
+.bk img,.bk svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+
 /* la pagina */
 .bk .run{display:flex;justify-content:space-between;font:italic 13px Fell,Georgia,serif;color:#8a6040;border-bottom:1px solid rgba(120,72,28,.35);padding-bottom:4px;margin-bottom:12px}
 .bk .chap{text-align:center;font:italic 16px Fell,Georgia,serif;color:#8a5a2b;letter-spacing:.08em;margin:4px 0 4px}

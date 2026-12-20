@@ -669,6 +669,7 @@
     idle(drawMap); ensureSheets(true); setNav();   // i fogli intorno alla pagina segnata ci sono già, chiusi sotto la copertina
     bk.addEventListener('click', onClick);
     const wrap = $b('.bk-wrap');
+    bk.addEventListener('dragstart', e => e.preventDefault());   // le immagini non si trascinano fuori: dal disegno si sfoglia come dal testo
     wrap.addEventListener('wheel', e => {   // rotellina del mouse: scorre sempre la pagina aperta, ovunque sia il puntatore sul libro
       if (!bk || bk.classList.contains('closed') || turn) return;
       const sc = curSc(); if (!sc) return;
