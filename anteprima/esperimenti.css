@@ -91,38 +91,39 @@ html.esp-book #espbg canvas{display:none}
 .bk.closed .bk-stack{opacity:0}
 .bk .bk-ribbon{right:30px;top:40%;width:13px;height:calc(60% + 36px);transform:translateZ(calc(var(--T) / 2 - 3px));background:linear-gradient(90deg,#6a100c,#b02a1c 45%,#7a160e);clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 9px),0 100%);transition:opacity .4s}
 /* ciò che si muove sta su un suo livello: il telefono lo sposta senza ridisegnarlo */
-.bk .bk-book,.bk .bk-cover,.bk .bk-lpage,.bk .bk-turn{will-change:transform}
-.bk .fx,.bk .bk-shade,.bk .bk-lshade{will-change:opacity}
+.bk .bk-book,.bk .bk-cover,.bk .bk-sheet,.bk .bk-fold,.bk .bk-foldl{will-change:transform}
+.bk .fx{will-change:opacity}
 .bk .bk-sc{contain:layout paint}
-.bk .bk-leaf.pre{pointer-events:none}
-.bk .ghost{position:absolute;inset:16px 30px 26px 22px;opacity:.09;background:repeating-linear-gradient(180deg,#3a2414 0 1.5px,transparent 1.5px 27px);-webkit-mask:linear-gradient(90deg,#000 0 72%,transparent 72% 100%) 0 0/100% 270px;mask:linear-gradient(90deg,#000 0 72%,transparent 72% 100%) 0 0/100% 270px}
 /* durante apertura e chiusura si fermano le animazioni di contorno */
-.bk.moving .bk-float,.bk.moving .bk-desk .flame,.bk.moving .bk-desk .glow,.bk.moving .bk-hint,.bk.moving .shine,.bk.moving .bk-leaf::after{animation-play-state:paused}
+.bk.moving .bk-float,.bk.moving .bk-desk .flame,.bk.moving .bk-desk .glow,.bk.moving .bk-hint,.bk.moving .shine,.bk.moving .bk-sheet.cur .front::after{animation-play-state:paused}
 .bk.closed .bk-ribbon{opacity:0}
 /* pagine */
-.bk .bk-leaf,.bk .bk-lpage,.bk .bk-face{inset:0;border-radius:2px 8px 8px 2px;overflow:hidden;background-color:#f1e2bf;
+.bk .bk-face{position:absolute;inset:0;border-radius:2px 8px 8px 2px;overflow:hidden;background-color:#f1e2bf;
   background-image:linear-gradient(90deg,rgba(70,35,10,.48) 0,rgba(70,35,10,.16) 11px,rgba(255,250,235,0) 36px,rgba(255,250,235,.22) 55%,rgba(90,55,20,.10) 92%,rgba(90,55,20,.26) 100%),radial-gradient(60% 40% at 80% 96%,rgba(130,80,30,.20),transparent 70%),radial-gradient(30% 20% at 12% 8%,rgba(150,95,40,.16),transparent 70%),var(--esp-paper);
   }
-.bk .bk-leaf{transform:translateZ(calc(var(--T) / 2 - 1px));touch-action:none}
-.bk .bk-lpage{left:auto;right:100%;width:100%;border-radius:8px 2px 2px 8px;transform:translateZ(calc(var(--T) / 2 + 4px));background-image:linear-gradient(270deg,rgba(70,35,10,.48) 0,rgba(70,35,10,.16) 11px,rgba(255,250,235,0) 36px,rgba(255,250,235,.2) 50%,rgba(90,55,20,.24) 100%),var(--esp-paper)}
-.bk .bk-lpage[hidden]{display:none}
-/* le pagine già lette (a sinistra) si chiudono insieme alla copertina, e si riaprono con lei */
-.bk .bk-lpage{transform-origin:right center;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform 1.2s cubic-bezier(.5,0,.25,1) .9s}
-.bk.closed .bk-lpage{transform:translateZ(calc(var(--T) / 2 + 4px)) rotateY(180deg);transition-delay:.06s}
 .bk .thru{position:absolute;inset:0;transform:scaleX(-1);opacity:.11;filter:grayscale(1);pointer-events:none;overflow:hidden}
 .bk .bk-sc{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 22px 26px 30px;font:17.5px/1.55 Fell,Georgia,serif;touch-action:none;scrollbar-width:none}
 .bk .bk-sc::-webkit-scrollbar{display:none}
-.bk .bk-leaf::after{content:"";position:absolute;right:0;bottom:0;width:30px;height:30px;pointer-events:none;background:linear-gradient(135deg,transparent 50%,#d9c39a 50%,#efe2c4 70%,#cfb68a);border-radius:0 0 8px 0;box-shadow:-2px -2px 5px rgba(0,0,0,.16);animation:espCurl 3.2s ease-in-out 1.5s infinite}
+.bk .bk-sheet.cur .front::after{content:"";position:absolute;right:0;bottom:0;width:30px;height:30px;pointer-events:none;background:linear-gradient(135deg,transparent 50%,#d9c39a 50%,#efe2c4 70%,#cfb68a);border-radius:0 0 8px 0;box-shadow:-2px -2px 5px rgba(0,0,0,.16);animation:espCurl 3.2s ease-in-out 1.5s infinite}
 @keyframes espCurl{0%,80%,100%{width:30px;height:30px}88%{width:44px;height:44px}}
-/* il foglio che gira */
-.bk .bk-turn{inset:0;transform-origin:left center;transform-style:preserve-3d}
-.bk .bk-turn .bk-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.bk .bk-turn .bk-face.back{transform:rotateY(180deg);background-image:linear-gradient(270deg,rgba(70,35,10,.45) 0,rgba(70,35,10,.14) 12px,transparent 40px),var(--esp-paper);border-radius:8px 2px 2px 8px}
 .bk .fx{position:absolute;inset:0;pointer-events:none;opacity:0}
 .bk .bk-face.front .fx{background:linear-gradient(90deg,rgba(0,0,0,.05),rgba(40,20,5,.55))}
 .bk .bk-face.back .fx{background:linear-gradient(270deg,rgba(0,0,0,.05),rgba(40,20,5,.5))}
-.bk .bk-shade{inset:0;pointer-events:none;border-radius:2px 8px 8px 2px;transform:translateZ(calc(var(--T) / 2));background:linear-gradient(90deg,rgba(20,8,0,.55),rgba(20,8,0,.12) 55%,transparent)}
-.bk .bk-lshade{left:auto;right:100%;width:100%;top:0;bottom:0;pointer-events:none;transform:translateZ(calc(var(--T) / 2 + 5px));background:linear-gradient(270deg,rgba(20,8,0,.5),rgba(20,8,0,.1) 55%,transparent)}
+
+
+/* i fogli: fronte e retro; a destra quelli da leggere, a sinistra quelli girati (si chiudono e si aprono con la copertina) */
+.bk .bk-sheet{inset:0;transform-style:preserve-3d;transform-origin:left center;transition:transform 1.2s cubic-bezier(.5,0,.25,1) .9s}
+.bk.closed .bk-sheet{transition-delay:.06s}
+.bk .bk-book.snap .bk-sheet,.bk .bk-sheet.turning{transition:none}
+.bk .bk-sheet:not(.cur){pointer-events:none}
+.bk .bk-sheet .bk-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.bk .bk-sheet .bk-face.back{transform:rotateY(180deg);border-radius:8px 2px 2px 8px;background-image:linear-gradient(270deg,rgba(70,35,10,.48) 0,rgba(70,35,10,.16) 11px,rgba(255,250,235,0) 36px,rgba(255,250,235,.2) 50%,rgba(90,55,20,.24) 100%),var(--esp-paper)}
+.bk .thru .bk-sc{overflow:hidden}
+/* l'ombra del foglio che si solleva segue la piega */
+.bk .bk-fold,.bk .bk-foldl{top:0;bottom:0;width:80px;pointer-events:none;opacity:0}
+.bk .bk-fold{left:0;background:linear-gradient(90deg,rgba(25,10,0,.5),rgba(25,10,0,.18) 40%,transparent)}
+.bk .bk-foldl{left:-80px;background:linear-gradient(270deg,rgba(25,10,0,.5),rgba(25,10,0,.18) 40%,transparent)}
+.bk .bk-fold[hidden],.bk .bk-foldl[hidden]{display:none}
 
 /* copertina: cuoio vecchio, angoli d'ottone, cinghia con fibbia */
 .bk .bk-cover{inset:-7px -12px -12px -5px;transform-origin:left center;transform-style:preserve-3d;transform:translateZ(calc(var(--T) / 2 + 1px));transition:transform 1.2s cubic-bezier(.5,0,.25,1) .9s;cursor:pointer}

@@ -341,90 +341,107 @@
       ${sg && sg.f ? `<div class="note"><b>Lo sapevi?</b>${esc(sg.f)}</div>` : ''}${folio}`;
   }
   const scHTML = i => `<div class="bk-sc">${pageHTML(i)}</div>`;
-  const versoHTML = i => `<div class="thru"><div class="bk-sc">${pageHTML(i)}</div></div>`;
-  const backHTML = '<div class="ghost"></div>';   // il retro del foglio che gira: righe in trasparenza, leggere da disegnare     // il retro del foglio: si intravede la pagina in trasparenza
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
-  const makeLeaf = i => { const l = el('div', 'bk-leaf', scHTML(i)); l.dataset.i = i; return l; };
-  // la pagina dopo è già pronta sotto quella aperta, e la precedente è già costruita: girare non deve aspettare niente
-  let prevSc = null;
-  function prefetch() {
-    if (!bk || turn || bk.classList.contains('closed')) return;
-    const book = $b('.bk-book'), curLeaf = book.querySelector('.bk-leaf:not(.pre)');
-    book.querySelectorAll('.bk-leaf.pre').forEach(l => { if (+l.dataset.i !== cur + 1) l.remove(); });
-    if (cur + 1 <= LAST() && !book.querySelector('.bk-leaf.pre') && curLeaf) { const nl = makeLeaf(cur + 1); nl.classList.add('pre'); book.insertBefore(nl, curLeaf); }
-    if (cur - 1 >= 0 && (!prevSc || +prevSc.dataset.i !== cur - 1)) { prevSc = el('div', 'bk-sc', pageHTML(cur - 1)); prevSc.dataset.i = cur - 1; }
+
+  // ——— le pagine come fogli veri: ogni foglio ha un fronte (la pagina) e un retro (la stessa pagina in trasparenza) ———
+  // A destra stanno i fogli da leggere (quello aperto in cima), a sinistra quelli già girati (l'ultimo in cima, mostra il retro).
+  // Girare pagina = ruotare un foglio da una parte all'altra: niente viene ridisegnato o sostituito, quindi niente scatti.
+  const sheets = new Map();          // indice -> foglio
+  const Z0 = 'calc(var(--T) / 2 + 2px)';
+  function makeSheet(i) {
+    const s = el('div', 'bk-sheet'), front = el('div', 'bk-face front', scHTML(i)), back = el('div', 'bk-face back');
+    const thru = el('div', 'thru'); thru.appendChild(front.firstElementChild.cloneNode(true)); back.appendChild(thru);
+    front.appendChild(el('i', 'fx')); back.appendChild(el('i', 'fx'));
+    s.append(front, back); s.dataset.i = i; return s;
   }
-  function setLeft() {   // a sinistra: il retro della pagina precedente; sull'indice, il risguardo della copertina
-    const lp = $b('.bk-lpage'); if (!lp) return;
-    if (cur <= 0) { lp.hidden = true; lp.innerHTML = ''; lp.dataset.p = ''; } else if (lp.dataset.p !== String(cur - 1) || lp.hidden) { lp.hidden = false; lp.innerHTML = versoHTML(cur - 1); lp.dataset.p = String(cur - 1); }
+  // posizione di ogni foglio: a destra (0°) o a sinistra (-180°), un filo più in alto quelli più vicini alla pagina aperta
+  const zOf = i => i >= cur ? -(i - cur) * .6 : -(cur - 1 - i) * .6;
+  function place(s, i, open) {
+    const left = open && i < cur;
+    s.style.transform = `translateZ(calc(${Z0} + ${open ? zOf(i) : -4 - Math.abs(i - cur) * .4}px)) rotateY(${left ? -180 : 0}deg)`;
+    s.classList.toggle('cur', open && i === cur); s.classList.toggle('left', left);
   }
+  function layout(snap) {
+    if (!bk) return; const book = $b('.bk-book'), open = !bk.classList.contains('closed');
+    if (snap) book.classList.add('snap');
+    sheets.forEach((s, i) => place(s, i, open));
+    if (snap) requestAnimationFrame(() => requestAnimationFrame(() => book && book.classList.remove('snap')));
+  }
+  // tiene pronti i fogli intorno alla pagina aperta: due a sinistra, la pagina e la successiva a destra
+  function ensureSheets(sync) {
+    if (!bk) return; const book = $b('.bk-book'), want = [cur - 2, cur - 1, cur, cur + 1].filter(i => i >= 0 && i <= LAST());
+    sheets.forEach((s, i) => { if (!want.includes(i) && (!turn || (turn.s !== s && turn.under !== s))) { s.remove(); sheets.delete(i); } });
+    const anchor = $b('.bk-ribbon');
+    want.forEach(i => { if (!sheets.has(i)) { const s = makeSheet(i); sheets.set(i, s); place(s, i, !bk.classList.contains('closed')); book.insertBefore(s, anchor); } });
+    if (!sync) bakeAround(Math.max(1, cur));
+  }
+  const curSc = () => { const s = sheets.get(cur); return s && s.querySelector('.front .bk-sc'); };
   function setNav() {
     $b('[data-nav=prev]').disabled = cur <= 0;
     $b('[data-nav=next]').disabled = cur >= LAST();
     $b('.pn').textContent = cur === 0 ? 'Indice' : cur === LAST() ? 'Fine' : `Capitolo ${ROMAN(cur)}`;
-    $b('.bk-stack').style.setProperty('--sw', (2 + 9 * (1 - cur / LAST())).toFixed(1) + 'px');   // solo sul taglio delle pagine: sul libro intero ricalcolerebbe tutto
+    $b('.bk-stack').style.setProperty('--sw', (2 + 9 * (1 - cur / LAST())).toFixed(1) + 'px');
   }
 
-  // ——— girare pagina: il foglio segue il dito; si può anche toccare il bordo o usare le frecce ———
-  function beginTurn(dir) {
+  // ——— girare pagina: il foglio si solleva dal libro, ruota sulla cucitura e la sua ombra segue la piega ———
+  function beginTurn(dir, target, jump) {
     if (!bk || busy || bk.classList.contains('closed')) return false;
-    const ni = cur + dir; if (ni < 0 || ni > LAST()) return false;
+    const ni = target == null ? cur + dir : target; if (ni < 0 || ni > LAST() || ni === cur) return false;
+    if (!jump) ensureSheets(true);
+    const s = dir > 0 ? sheets.get(cur) : (jump ? sheets.get(ni) : sheets.get(cur - 1)); if (!s) return false;
     busy = true;
-    const book = $b('.bk-book'), old = $b('.bk-leaf:not(.pre)'), sheet = el('div', 'bk-turn'), front = el('div', 'bk-face front'), back = el('div', 'bk-face back'), ff = el('i', 'fx'), bf = el('i', 'fx'), shade = el('div', 'bk-shade'), lshade = el('div', 'bk-lshade');
-    if (dir > 0) {
-      let nw = book.querySelector('.bk-leaf.pre');
-      if (nw && +nw.dataset.i === ni) nw.classList.remove('pre'); else { if (nw) nw.remove(); nw = makeLeaf(ni); book.insertBefore(nw, old); }
-      front.appendChild(old.querySelector('.bk-sc')); old.remove();
-      back.innerHTML = backHTML;
-      turn = { dir, ni, a: 0, from: 0, to: -180, under: nw };
-    } else {
-      if (prevSc && +prevSc.dataset.i === ni) { front.appendChild(prevSc); prevSc = null; } else front.innerHTML = scHTML(ni);
-      book.querySelectorAll('.bk-leaf.pre').forEach(l => l.remove());
-      back.innerHTML = backHTML;
-      const lp = $b('.bk-lpage'); if (ni <= 0) { lp.hidden = true; lp.innerHTML = ''; } else { lp.hidden = false; lp.innerHTML = backHTML; }
-      turn = { dir, ni, a: -180, from: -180, to: 0, under: old };
-    }
-    front.appendChild(ff); back.appendChild(bf); sheet.append(front, back);
-    book.appendChild(shade); book.appendChild(lshade); book.appendChild(sheet);
-    Object.assign(turn, { sheet, ff, bf, shade, lshade });
+    if (dir > 0) { const sc = curSc(), bsc = s.querySelector('.back .bk-sc'); if (sc && bsc) bsc.scrollTop = sc.scrollTop; }   // il retro mostra in trasparenza proprio la parte che si stava leggendo
+    s.classList.add('turning'); s.classList.remove('cur');
+    turn = { dir, ni, s, jump, a: dir > 0 ? 0 : -180, from: dir > 0 ? 0 : -180, to: dir > 0 ? -180 : 0, ff: s.querySelector('.front .fx'), bf: s.querySelector('.back .fx'), fold: $b('.bk-fold'), foldl: $b('.bk-foldl'), w: $b('.bk-float').offsetWidth };
+    turn.fold.style.opacity = 0; turn.foldl.style.opacity = 0; turn.fold.hidden = turn.foldl.hidden = false;
     setAngle(turn.a); return true;
   }
   function setAngle(a) {
-    const t = turn; t.a = a; const p = -a / 180;                 // 0 = pagina a destra, 1 = pagina girata a sinistra
-    t.sheet.style.transform = `translateZ(calc(var(--T) / 2 + 7px)) rotateY(${a}deg)`;
-    t.ff.style.opacity = Math.min(1, p * 1.9).toFixed(3);
-    t.bf.style.opacity = Math.max(0, 1 - (p - .5) * 2).toFixed(3);
-    t.shade.style.opacity = (Math.max(0, 1 - p * 1.25)).toFixed(3);
-    t.lshade.style.opacity = (Math.max(0, (p - .2) * 1.25) * .9).toFixed(3);
+    const t = turn; t.a = a; const p = -a / 180, lift = Math.sin(p * Math.PI);
+    t.s.style.transform = `translateZ(calc(${Z0} + ${(3 + lift * 26).toFixed(2)}px)) rotateY(${a.toFixed(2)}deg)`;
+    t.ff.style.opacity = Math.min(1, p * 1.6).toFixed(3);
+    t.bf.style.opacity = Math.max(0, (1 - p) * 1.6).toFixed(3);
+    const edge = Math.cos(a * Math.PI / 180) * t.w;   // dove cade il bordo libero del foglio, visto dall'alto
+    t.fold.style.transform = `translateZ(calc(${Z0} + 1px)) translateX(${Math.max(0, edge).toFixed(1)}px)`; t.fold.style.opacity = (p < .5 ? lift * .9 : 0).toFixed(3);
+    t.foldl.style.transform = `translateZ(calc(${Z0} + 1px)) translateX(${Math.min(0, edge).toFixed(1)}px)`; t.foldl.style.opacity = (p > .5 ? lift * .9 : 0).toFixed(3);
   }
-  function endTurn(commit) {
+  function endTurn(commit, fast) {
     const t = turn; if (!t) return;
-    const target = commit ? t.to : t.from, from = t.a, d = Math.abs(target - from), ms = reduced() ? 1 : 180 + d * 3.2, t0 = performance.now();
-    const ease = x => 1 - Math.pow(1 - x, 3);
+    const target = commit ? t.to : t.from, from = t.a, d = Math.abs(target - from), ms = reduced() ? 1 : (fast ? 140 : 260) + d * (fast ? 2 : 2.6), t0 = performance.now();
+    const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // parte piano, accelera, si posa piano
     if (commit) sfx('page');
     const step = now => {
       const k = Math.min(1, (now - t0) / ms); setAngle(from + (target - from) * ease(k));
       if (k < 1) return requestAnimationFrame(step);
-      const book = $b('.bk-book'), front = t.sheet.querySelector('.bk-face.front');
-      if (t.dir > 0) {
-        if (commit) { cur = t.ni; } else { t.under.remove(); const lf = el('div', 'bk-leaf'); lf.appendChild(front.querySelector('.bk-sc')); book.insertBefore(lf, t.sheet); }
-      } else if (commit) { cur = t.ni; t.under.remove(); const lf = el('div', 'bk-leaf'); lf.appendChild(front.querySelector('.bk-sc')); book.insertBefore(lf, t.sheet); }
-      t.sheet.remove(); t.shade.remove(); t.lshade.remove(); turn = null; busy = false;
-      setNav(); lsS(BM, cur); setTimeout(() => idle(() => { if (bk && !turn) { setLeft(); prefetch(); } }), 350); bakeAround(Math.max(1, cur));
+      if (commit) cur = t.ni;
+      t.s.classList.remove('turning'); t.fold.hidden = t.foldl.hidden = true;
+      turn = null; busy = false;
+      if (t.jump && commit) { sheets.forEach((x, i) => { if (i !== cur && (t.dir > 0 ? i > cur || x === t.s : i < cur)) { x.remove(); sheets.delete(i); } }); ensureSheets(true); }
+      layout(true); setNav(); lsS(BM, cur);
       if (commit && navigator.vibrate) navigator.vibrate(8);
+      setTimeout(() => idle(() => { if (bk && !turn) ensureSheets(); }), 250);
     };
     requestAnimationFrame(step);
   }
+  // salti (indice ↔ capitolo): un foglio solo gira, e sotto c'è già la pagina di destinazione
   function go(ni) {
-    if (ni === cur || ni < 0 || ni > LAST() || busy) return;
+    if (!bk || ni === cur || ni < 0 || ni > LAST() || busy || bk.classList.contains('closed')) return;
     if (Math.abs(ni - cur) === 1) { if (beginTurn(ni - cur)) endTurn(true); return; }
-    // salto dall'indice a un capitolo: si gira un foglio solo, ma la pagina sotto è già quella giusta
-    const dir = ni > cur ? 1 : -1, save = cur; cur = ni - dir;
-    if (beginTurn(dir)) { cur = save; turn.ni = ni; if (dir > 0) { const sc = turn.under.querySelector('.bk-sc'); sc.innerHTML = pageHTML(ni); } endTurn(true); } else cur = save;
+    const book = $b('.bk-book'), anchor = $b('.bk-ribbon');
+    if (ni > cur) {   // avanti: la pagina aperta gira, sotto trova la destinazione
+      ensureSheets(true);
+      sheets.forEach((x, i) => { if (i > cur) { x.remove(); sheets.delete(i); } });
+      const t = makeSheet(ni); sheets.set(ni, t); place(t, ni, true); book.insertBefore(t, anchor);
+      if (beginTurn(1, ni, true)) endTurn(true);
+    } else {          // indietro: la destinazione arriva da sinistra e si posa sopra la pagina aperta
+      sheets.forEach((x, i) => { if (i < cur) { x.remove(); sheets.delete(i); } });
+      const t = makeSheet(ni); sheets.set(ni, t); place(t, ni, true); book.insertBefore(t, anchor);
+      if (beginTurn(-1, ni, true)) endTurn(true);
+    }
   }
   const moving = ms => { bk.classList.add('moving'); clearTimeout(bk._mv); bk._mv = setTimeout(() => bk && bk.classList.remove('moving'), ms); };
-  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; moving(2400); bk.classList.remove('closed'); bk.classList.add('open'); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setLeft(); setNav(); setTimeout(() => { busy = false; prefetch(); bakeAround(Math.max(1, cur)); }, reduced() ? 10 : 2400); };
-  const closeCover = () => { if (!bk || busy || bk.classList.contains('closed')) return; busy = true; moving(2300); bk.classList.remove('open'); bk.classList.add('closed'); sfx('cover'); setTimeout(() => { busy = false; }, reduced() ? 10 : 1900); };
+  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; moving(2400); bk.classList.remove('closed'); bk.classList.add('open'); layout(); setNav(); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setTimeout(() => { busy = false; ensureSheets(); }, reduced() ? 10 : 2400); };
+  const closeCover = () => { if (!bk || busy || bk.classList.contains('closed')) return; busy = true; moving(2300); bk.classList.remove('open'); bk.classList.add('closed'); layout(); sfx('cover'); setTimeout(() => { busy = false; }, reduced() ? 10 : 1900); };
 
   // ——— musica del libro: un tema composto apposta (tools/musica-saga.py), nordico o mediterraneo; si spegne dalla barra ———
   const MUS = { a: null, ctx: null, gain: null, t: 0 };
@@ -481,7 +498,7 @@
       <div class="bk-bar"><button type="button" data-x aria-label="Torna all'app">×</button><span class="t">${esc(T.titolo)}</span><button type="button" class="txt" data-mus aria-pressed="${musOn()}" aria-label="Musica">${noteIcon(musOn())}</button><button type="button" class="txt when-open" data-go="0">Indice</button><button type="button" class="txt when-open" data-shut aria-label="Chiudi il libro">${bookIcon} Chiudi</button></div>
       <div class="bk-wrap"><div class="bk-float"><div class="bk-book">
         <div class="bk-back"></div><div class="bk-tedge"></div><div class="bk-bedge"></div><div class="bk-pedge"></div><div class="bk-stack"></div>
-        <div class="bk-lpage" hidden></div>
+        <div class="bk-fold" hidden></div><div class="bk-foldl" hidden></div>
         <div class="bk-ribbon"></div>
         <div class="bk-cover" role="button" tabindex="0" aria-label="Apri il libro">
           <div class="cf front"><i class="shine"></i>${corner('tl')}${corner('tr')}${corner('bl')}${corner('br')}${emblem()}<div class="tt">${carve(COVER[0], { size: 26, w: 280, color: 'gold', hi: '#1a0c04', sw: 1.45 })}</div><p>${esc(COVER[1])}</p><div class="yr">${carve('MMXXVII', { size: 12, w: 100, color: 'gold', hi: '#1a0c04', sw: 1.4 })}</div><div class="strap"><div class="clasp"></div></div></div>
@@ -491,14 +508,14 @@
       </div></div></div>
       <div class="bk-nav"><button type="button" class="when-open" data-nav="prev" aria-label="Pagina precedente">‹</button><span class="pn when-open"></span><button type="button" class="when-open" data-nav="next" aria-label="Pagina successiva">›</button></div>
       <p class="bk-hint when-closed">Tocca il libro per aprirlo · trascinalo per girarlo</p>`;
-    const book = $b('.bk-book'); book.insertBefore(makeLeaf(cur), $b('.bk-lpage'));
+    sheets.clear();
     document.body.appendChild(bk); document.body.style.overflow = 'hidden'; root.classList.add('esp-book');   // l'app sotto il libro smette di disegnarsi
-    setLeft(); setNav();   // le pagine a sinistra ci sono già, chiuse sotto la copertina
+    ensureSheets(true); setNav();   // i fogli intorno alla pagina segnata ci sono già, chiusi sotto la copertina
     bk.addEventListener('click', onClick);
     const wrap = $b('.bk-wrap');
     wrap.addEventListener('wheel', e => {   // rotellina del mouse: scorre sempre la pagina aperta, ovunque sia il puntatore sul libro
       if (!bk || bk.classList.contains('closed') || turn) return;
-      const sc = $b('.bk-leaf:not(.pre) .bk-sc'); if (!sc) return;
+      const sc = curSc(); if (!sc) return;
       e.preventDefault(); cancelAnimationFrame(glide);
       sc.scrollTop += e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? sc.clientHeight : 1);
     }, { passive: false });
@@ -507,7 +524,7 @@
     if (startK) setTimeout(openCover, reduced() ? 0 : 500);
     musPlay();
   }
-  function exitBook() { if (!bk) return; const was = bk; bk = null; musPause(); bk = was; bk.remove(); bk = null; root.classList.remove('esp-book'); busy = false; turn = null; document.body.style.overflow = ''; removeEventListener('keydown', onKey); injectAll(); }
+  function exitBook() { if (!bk) return; const was = bk; bk = null; musPause(); bk = was; bk.remove(); bk = null; sheets.clear(); root.classList.remove('esp-book'); busy = false; turn = null; document.body.style.overflow = ''; removeEventListener('keydown', onKey); injectAll(); }
 
   // ——— gesti: libro chiuso = lo giri in 3D; libro aperto = sfogli ———
   let g = null, glide = 0;
@@ -529,7 +546,7 @@
         if (beginTurn(dx < 0 ? 1 : -1)) { g.mode = 'turn'; try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} } else g.mode = 'none';
       } else if (Math.abs(dy) > 7) {
         // scorrere la pagina col dito: i telefoni non scorrono da soli dentro gli oggetti 3D, quindi lo facciamo noi
-        const sc = !bk.classList.contains('closed') && $b('.bk-leaf:not(.pre) .bk-sc');
+        const sc = !bk.classList.contains('closed') && curSc();
         if (sc) { cancelAnimationFrame(glide); g.mode = 'scroll'; g.sc = sc; g.top0 = sc.scrollTop + dy; g.vy = 0; g.lt = performance.now(); g.ly = e.clientY; try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} }
         else g.mode = 'none';
       }
