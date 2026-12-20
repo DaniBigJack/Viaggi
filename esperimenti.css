@@ -260,3 +260,8 @@ html.esp-book #espbg canvas{display:none}
 .bk .center{text-align:center}
 .bk .disc{font:italic 13px/1.4 Fell,Georgia,serif;color:#8a6a4a;text-align:center;margin-top:20px}
 @media(prefers-reduced-motion:reduce){.bk *{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}}
+
+/* testo appoggiato sugli sfondi movimentati: alone del colore della pagina, così resta leggibile su foto, aurora e disegni */
+html.bgfx .esp-onbg{text-shadow:0 0 2px var(--bg),0 0 2px var(--bg),0 0 4px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg),0 0 22px var(--bg)}
+html.bgfx .esp-onbg:is(.mute,.small,small,.podhint,.credit,.ro),html.bgfx :is(.mute,.small,small) .esp-onbg{color:var(--ink)}
+html.bgfx main .empty{background:color-mix(in srgb,var(--bg) 80%,transparent);border-radius:16px;padding:16px 18px}
