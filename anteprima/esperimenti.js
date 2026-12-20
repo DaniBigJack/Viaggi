@@ -430,8 +430,9 @@
   function exitBook() { if (!bk) return; const was = bk; bk = null; musPause(); bk = was; bk.remove(); bk = null; busy = false; turn = null; document.body.style.overflow = ''; removeEventListener('keydown', onKey); injectAll(); }
 
   // ——— gesti: libro chiuso = lo giri in 3D; libro aperto = sfogli ———
-  let g = null;
+  let g = null, glide = 0;
   function onDown(e) {
+    cancelAnimationFrame(glide);
     if (!bk || e.button > 0) return;
     g = { x0: e.clientX, y0: e.clientY, t0: performance.now(), id: e.pointerId, mode: null, w: $b('.bk-float').getBoundingClientRect().width, onBtn: !!e.target.closest('button,a') };
     if (bk.classList.contains('closed')) g.mode = 'tilt';
@@ -446,7 +447,18 @@
     if (g.mode === null) {
       if (Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         if (beginTurn(dx < 0 ? 1 : -1)) { g.mode = 'turn'; try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} } else g.mode = 'none';
-      } else if (Math.abs(dy) > 12) g.mode = 'none';
+      } else if (Math.abs(dy) > 7) {
+        // scorrere la pagina col dito: i telefoni non scorrono da soli dentro gli oggetti 3D, quindi lo facciamo noi
+        const sc = !bk.classList.contains('closed') && $b('.bk-leaf .bk-sc');
+        if (sc) { cancelAnimationFrame(glide); g.mode = 'scroll'; g.sc = sc; g.top0 = sc.scrollTop + dy; g.vy = 0; g.lt = performance.now(); g.ly = e.clientY; try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} }
+        else g.mode = 'none';
+      }
+    }
+    if (g.mode === 'scroll') {
+      const now = performance.now(), dt = Math.max(1, now - g.lt);
+      g.sc.scrollTop = g.top0 - dy;
+      g.vy = .8 * ((e.clientY - g.ly) / dt) + .2 * g.vy; g.lt = now; g.ly = e.clientY;
+      return;
     }
     if (g.mode === 'turn' && turn) {
       const k = dx / g.w * 180 * 1.05;
@@ -460,6 +472,12 @@
     if (gg.mode === 'tilt') {
       bk.classList.remove('grab'); const book = $b('.bk-book'); book.style.removeProperty('--ry'); book.style.removeProperty('--rx');
       if (!gg.moved) openCover();
+      return;
+    }
+    if (gg.mode === 'scroll') {   // lo slancio: la pagina continua a scorrere e rallenta piano
+      let v = performance.now() - gg.lt > 90 ? 0 : gg.vy * 16, last = performance.now();
+      const run = now => { const f = Math.min(3, (now - last) / 16); last = now; v *= Math.pow(.95, f); gg.sc.scrollTop -= v * f; if (Math.abs(v) > .3) glide = requestAnimationFrame(run); };
+      if (Math.abs(v) > .5) glide = requestAnimationFrame(run);
       return;
     }
     if (gg.mode === 'turn' && turn) {
