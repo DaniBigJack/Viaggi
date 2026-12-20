@@ -240,12 +240,22 @@ function quotaState(tid) {
 }
 
 // ——— testata e punti ———
+// Tema chiaro/scuro a portata di dito, nella testata: mostra la luna di giorno e il sole di notte (cioè dove si va toccando)
+const temaDark = () => { const t = window.temaGet ? temaGet() : 'auto'; return t === 'scuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); };
+function temaIcon() {
+  const b = $('#temabtn'); if (!b) return;
+  const d = temaDark();
+  b.innerHTML = d ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>';
+  b.setAttribute('aria-label', d ? 'Passa al tema chiaro' : 'Passa al tema scuro'); b.title = b.getAttribute('aria-label');
+}
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', temaIcon); } catch (e) {}
 const SYNC = { local: 'Demo', connecting: 'Connessione…', slow: 'In attesa…', db: 'Condiviso', error: 'Non collegato', offline: 'Offline', join: 'Invito' };
 function renderHeader() {
   if (myTrips().length > 1) $('#ttl').innerHTML = `<button type="button" class="ttlbtn" data-act="trips" aria-haspopup="dialog" aria-label="${esc(T.titolo)}: cambia viaggio"><span>${esc(T.titolo)}</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
   else $('#ttl').textContent = T.titolo;
   $('#motto').textContent = T.motto;
   $('#hubbtn').hidden = !isOrg() || !!window.OSPITE;   // solo l'organizzatore: torna all'elenco dei viaggi
+  temaIcon();
   const s = $('#sync'); s.textContent = Store.readonly ? 'Sola lettura' : window.OSPITE && Store.status === 'local' ? 'Ospite' : SYNC[Store.status] || 'Demo'; s.classList.toggle('on', Store.status === 'db');
   const b = $('#mebtn'); const t = meT();
   b.textContent = t ? ini(t.nome) : '?'; b.style.background = t ? colorOf(me) : 'transparent';
@@ -2129,7 +2139,8 @@ document.addEventListener('click', async e => {
   const act = a.dataset.act, i = +a.dataset.i;
   switch (act) {
     case 'preview': preview = i; renderOggi(); break;
-    case 'tema': if (window.temaSet) { temaSet(a.dataset.k); a.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === a)); } break;
+    case 'tema': if (window.temaSet) { temaSet(a.dataset.k); a.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === a)); temaIcon(); } break;
+    case 'tema-flip': if (window.temaSet) { temaSet(temaDark() ? 'chiaro' : 'scuro'); temaIcon(); if (curView === 'info') renderInfo(); } break;
     case 'g-mis': misSheet(); break;
     case 'g-quiz': if (me) quizSheet(); break;
     case 'g-bingo': if (me) bingoSheet(); break;
