@@ -226,8 +226,8 @@ html.esp-book #espbg canvas{display:none}
 @media(max-width:620px){.bk .bk-bar{gap:6px}.bk .bk-bar button.txt{padding:0;width:44px;justify-content:center}.bk .bk-bar button.txt .bk-lb{display:none}}
 /* luce di candela che tremola e pulviscolo nell'aria */
 .bk .bk-light{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}
-.bk .bk-light .lt{position:absolute;inset:0;background:radial-gradient(ellipse 65% 60% at 92% 12%,rgba(255,176,86,.17),rgba(255,160,70,.06) 45%,transparent 72%);animation:espFlick 5.3s ease-in-out infinite;will-change:opacity}
-@keyframes espFlick{0%,100%{opacity:.85}13%{opacity:1}21%{opacity:.7}34%{opacity:.95}47%{opacity:.78}58%{opacity:1}71%{opacity:.82}86%{opacity:.96}}
+.bk .bk-light .lt{position:absolute;inset:0;background:radial-gradient(ellipse 65% 60% at 92% 12%,rgba(255,176,86,.17),rgba(255,160,70,.06) 45%,transparent 72%);animation:espCandle 5.3s ease-in-out infinite;will-change:opacity}
+@keyframes espCandle{0%,100%{opacity:.85}13%{opacity:1}21%{opacity:.7}34%{opacity:.95}47%{opacity:.78}58%{opacity:1}71%{opacity:.82}86%{opacity:.96}}
 .bk .bk-light b{position:absolute;width:3px;height:3px;border-radius:50%;background:rgba(255,228,175,.85);box-shadow:0 0 5px 1px rgba(255,196,120,.5);opacity:0;animation:espMote 18s linear infinite;will-change:transform,opacity}
 @keyframes espMote{0%{opacity:0;transform:translate(0,0)}15%{opacity:.75}50%{transform:translate(-34px,-70px)}85%{opacity:.6}100%{opacity:0;transform:translate(18px,-150px)}}
 .bk.moving .bk-light .lt,.bk.moving .bk-light b{animation-play-state:paused}
