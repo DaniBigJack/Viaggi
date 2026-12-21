@@ -156,32 +156,9 @@
   const sect = () => Math.max(0, SECT.indexOf(location.hash.slice(1)));
   const artSVG = k => { if (!window.ART) return ''; let s = window.ART.card(k); if (!/xmlns=/.test(s)) s = s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'); return s; };
   const isDark = () => { const t = root.dataset.theme; return t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches); };
-  const cloud = '<svg viewBox="0 0 200 70"><path d="M20 60C2 60 2 38 22 36C20 16 50 10 62 26C70 6 108 4 116 28C130 14 160 20 158 40C182 36 192 60 170 62Z"/></svg>';
-  const bird = '<svg viewBox="0 0 40 16"><path d="M2 12Q10 2 20 10Q30 2 38 12"/></svg>';
-  const FX = `<div class="clouds"><i style="top:8%;animation-duration:95s;animation-delay:-20s;width:220px">${cloud}</i><i style="top:22%;animation-duration:130s;animation-delay:-80s;width:160px;opacity:.7">${cloud}</i><i style="top:40%;animation-duration:110s;animation-delay:-50s;width:260px;opacity:.5">${cloud}</i></div>
-    <div class="birds"><i style="--y:16%">${bird}${bird}${bird}${bird}</i><i style="--y:30%;animation-delay:-14s;animation-duration:34s">${bird}${bird}${bird}</i></div>
-    <div class="shoot"><i></i><i style="top:12%;left:70%;animation-delay:-9s;animation-duration:19s"></i></div>`;
-  // diario: un piccolo disegno a inchiostro che si disegna da solo nel margine, diverso per ogni sezione
-  const DOODLE = {
-    oggi: 'M20 70L50 30L80 70M35 50H65M10 80H90M50 30V14L62 20L50 26',
-    programma: 'M10 60C30 20 70 20 90 60M30 50l4 10M50 42v12M70 50l-4 10M20 80H80',
-    giochi: 'M30 30H70V70H30ZM42 42h.1M58 58h.1M58 42h.1M42 58h.1M50 50h.1',
-    spese: 'M50 20C30 20 22 34 50 46C78 58 70 76 50 76C34 76 28 66 28 60M50 12V84',
-    foto: 'M15 35H35L42 25H58L65 35H85V78H15ZM50 66a12 12 0 1 0 0-24a12 12 0 1 0 0 24',
-    scopri: 'M50 10L58 42L90 50L58 58L50 90L42 58L10 50L42 42Z',
-    info: 'M50 15a35 35 0 1 0 .1 0M50 42V70M50 30h.1'
-  };
-  function doodle() {
-    let d = document.getElementById('espdoodle');
-    if (!root.classList.contains('bg-diario')) { if (d) d.remove(); return; }
-    if (!d) { d = document.createElement('div'); d.id = 'espdoodle'; d.setAttribute('aria-hidden', 'true'); document.body.prepend(d); }
-    const k = location.hash.slice(1) || 'oggi', path = DOODLE[k] || DOODLE.oggi;
-    if (d.dataset.k === k) return; d.dataset.k = k;
-    d.innerHTML = `<svg viewBox="0 0 100 100"><path pathLength="1" d="${path}"/></svg>`;
-  }
   let layer = null;
   function bgLayer() {
-    if (!layer) { layer = document.createElement('div'); layer.id = 'espbg'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = '<div class="par"><div class="s"></div><div class="s"></div></div><canvas></canvas><div class="wash"></div><div class="fx">' + FX + '</div>'; document.body.prepend(layer); }
+    if (!layer) { layer = document.createElement('div'); layer.id = 'espbg'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = '<div class="s"></div><div class="s"></div><canvas></canvas><div class="wash"></div>'; document.body.prepend(layer); }
     return layer;
   }
   function showBg(url) {
@@ -251,7 +228,7 @@
     const v = lsG('sfondo2', 'semplice');
     BGS.forEach(([k]) => root.classList.toggle('bg-' + k, k === v && k !== 'semplice'));
     root.classList.toggle('bgfx', v === 'foto' || v === 'disegno' || v === 'aurora');
-    looseSoon(); doodle();
+    looseSoon();
     root.classList.remove('bgx');
     const n = sect();
     if (v === 'foto') showBg(`url(sfondi/${PHOTOS[n % PHOTOS.length]}-${innerWidth > innerHeight ? 'l' : 'p'}.webp)`);
@@ -345,11 +322,7 @@
   const SET = { no: ['compass', 'candle', 'ship', 'quill', 'map', 'whale', 'stars'], is: ['compass', 'candle', 'ship', 'quill', 'map', 'volcano', 'stars'], hr: ['compass', 'candle', 'boat', 'quill', 'map', 'lighthouse', 'stars'] }[REG];
   const POS = ['top:62px;left:-40px;width:150px;transform:rotate(-12deg)', 'top:50px;right:-4px;width:84px', 'bottom:70px;right:-30px;width:200px;transform:rotate(6deg)', 'bottom:84px;left:-26px;width:124px;transform:rotate(-8deg)',
     'bottom:150px;left:20%;width:200px;transform:rotate(-7deg)', 'top:48%;right:-60px;width:160px;transform:rotate(-82deg)', 'top:74px;left:40%;width:130px'];
-  const EXTRA = {   // piccole vite sul tavolo: fumo e una falena per la candela
-    candle: `<g class="smoke"><path d="M45 10C39 0 51 -10 45 -22S39 -40 46 -52"/><path d="M45 10C51 -2 40 -12 46 -26S52 -42 44 -56"/><path d="M45 10C41 0 49 -8 44 -18S40 -34 47 -46"/></g>
-      <g class="moth"><g class="mb"><path d="M0 0C-7 -6 -11 -2 -9 3C-7 6 -3 4 0 1" class="w"/><path d="M0 0C7 -6 11 -2 9 3C7 6 3 4 0 1" class="w"/><path d="M0 -3V4" stroke="#3a2818" stroke-width="1.6"/></g></g>`
-  };
-  const desk = () => SET.map((k, i) => { const [w, h, b] = INK[k]; return `<div class="dkw" style="${POS[i]}"><svg class="dk dk-${k}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${b.replace('stroke-dasharray="6 5"', 'stroke-dasharray="6 5" class="route"')}${EXTRA[k] || ''}</svg></div>`; }).join('');
+  const desk = () => SET.map((k, i) => { const [w, h, b] = INK[k]; return `<svg viewBox="0 0 ${w} ${h}" style="${POS[i]}" aria-hidden="true">${b}</svg>`; }).join('');
   const emblem = (c = 'gold', st = STILE0) => {
     const g = c === 'gold' ? `<defs><linearGradient id="eg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="200"><stop offset="0" style="stop-color:var(--M1,#fff0b8)"/><stop offset=".45" style="stop-color:var(--M2,#d6a24a)"/><stop offset=".7" style="stop-color:var(--M3,#9a6618)"/><stop offset="1" style="stop-color:var(--M2,#e9c46e)"/></linearGradient></defs>` : '';
     const col = c === 'gold' ? 'url(#eg)' : c;
@@ -633,7 +606,7 @@
     const s = dir > 0 ? sheets.get(cur) : (jump ? sheets.get(ni) : sheets.get(cur - 1)); if (!s) return false;
     busy = true;
     if (dir > 0) { const sc = curSc(), bsc = s.querySelector('.back .bk-sc'); if (sc && bsc) bsc.scrollTop = sc.scrollTop; }   // il retro mostra in trasparenza proprio la parte che si stava leggendo
-    s.classList.add('turning'); s.classList.remove('cur'); bk.classList.add('turning');
+    s.classList.add('turning'); s.classList.remove('cur');
     turn = { dir, ni, s, jump, a: dir > 0 ? 0 : -180, from: dir > 0 ? 0 : -180, to: dir > 0 ? -180 : 0, ff: s.querySelector('.front .fx'), bf: s.querySelector('.back .fx'), fold: $b('.bk-fold'), foldl: $b('.bk-foldl'), w: $b('.bk-float').offsetWidth };
     turn.fold.style.opacity = 0; turn.foldl.style.opacity = 0; turn.fold.hidden = turn.foldl.hidden = false;
     setAngle(turn.a); return true;
@@ -656,7 +629,7 @@
       const k = Math.min(1, (now - t0) / ms); setAngle(from + (target - from) * ease(k));
       if (k < 1) return requestAnimationFrame(step);
       if (commit) cur = t.ni;
-      t.s.classList.remove('turning'); bk.classList.remove('turning'); t.fold.hidden = t.foldl.hidden = true;
+      t.s.classList.remove('turning'); t.fold.hidden = t.foldl.hidden = true;
       turn = null; busy = false;
       if (t.jump && commit) { sheets.forEach((x, i) => { if (i !== cur && (t.dir > 0 ? i > cur || x === t.s : i < cur)) { x.remove(); sheets.delete(i); } }); ensureSheets(true); }
       layout(true); setNav(); lsS(BM, cur);
@@ -681,14 +654,6 @@
       if (beginTurn(-1, ni, true)) endTurn(true);
     }
   }
-  function dustBurst() {   // all'apertura della copertina si solleva polvere d'oro dalle pagine
-    if (!bk || bk.classList.contains('closed')) return; const w = $b('.bk-wrap'), fr = $b('.bk-float').getBoundingClientRect(), wr = w.getBoundingClientRect();
-    const d = document.createElement('div'); d.className = 'bk-dust'; d.setAttribute('aria-hidden', 'true');
-    const r = rngOf('dust' + Date.now()), x0 = fr.left - wr.left, y0 = fr.top - wr.top;
-    d.innerHTML = Array.from({ length: 42 }, () => { const a = -Math.PI / 2 + (r() - .5) * 3, v = 80 + r() * 240;
-      return `<i style="--dx:${(Math.cos(a) * v).toFixed(0)}px;--dy:${(Math.sin(a) * v - 40).toFixed(0)}px;--s:${(.5 + r() * 1.1).toFixed(2)};animation-delay:${(r() * .5).toFixed(2)}s;left:${(x0 + fr.width * (.05 + r() * .9)).toFixed(0)}px;top:${(y0 + fr.height * (.15 + r() * .7)).toFixed(0)}px"></i>`; }).join('');
-    w.appendChild(d); setTimeout(() => d.remove(), 3400);
-  }
   // inclinare il libro chiuso: gira volentieri ma rallenta verso i bordi e non mostra mai il retro (Safari lo disegnerebbe male)
   const soft = (v, lo, hi) => v < 0 ? -lo * Math.tanh(-v / lo) : hi * Math.tanh(v / hi);
   function calmBob() {   // ferma il tomo che galleggia portandolo piano in posizione, senza salti
@@ -697,7 +662,7 @@
     b.animate([{ transform: tf }, { transform: 'none' }], { duration: 450, easing: 'ease-out' });
   }
   const moving = ms => { bk.classList.add('moving'); clearTimeout(bk._mv); bk._mv = setTimeout(() => bk && bk.classList.remove('moving'), ms); };
-  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; moving(2400); calmBob(); setTimeout(dustBurst, reduced() ? 99999 : 1050); bk.classList.remove('closed'); bk.classList.add('open'); layout(); setNav(); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setTimeout(() => { busy = false; ensureSheets(); setNav(); }, reduced() ? 10 : 2400); };
+  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; moving(2400); calmBob(); bk.classList.remove('closed'); bk.classList.add('open'); layout(); setNav(); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setTimeout(() => { busy = false; ensureSheets(); setNav(); }, reduced() ? 10 : 2400); };
   const closeCover = () => { if (!bk || busy || bk.classList.contains('closed')) return; busy = true; moving(2300); bk.classList.remove('open', 'showleft'); bk.classList.add('closed'); layout(); setNav(); sfx('cover'); setTimeout(() => { busy = false; }, reduced() ? 10 : 1900); };
 
   // ——— musica del libro: un tema composto apposta (tools/musica-saga.py), nordico o mediterraneo; si spegne dalla barra ———

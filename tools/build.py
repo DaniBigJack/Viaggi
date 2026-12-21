@@ -4,7 +4,7 @@ Uso: python3 tools/build.py <cartella>   (la radice del sito o anteprima/)"""
 import hashlib, json, os, sys
 root = sys.argv[1] if len(sys.argv) > 1 else '.'
 SKIP_DIRS = {'.git', 'tools', 'rules', 'anteprima', 'node_modules', 'test'}
-SKIP = {'sw.js', 'README.md', '.gitignore', '.nojekyll', 'firebase.json', '.firebaserc'}
+SKIP = {'sw.js', 'README.md', 'CLAUDE.md', '.gitignore', '.nojekyll', 'firebase.json', '.firebaserc'}
 files, h = [], hashlib.sha256()
 for d, ds, fs in os.walk(root):
     ds[:] = sorted(x for x in ds if x not in SKIP_DIRS and not x.startswith('.'))   # cartelle nascoste: GitHub Pages non le pubblica
