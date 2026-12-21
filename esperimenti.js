@@ -349,7 +349,7 @@
     candle: `<g class="smoke"><path d="M45 10C39 0 51 -10 45 -22S39 -40 46 -52"/><path d="M45 10C51 -2 40 -12 46 -26S52 -42 44 -56"/><path d="M45 10C41 0 49 -8 44 -18S40 -34 47 -46"/></g>
       <g class="moth"><g class="mb"><path d="M0 0C-7 -6 -11 -2 -9 3C-7 6 -3 4 0 1" class="w"/><path d="M0 0C7 -6 11 -2 9 3C7 6 3 4 0 1" class="w"/><path d="M0 -3V4" stroke="#3a2818" stroke-width="1.6"/></g></g>`
   };
-  const desk = () => SET.map((k, i) => { const [w, h, b] = INK[k]; return `<svg viewBox="0 0 ${w} ${h}" style="${POS[i]}" aria-hidden="true"><g class="dk dk-${k}">${b.replace('stroke-dasharray="6 5"', 'stroke-dasharray="6 5" class="route"')}${EXTRA[k] || ''}</g></svg>`; }).join('');
+  const desk = () => SET.map((k, i) => { const [w, h, b] = INK[k]; return `<div class="dkw" style="${POS[i]}"><svg class="dk dk-${k}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${b.replace('stroke-dasharray="6 5"', 'stroke-dasharray="6 5" class="route"')}${EXTRA[k] || ''}</svg></div>`; }).join('');
   const emblem = (c = 'gold', st = STILE0) => {
     const g = c === 'gold' ? `<defs><linearGradient id="eg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="200"><stop offset="0" style="stop-color:var(--M1,#fff0b8)"/><stop offset=".45" style="stop-color:var(--M2,#d6a24a)"/><stop offset=".7" style="stop-color:var(--M3,#9a6618)"/><stop offset="1" style="stop-color:var(--M2,#e9c46e)"/></linearGradient></defs>` : '';
     const col = c === 'gold' ? 'url(#eg)' : c;
@@ -633,7 +633,7 @@
     const s = dir > 0 ? sheets.get(cur) : (jump ? sheets.get(ni) : sheets.get(cur - 1)); if (!s) return false;
     busy = true;
     if (dir > 0) { const sc = curSc(), bsc = s.querySelector('.back .bk-sc'); if (sc && bsc) bsc.scrollTop = sc.scrollTop; }   // il retro mostra in trasparenza proprio la parte che si stava leggendo
-    s.classList.add('turning'); s.classList.remove('cur');
+    s.classList.add('turning'); s.classList.remove('cur'); bk.classList.add('turning');
     turn = { dir, ni, s, jump, a: dir > 0 ? 0 : -180, from: dir > 0 ? 0 : -180, to: dir > 0 ? -180 : 0, ff: s.querySelector('.front .fx'), bf: s.querySelector('.back .fx'), fold: $b('.bk-fold'), foldl: $b('.bk-foldl'), w: $b('.bk-float').offsetWidth };
     turn.fold.style.opacity = 0; turn.foldl.style.opacity = 0; turn.fold.hidden = turn.foldl.hidden = false;
     setAngle(turn.a); return true;
@@ -656,7 +656,7 @@
       const k = Math.min(1, (now - t0) / ms); setAngle(from + (target - from) * ease(k));
       if (k < 1) return requestAnimationFrame(step);
       if (commit) cur = t.ni;
-      t.s.classList.remove('turning'); t.fold.hidden = t.foldl.hidden = true;
+      t.s.classList.remove('turning'); bk.classList.remove('turning'); t.fold.hidden = t.foldl.hidden = true;
       turn = null; busy = false;
       if (t.jump && commit) { sheets.forEach((x, i) => { if (i !== cur && (t.dir > 0 ? i > cur || x === t.s : i < cur)) { x.remove(); sheets.delete(i); } }); ensureSheets(true); }
       layout(true); setNav(); lsS(BM, cur);

@@ -349,7 +349,7 @@
     candle: `<g class="smoke"><path d="M45 10C39 0 51 -10 45 -22S39 -40 46 -52"/><path d="M45 10C51 -2 40 -12 46 -26S52 -42 44 -56"/><path d="M45 10C41 0 49 -8 44 -18S40 -34 47 -46"/></g>
       <g class="moth"><g class="mb"><path d="M0 0C-7 -6 -11 -2 -9 3C-7 6 -3 4 0 1" class="w"/><path d="M0 0C7 -6 11 -2 9 3C7 6 3 4 0 1" class="w"/><path d="M0 -3V4" stroke="#3a2818" stroke-width="1.6"/></g></g>`
   };
-  const desk = () => SET.map((k, i) => { const [w, h, b] = INK[k]; return `<svg viewBox="0 0 ${w} ${h}" style="${POS[i]}" aria-hidden="true"><g class="dk dk-${k}">${b.replace('stroke-dasharray="6 5"', 'stroke-dasharray="6 5" class="route"')}${EXTRA[k] || ''}</g></svg>`; }).join('');
+  const desk = () => SET.map((k, i) => { const [w, h, b] = INK[k]; return `<div class="dkw" style="${POS[i]}"><svg class="dk dk-${k}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${b.replace('stroke-dasharray="6 5"', 'stroke-dasharray="6 5" class="route"')}${EXTRA[k] || ''}</svg></div>`; }).join('');
   const emblem = (c = 'gold', st = STILE0) => {
     const g = c === 'gold' ? `<defs><linearGradient id="eg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="200"><stop offset="0" style="stop-color:var(--M1,#fff0b8)"/><stop offset=".45" style="stop-color:var(--M2,#d6a24a)"/><stop offset=".7" style="stop-color:var(--M3,#9a6618)"/><stop offset="1" style="stop-color:var(--M2,#e9c46e)"/></linearGradient></defs>` : '';
     const col = c === 'gold' ? 'url(#eg)' : c;
@@ -501,7 +501,7 @@
   function showMap() {   // dal pulsante "Mappa": torna all'indice; sul telefono sposta il libro per mostrare la pagina sinistra
     if (!bk || bk.classList.contains('closed')) return;
     const narrow = !matchMedia('(min-width:900px)').matches;
-    const slide = () => { if (bk && narrow) bk.classList.add('showleft'); };
+    const slide = () => { if (bk && narrow) { bk.classList.add('showleft'); setNav(); } };
     if (cur === 0) return slide();
     go(0); const w = () => { if (!bk) return; if (cur === 0 && !busy) slide(); else setTimeout(w, 80); }; setTimeout(w, 200);
   }
@@ -551,6 +551,7 @@
     if (i === 0) {
       return `${run}<div class="ptitle">${carve('Indice', { size: 30, w: 300 })}</div>${ornament}
         <p class="center" style="margin:0 0 6px;font-style:italic">${C.length} capitoli, uno per ogni luogo del viaggio. Gira le pagine col dito, come un libro vero.</p>
+        <p class="maphint">‹ scorri verso destra: la carta del viaggio</p>
         <p class="prog-l"><span>Sigilli</span> <b class="prog-n">${readSet().size}</b> di ${C.length}</p>
         <ul class="toc">${C.map((c, k) => `<li><button type="button" data-go="${k + 1}" class="${lsG(BM, 0) === k + 1 ? 'here' : ''}${readSet().has(c.k) ? ' read' : ''}"><span class="tn">${ROMAN(k + 1)}</span><span class="td">${esc(c.n)}${c.sg ? `<small>${esc(c.sg.t)}</small>` : ''}</span><span class="tdots"></span><span class="tw">${readSet().has(c.k) ? waxSVG(c.k, 'wax mini') : ''}</span><span class="tp">${k + 2}</span></button></li>`).join('')}</ul>${folio}`;
     }
@@ -576,7 +577,7 @@
   // A destra stanno i fogli da leggere (quello aperto in cima), a sinistra quelli già girati (l'ultimo in cima, mostra il retro).
   // Girare pagina = ruotare un foglio da una parte all'altra: niente viene ridisegnato o sostituito, quindi niente scatti.
   const sheets = new Map();          // indice -> foglio
-  const Z0 = 'calc(var(--T) / 2 + 2px)';
+  const Z0 = 'calc(var(--T) / 2 + 4px)';
   function makeSheet(i) {
     const s = el('div', 'bk-sheet'), front = el('div', 'bk-face front', scHTML(i)), back = el('div', 'bk-face back');
     const thru = el('div', 'thru'); thru.appendChild(front.firstElementChild.cloneNode(true)); back.appendChild(thru);
@@ -584,7 +585,7 @@
     s.append(front, back); s.dataset.i = i; return s;
   }
   // posizione di ogni foglio: a destra (0°) o a sinistra (-180°), un filo più in alto quelli più vicini alla pagina aperta
-  const zOf = i => i >= cur ? -(i - cur) * .6 : -(cur - 1 - i) * .6;
+  const zOf = i => i >= cur ? -(i - cur) * 1.2 : -(cur - 1 - i) * 1.2;
   function place(s, i, open) {
     const left = open && i < cur;
     s.style.transform = `translateZ(calc(${Z0} + ${open ? zOf(i) : -4 - Math.abs(i - cur) * .4}px)) rotateY(${left ? -180 : 0}deg)`;
@@ -605,12 +606,21 @@
     if (!sync) bakeAround(Math.max(1, cur));
   }
   const curSc = () => { const s = sheets.get(cur); return s && s.querySelector('.front .bk-sc'); };
+  const narrow = () => !matchMedia('(min-width:900px)').matches;
+  function phoneSide(d) {
+    if (!bk || bk.classList.contains('closed') || !narrow()) return false;
+    if (bk.classList.contains('showleft')) { if (d > 0) { bk.classList.remove('showleft'); setNav(); } return true; }
+    if (cur === 0 && d < 0) { bk.classList.add('showleft'); setNav(); return true; }
+    return false;
+  }
+  const step = d => phoneSide(d) || go(cur + d);
   function setNav() {
-    $b('[data-nav=prev]').disabled = cur <= 0;
+    const sl = bk.classList.contains('showleft');
+    $b('[data-nav=prev]').disabled = sl || (cur <= 0 && !narrow());
     $b('[data-nav=next]').disabled = cur >= LAST();
     bk.querySelectorAll('.bk-runes .rn.on').forEach(x => x.classList.remove('on')); const rl = !bk.classList.contains('closed') && $b('.bk-runes .pl' + cur); rl && rl.classList.add('on');
     clearTimeout(readT); if (cur >= 1 && cur < LAST() && !bk.classList.contains('closed') && !isRead(cur)) { const at = cur; readT = setTimeout(() => { if (bk && cur === at && !turn && !bk.classList.contains('closed')) markRead(at); }, 6000); }
-    $b('.pn').textContent = cur === 0 ? 'Indice' : cur === LAST() ? 'Fine' : `Capitolo ${ROMAN(cur)}`;
+    $b('.pn').textContent = sl ? 'Carta del viaggio' : cur === 0 ? 'Indice' : cur === LAST() ? 'Fine' : `Capitolo ${ROMAN(cur)}`;
     $b('.bk-stack').style.setProperty('--sw', (4 + 20 * (1 - cur / LAST())).toFixed(1) + 'px');
   }
 
@@ -623,7 +633,7 @@
     const s = dir > 0 ? sheets.get(cur) : (jump ? sheets.get(ni) : sheets.get(cur - 1)); if (!s) return false;
     busy = true;
     if (dir > 0) { const sc = curSc(), bsc = s.querySelector('.back .bk-sc'); if (sc && bsc) bsc.scrollTop = sc.scrollTop; }   // il retro mostra in trasparenza proprio la parte che si stava leggendo
-    s.classList.add('turning'); s.classList.remove('cur');
+    s.classList.add('turning'); s.classList.remove('cur'); bk.classList.add('turning');
     turn = { dir, ni, s, jump, a: dir > 0 ? 0 : -180, from: dir > 0 ? 0 : -180, to: dir > 0 ? -180 : 0, ff: s.querySelector('.front .fx'), bf: s.querySelector('.back .fx'), fold: $b('.bk-fold'), foldl: $b('.bk-foldl'), w: $b('.bk-float').offsetWidth };
     turn.fold.style.opacity = 0; turn.foldl.style.opacity = 0; turn.fold.hidden = turn.foldl.hidden = false;
     setAngle(turn.a); return true;
@@ -646,7 +656,7 @@
       const k = Math.min(1, (now - t0) / ms); setAngle(from + (target - from) * ease(k));
       if (k < 1) return requestAnimationFrame(step);
       if (commit) cur = t.ni;
-      t.s.classList.remove('turning'); t.fold.hidden = t.foldl.hidden = true;
+      t.s.classList.remove('turning'); bk.classList.remove('turning'); t.fold.hidden = t.foldl.hidden = true;
       turn = null; busy = false;
       if (t.jump && commit) { sheets.forEach((x, i) => { if (i !== cur && (t.dir > 0 ? i > cur || x === t.s : i < cur)) { x.remove(); sheets.delete(i); } }); ensureSheets(true); }
       layout(true); setNav(); lsS(BM, cur);
@@ -797,7 +807,7 @@
     }
     if (g.mode === null) {
       if (Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        if (beginTurn(dx < 0 ? 1 : -1)) { g.mode = 'turn'; try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} } else g.mode = 'none';
+        if (phoneSide(dx < 0 ? 1 : -1)) g.mode = 'none'; else if (beginTurn(dx < 0 ? 1 : -1)) { g.mode = 'turn'; try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} } else g.mode = 'none';
       } else if (Math.abs(dy) > 7) {
         // scorrere la pagina col dito: i telefoni non scorrono da soli dentro gli oggetti 3D, quindi lo facciamo noi
         const sc = !bk.classList.contains('closed') && curSc();
@@ -838,7 +848,7 @@
     }
     if (gg.mode === null && !gg.onBtn && !bk.classList.contains('closed')) {   // un tocco sul bordo della pagina la gira
       const r = $b('.bk-float').getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
-      if (x > .78) go(cur + 1); else if (x < .16) go(cur - 1);
+      if (x > .78) step(1); else if (x < .16) step(-1);
     }
   }
   function onCancel() { if (g && g.mode === 'turn' && turn) endTurn(false); if (g && g.mode === 'tilt' && bk) { bk.classList.remove('grab'); $b('.bk-book').style.transform = ''; } g = null; }
@@ -848,7 +858,8 @@
     const closed = bk.classList.contains('closed'), k = e.key;
     if (k === 'Escape') closed ? exitBook() : closeCover();
     else if (closed && (k === 'ArrowRight' || k === 'PageDown')) openCover();
-    else if (k === 'ArrowRight' || k === 'PageDown') go(cur + 1); else if (k === 'ArrowLeft' || k === 'PageUp') go(cur - 1);
+    else if (k === 'ArrowRight' || k === 'PageDown') step(1); else if (k === 'ArrowLeft' || k === 'PageUp') step(-1);
+    else if (k === 'ArrowDown' || k === 'ArrowUp') { const sc = curSc(); if (sc) { e.preventDefault(); sc.scrollTop += k === 'ArrowDown' ? 70 : -70; } }
     else if (k === 'Home') go(0); else if (k === 'End') go(LAST());
     else if (k === 'm' || k === 'M') showMap();
     else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.bk-cover')) { e.preventDefault(); openCover(); }
@@ -860,8 +871,8 @@
     if (t.matches('[data-shut]')) return closeCover();
     if (t.matches('[data-stile]')) return cycleStile(t);
     if (t.matches('[data-mappa]')) return showMap();
-    if (bk.classList.contains('showleft')) bk.classList.remove('showleft');
-    if (t.dataset.nav) return go(cur + (t.dataset.nav === 'next' ? 1 : -1));
+    if (t.dataset.nav) return step(t.dataset.nav === 'next' ? 1 : -1);
+    if (bk.classList.contains('showleft')) { bk.classList.remove('showleft'); setNav(); }
     if (t.dataset.go != null) return go(+t.dataset.go);
   }
 

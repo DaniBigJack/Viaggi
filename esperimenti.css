@@ -45,7 +45,8 @@ html.esp-book #espbg canvas{display:none}
 .bk::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(120% 90% at 50% 45%,transparent 50%,rgba(0,0,0,.6))}
 .bk .bk-desk{position:absolute;inset:0;pointer-events:none;transition:opacity .8s}
 .bk.open .bk-desk{opacity:.55}
-.bk .bk-desk svg{position:absolute;overflow:visible}
+.bk .bk-desk .dkw{position:absolute}
+.bk .bk-desk svg{display:block;width:100%;height:auto;overflow:visible}
 .bk .bk-ink{fill:none;stroke:#e6d2a4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 .bk .bk-ink.thin{stroke-width:1.3;opacity:.48}
 .bk .bk-desk .flame{transform-box:fill-box;transform-origin:50% 100%;animation:espFlick 1.6s ease-in-out infinite alternate}
@@ -297,14 +298,13 @@ html[data-theme=light].bg-aurora #espbg .shoot{display:none}
 #espdoodle path{stroke-dasharray:1;stroke-dashoffset:1;animation:espDraw 2.6s ease-out .2s forwards}
 @keyframes espDraw{to{stroke-dashoffset:0}}
 /* ——— il tavolo del libro prende vita ——— */
-.bk .bk-desk .dk{transform-box:view-box}
 .bk .bk-desk .dk-ship,.bk .bk-desk .dk-boat{transform-origin:50% 85%;animation:espRock 6.5s ease-in-out infinite alternate}
 @keyframes espRock{from{transform:rotate(-2.6deg) translateY(1px)}to{transform:rotate(2.6deg) translateY(-2px)}}
 .bk .bk-desk .dk-compass{transform-origin:50% 50%;animation:espNeedle 9s ease-in-out infinite}
 @keyframes espNeedle{0%,100%{transform:rotate(0)}20%{transform:rotate(7deg)}45%{transform:rotate(-4deg)}70%{transform:rotate(3deg)}}
 .bk .bk-desk .dk-quill{transform-origin:30% 95%;animation:espSway 7s ease-in-out infinite alternate}
 @keyframes espSway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.8deg)}}
-.bk .bk-desk .dk-stars{animation:espTw 3.4s ease-in-out infinite alternate}
+.bk .bk-desk .dk-stars{animation:espTw 3.4s ease-in-out infinite alternate;will-change:opacity}
 @keyframes espTw{from{opacity:.35}to{opacity:1}}
 .bk .bk-desk .dk-whale,.bk .bk-desk .dk-volcano,.bk .bk-desk .dk-lighthouse{transform-origin:50% 60%;animation:espBob2 8s ease-in-out infinite alternate}
 @keyframes espBob2{from{transform:translateY(0)}to{transform:translateY(-4px)}}
@@ -318,7 +318,8 @@ html[data-theme=light].bg-aurora #espbg .shoot{display:none}
 .bk .bk-desk .moth .w{transform-box:fill-box;transform-origin:50% 100%;animation:espWing .12s ease-in-out infinite alternate}
 @keyframes espWing{to{transform:scaleY(.35)}}
 @keyframes espMoth{0%{transform:rotate(0);opacity:0}6%{opacity:1}40%{transform:rotate(900deg);opacity:1}46%,100%{transform:rotate(1000deg);opacity:0}}
-.bk.moving .bk-desk .dk,.bk.moving .bk-desk .smoke path,.bk.moving .bk-desk .moth,.bk.moving .bk-desk .route{animation-play-state:paused}
+.bk .bk-desk .dk-ship,.bk .bk-desk .dk-boat,.bk .bk-desk .dk-compass,.bk .bk-desk .dk-quill,.bk .bk-desk .dk-whale,.bk .bk-desk .dk-volcano,.bk .bk-desk .dk-lighthouse{will-change:transform}
+.bk.moving .bk-desk .dk,.bk.moving .bk-desk .smoke path,.bk.moving .bk-desk .moth,.bk.moving .bk-desk .moth .w,.bk.moving .bk-desk .route,.bk.turning .bk-desk .smoke path,.bk.turning .bk-desk .moth,.bk.turning .bk-desk .moth .w,.bk.turning .bk-desk .route{animation-play-state:paused}
 /* polvere d'oro all'apertura */
 .bk .bk-dust{position:absolute;inset:0;pointer-events:none;z-index:3}
 .bk .bk-dust i{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff0c4;box-shadow:0 0 8px 3px rgba(255,200,110,.75);opacity:0;animation:espDust 2.2s cubic-bezier(.15,.7,.3,1) both;will-change:transform,opacity}
