@@ -15,8 +15,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Scarica le condizioni
+        id: scarica
         run: python3 tools/strade/aggiorna_is.py /tmp/strade-is.json
       - name: Pubblica nel ramo dati
+        if: steps.scarica.outputs.nuovo == '1'
         run: |
           mkdir /tmp/dati && cd /tmp/dati && git init -q -b dati
           cp /tmp/strade-is.json .
