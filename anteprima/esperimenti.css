@@ -45,7 +45,8 @@ html.esp-book #espbg canvas{display:none}
 .bk::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(120% 90% at 50% 45%,transparent 50%,rgba(0,0,0,.6))}
 .bk .bk-desk{position:absolute;inset:0;pointer-events:none;transition:opacity .8s}
 .bk.open .bk-desk{opacity:.55}
-.bk .bk-desk svg{position:absolute;overflow:visible}
+.bk .bk-desk .dkw{position:absolute}
+.bk .bk-desk svg{display:block;width:100%;height:auto;overflow:visible}
 .bk .bk-ink{fill:none;stroke:#e6d2a4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 .bk .bk-ink.thin{stroke-width:1.3;opacity:.48}
 .bk .bk-desk .flame{transform-box:fill-box;transform-origin:50% 100%;animation:espFlick 1.6s ease-in-out infinite alternate}
@@ -264,6 +265,66 @@ html.esp-book #espbg canvas{display:none}
 html.bgfx .esp-onbg{text-shadow:0 0 2px var(--bg),0 0 2px var(--bg),0 0 4px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg),0 0 22px var(--bg)}
 html.bgfx .esp-onbg:is(.mute,.small,small,.podhint,.credit,.ro),html.bgfx :is(.mute,.small,small) .esp-onbg{color:var(--ink)}
 html.bgfx main .empty{background:color-mix(in srgb,var(--bg) 80%,transparent);border-radius:16px;padding:16px 18px}
+
+/* ——— animazioni degli sfondi delle sezioni ——— */
+#espbg .par{position:absolute;inset:0 0 -14vh 0}
+@supports (animation-timeline: scroll()){html.bg-foto #espbg .par,html.bg-disegno #espbg .par{animation:espPar linear both;animation-timeline:scroll(root)}}
+@keyframes espPar{to{transform:translateY(-14vh)}}
+/* foto: lento zoom cinematografico */
+html.bg-foto #espbg .s{animation:espKB 38s ease-in-out infinite alternate}
+@keyframes espKB{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.13) translate(-2.2%,-1.6%)}}
+/* disegno: nuvole che passano e stormi di uccelli */
+#espbg .fx{position:absolute;inset:0;overflow:hidden;display:none}
+html.bg-disegno #espbg .fx,html.bg-aurora #espbg .fx{display:block}
+#espbg .clouds,#espbg .birds,#espbg .shoot{display:none}
+html.bg-disegno #espbg .clouds,html.bg-disegno #espbg .birds{display:block}
+#espbg .clouds i{position:absolute;left:0;animation:espCloud linear infinite;will-change:transform}
+#espbg .clouds svg{display:block;width:100%;fill:light-dark(rgba(255,255,255,.85),rgba(200,220,235,.14))}
+@keyframes espCloud{from{transform:translateX(-300px)}to{transform:translateX(calc(100vw + 40px))}}
+#espbg .birds i{position:absolute;top:var(--y);left:0;display:flex;gap:6px;flex-wrap:wrap;width:90px;animation:espBirds 26s linear infinite;will-change:transform,opacity}
+#espbg .birds svg{width:20px;fill:none;stroke:light-dark(rgba(40,55,65,.55),rgba(220,230,240,.45));stroke-width:2.2;stroke-linecap:round;animation:espFlap .5s ease-in-out infinite alternate}
+#espbg .birds svg:nth-child(2){margin-top:8px;animation-delay:-.2s}#espbg .birds svg:nth-child(3){margin-left:12px;animation-delay:-.35s}#espbg .birds svg:nth-child(4){margin-top:-4px;animation-delay:-.1s}
+@keyframes espBirds{0%{transform:translate(-120px,0);opacity:0}4%{opacity:1}45%{opacity:1;transform:translate(calc(100vw + 20px),-60px)}46%,100%{opacity:0;transform:translate(calc(100vw + 20px),-60px)}}
+@keyframes espFlap{from{transform:scaleY(1)}to{transform:scaleY(.45)}}
+/* aurora: stelle cadenti, solo col cielo scuro */
+html.bg-aurora #espbg .shoot{display:block}
+html[data-theme=light].bg-aurora #espbg .shoot{display:none}
+@media(prefers-color-scheme:light){html:not([data-theme=dark]).bg-aurora #espbg .shoot{display:none}}
+#espbg .shoot i{position:absolute;top:6%;left:25%;width:130px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);transform:rotate(18deg);opacity:0;animation:espShoot 13s ease-in infinite;will-change:transform,opacity}
+@keyframes espShoot{0%{opacity:0;transform:rotate(18deg) translateX(0)}1%{opacity:1}6%{opacity:0;transform:rotate(18deg) translateX(260px)}100%{opacity:0;transform:rotate(18deg) translateX(260px)}}
+/* diario: il disegno nel margine si traccia da solo */
+#espdoodle{position:absolute;top:calc(env(safe-area-inset-top) + 112px);right:max(14px,calc(50% - 330px));width:min(22vw,96px);z-index:-1;pointer-events:none;opacity:.5}
+#espdoodle svg{display:block;width:100%;overflow:visible;fill:none;stroke:light-dark(#2a4f86,#8fb2e6);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#espdoodle path{stroke-dasharray:1;stroke-dashoffset:1;animation:espDraw 2.6s ease-out .2s forwards}
+@keyframes espDraw{to{stroke-dashoffset:0}}
+/* ——— il tavolo del libro prende vita ——— */
+.bk .bk-desk .dk-ship,.bk .bk-desk .dk-boat{transform-origin:50% 85%;animation:espRock 6.5s ease-in-out infinite alternate}
+@keyframes espRock{from{transform:rotate(-2.6deg) translateY(1px)}to{transform:rotate(2.6deg) translateY(-2px)}}
+.bk .bk-desk .dk-compass{transform-origin:50% 50%;animation:espNeedle 9s ease-in-out infinite}
+@keyframes espNeedle{0%,100%{transform:rotate(0)}20%{transform:rotate(7deg)}45%{transform:rotate(-4deg)}70%{transform:rotate(3deg)}}
+.bk .bk-desk .dk-quill{transform-origin:30% 95%;animation:espSway 7s ease-in-out infinite alternate}
+@keyframes espSway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.8deg)}}
+.bk .bk-desk .dk-stars{animation:espTw 3.4s ease-in-out infinite alternate;will-change:opacity}
+@keyframes espTw{from{opacity:.35}to{opacity:1}}
+.bk .bk-desk .dk-whale,.bk .bk-desk .dk-volcano,.bk .bk-desk .dk-lighthouse{transform-origin:50% 60%;animation:espBob2 8s ease-in-out infinite alternate}
+@keyframes espBob2{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+.bk .bk-desk .route{animation:espMarch 3s linear infinite}
+@keyframes espMarch{to{stroke-dashoffset:-22}}
+.bk .bk-desk .smoke path{fill:none;stroke:rgba(235,225,210,.5);stroke-width:2;stroke-linecap:round;opacity:0;transform-box:fill-box;transform-origin:50% 100%;animation:espSmoke 6s ease-out infinite}
+.bk .bk-desk .smoke path:nth-child(2){animation-delay:-2s}.bk .bk-desk .smoke path:nth-child(3){animation-delay:-4s}
+@keyframes espSmoke{0%{opacity:0;transform:translateY(6px) scaleX(.6)}25%{opacity:.55}100%{opacity:0;transform:translateY(-26px) scaleX(1.5)}}
+.bk .bk-desk .moth{transform-box:view-box;transform-origin:45px 32px;animation:espMoth 22s linear infinite}
+.bk .bk-desk .moth .mb{transform:translate(45px,-6px);fill:rgba(225,205,170,.9)}
+.bk .bk-desk .moth .w{transform-box:fill-box;transform-origin:50% 100%;animation:espWing .12s ease-in-out infinite alternate}
+@keyframes espWing{to{transform:scaleY(.35)}}
+@keyframes espMoth{0%{transform:rotate(0);opacity:0}6%{opacity:1}40%{transform:rotate(900deg);opacity:1}46%,100%{transform:rotate(1000deg);opacity:0}}
+.bk .bk-desk .dk-ship,.bk .bk-desk .dk-boat,.bk .bk-desk .dk-compass,.bk .bk-desk .dk-quill,.bk .bk-desk .dk-whale,.bk .bk-desk .dk-volcano,.bk .bk-desk .dk-lighthouse{will-change:transform}
+.bk.moving .bk-desk .dk,.bk.moving .bk-desk .smoke path,.bk.moving .bk-desk .moth,.bk.moving .bk-desk .moth .w,.bk.moving .bk-desk .route,.bk.turning .bk-desk .smoke path,.bk.turning .bk-desk .moth,.bk.turning .bk-desk .moth .w,.bk.turning .bk-desk .route{animation-play-state:paused}
+/* polvere d'oro all'apertura */
+.bk .bk-dust{position:absolute;inset:0;pointer-events:none;z-index:3}
+.bk .bk-dust i{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff0c4;box-shadow:0 0 8px 3px rgba(255,200,110,.75);opacity:0;animation:espDust 2.2s cubic-bezier(.15,.7,.3,1) both;will-change:transform,opacity}
+@keyframes espDust{0%{opacity:0;transform:translate(0,0) scale(var(--s))}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(calc(var(--s) * .4))}}
+@media(prefers-reduced-motion:reduce){html #espbg .s,#espbg .fx,#espdoodle path,.bk .bk-desk .dk,.bk .bk-desk .smoke,.bk .bk-desk .moth,.bk .bk-desk .route{animation:none!important}#espbg .fx,.bk .bk-desk .moth,.bk .bk-desk .smoke{display:none}#espdoodle path{stroke-dashoffset:0}}
 
 /* Safari (iPhone): i fogli sotto la copertina chiusa non si disegnano, così inclinando il libro non traspaiono;
    e tutto ciò che sta dentro una pagina rispetta il lato nascosto del foglio (niente sfarfallii né pagine che si vedono in trasparenza) */

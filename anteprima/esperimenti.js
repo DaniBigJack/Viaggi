@@ -114,14 +114,75 @@
     plit: { t: 'La pioggia della Regina Nera', s: "Racconta una leggenda che un'estate la siccità era così terribile che la gente pregò perfino la misteriosa Regina Nera. Lei mandò una pioggia che durò giorni e giorni, finché l'acqua riempì la valle e nacquero i laghi. Nel 1979 Plitvice è stato uno dei primi luoghi al mondo a entrare nel Patrimonio dell'UNESCO.", f: "Le barriere tra un lago e l'altro sono di travertino: muschi e alghe trattengono il calcare dell'acqua e le fanno crescere di circa un centimetro l'anno. Per proteggerle, fare il bagno è vietato." },
     krka: { t: 'La luce del fiume', s: "Skradinski buk scende in 17 gradini di travertino. Lungo le passerelle si vedono ancora i vecchi mulini ad acqua dove per secoli si è macinato il grano.", f: "Nel 1895 sulla Krka entrò in funzione la centrale di Jaruga, una delle prime al mondo a corrente alternata: grazie a lei Šibenik ebbe presto le strade illuminate con la luce elettrica." },
     visovac: { t: "L'isola dei frati", s: "Su un isolotto in mezzo alla Krka vivono i frati francescani, arrivati qui nel 1445. Il convento, circondato dagli alberi e dall'acqua, custodisce libri antichi e una pace che si sente anche dal battello.", f: "In Croazia per secoli si è scritto anche con la glagolitica, il più antico alfabeto slavo: alcuni preti la usarono nella messa fino all'Ottocento." },
-    zagreb: { t: 'Il cannone di mezzogiorno', s: "Ogni giorno a mezzogiorno, dal 1877, dalla torre Lotrščak spara il cannone di Grič. La leggenda dice che una volta, con un solo colpo, centrò il pollo che il pascià turco stava mangiando sull'altra riva: l'esercito si spaventò e se ne andò.", f: "Le tegole colorate del tetto di San Marco disegnano due stemmi: a sinistra quello del Regno di Croazia, Dalmazia e Slavonia, a destra quello di Zagabria." }
+    zagreb: { t: 'Il cannone di mezzogiorno', s: "Ogni giorno a mezzogiorno, dal 1877, dalla torre Lotrščak spara il cannone di Grič. La leggenda dice che una volta, con un solo colpo, centrò il pollo che il pascià turco stava mangiando sull'altra riva: l'esercito si spaventò e se ne andò.", f: "Le tegole colorate del tetto di San Marco disegnano due stemmi: a sinistra quello del Regno di Croazia, Dalmazia e Slavonia, a destra quello di Zagabria." },
+    // ——— Croazia: storie per i capitoli che ne avevano solo una riga ———
+    plit2: { t: 'Il salto del ruscello', s: "Il ruscello Plitvica, che ha dato il nome ai laghi, arriva dall'altopiano e salta tutto in una volta nel canyon dei laghi inferiori: è Veliki slap, la Grande cascata, 78 metri, la più alta della Croazia. Il salto non sta fermo: il travertino continua a crescere sul bordo e la cascata cambia forma poco a poco, anno dopo anno.", f: "Nel 1962 qui si girò Il tesoro del lago d'argento, il primo dei western tedeschi tratti dai romanzi di Karl May: i laghi di Plitvice facevano la parte del Far West." },
+    skradin: { t: 'Il risotto delle dodici ore', s: "Skradin è una delle città più antiche della costa: i Romani la chiamavano Scardona e già allora era un porto sulla Krka, dove l'acqua dolce del fiume incontra quella salata del mare. Le stradine di pietra salgono verso i resti della fortezza Turina, da cui si vede tutto il fiume.", f: "Lo skradinski rižot, il risotto di vitello del paese, cuoce per otto-dodici ore e per tradizione lo preparano gli uomini, mescolando piano con un grande mestolo di legno. Va ordinato con qualche giorno di anticipo. Anthony Bourdain disse che ci avrebbe fatto il bagno dentro." },
+    vranj: { t: 'La grotta disegnata da un minatore', s: "Vranjača ha due grandi sale. La prima, già conosciuta nell'Ottocento, è spoglia; la seconda è piena di stalattiti, stalagmiti, colonne e archi. Il primo disegno della grotta lo fece un minatore, Luigi Miotto: finì nelle mani del geologo viennese Fritz von Kerner, che nel 1904-1905 ne pubblicò la prima descrizione scientifica.", f: "Negli strati più profondi sono state trovate ossa di orso delle caverne, un gigante dell'era glaciale ormai estinto. Dal 1963 la grotta è un monumento naturale protetto." },
+    cetina: { t: "L'Occhio della Terra", s: "Ai piedi della Dinara, la montagna più alta della Croazia, l'acqua sale da un abisso carsico in una pozza così blu che la chiamano l'Occhio della Terra. I sub l'hanno esplorata per oltre cento metri senza trovarne la fine. Da qui nasce la Cetina, che dopo un centinaio di chilometri arriva al mare a Omiš.", f: "A pochi passi c'è la chiesa del Santo Salvatore, Sveti Spas, costruita nel IX secolo: è una delle chiese antico-croate meglio conservate, circondata da un antico cimitero.", w: "La pozza è profonda e gelida: si guarda dal bordo." },
+    zrmanja: { t: 'Il Far West di Winnetou', s: "Negli anni Sessanta le troupe dei film di Winnetou, l'eroe apache dei romanzi di Karl May, trovarono qui il loro Far West: il canyon della Zrmanja diventò il Rio Pecos, e dal belvedere di Pariževačka glavica gli eroi guardavano il fiume. Ancora oggi c'è chi viene fin qui per ritrovare i luoghi dei film.", f: "La Zrmanja è lunga quasi settanta chilometri e scende a salti di travertino: a Berberov buk i kayak scendono proprio giù per la cascata.", w: "In kayak tenete sempre il giubbotto salvagente e seguite la guida sui salti." },
+    rastoke: { t: 'Dove il fiume si scioglie', s: "Il nome viene da una parola che vuol dire sciogliersi, disperdersi: qui la Slunjčica si divide in tanti rami che scorrono su barriere di travertino e cadono a cascatelle nella Korana. Per secoli i mulini ad acqua di Rastoke hanno macinato il grano per tutta la zona: un tempo erano più di venti, con le ruote che giravano sotto le case.", f: "Il primo a scriverne fu il sacerdote e scrittore Adolfo Veber Tkalčević, nel 1860: parlò di una Slunjčica «sorprendentemente bella e verdolina». Per le cascate e il travertino, Rastoke è chiamata la piccola Plitvice." },
+    zvir: { t: 'La centrale nella grotta verde', s: "Zeleni vir vuol dire «vortice verde»: l'acqua sgorga in una grotta e cade a cascata in una pozza color smeraldo. Nel 1921, proprio qui, fu costruita una piccola centrale idroelettrica, la Munjara: fu la prima di questa parte della Croazia e funziona ancora.", f: "Dal 1962 Zeleni vir è protetto insieme al Vražji prolaz, il Passo del Diavolo: un canyon lungo 800 metri, largo in certi punti appena due metri, tra pareti alte fino a cento.", w: "Il sentiero del Vražji prolaz è stato chiuso dopo i danni delle alluvioni: controllate sul posto se è aperto prima di entrarci." },
+    // ——— Croazia: capitoli nuovi ———
+    nutjak: { t: 'La sentinella sulla Cetina', s: "Tra il 1482 e il 1492 Žarko Dražojević, principe di Poljica, costruì questa fortezza su uno sperone di roccia sopra la Cetina, proprio dove il fiume lascia la piana di Sinj ed entra nel canyon. Doveva sorvegliare il ponte e fermare le incursioni ottomane. Era così importante che nel 1492 papa Innocenzo VIII destinò alla sua manutenzione le offerte raccolte dai pellegrini.", f: "Con la pace di Karlowitz del 1699 il fiume diventò un confine: Nutjak passò a Venezia, mentre la riva di fronte restò all'Impero ottomano." },
+    kamacnik: { t: 'Un canyon in miniatura', s: "Il Kamačnik esce da una sorgente carsica profondissima e dopo appena tre chilometri si getta nella Dobra. In così poco spazio ha scavato un canyon stretto e verde, che si percorre su un sentiero con passerelle e ponticelli sopra le rapide. I sub hanno seguito la sorgente fino a 118 metri di profondità, e il condotto continua ancora.", f: "Lungo il sentiero c'è la Panova staza, il sentiero di Pan: strumenti musicali di quercia da suonare, il primo percorso musicale in un'area protetta della Croazia." },
+    lokve: { t: 'Il lago della gioventù', s: "Il lago di Lokve non c'era: tra il 1952 e il 1955 più di ventimila persone delle brigate di lavoro volontario costruirono la diga che sbarrò il fiume, per dare acqua alla centrale idroelettrica di Vinodol. Per questo all'inizio si chiamava Omladinsko jezero, il Lago della Gioventù. Sott'acqua è rimasto un piccolo borgo sommerso, che riaffiora quando il lago viene svuotato per la manutenzione.", f: "Nel 1973 qui fu pescata una trota di 25,4 chili: allora era la trota di fiume più grande mai pescata al mondo." },
+    lokvarka: { t: 'La grotta dei cento anni', s: "Lokvarka fu scoperta nel 1911 e già l'anno dopo era aperta ai visitatori: è la grotta turistica più profonda della Croazia. Si scende per sale e cunicoli pieni di stalattiti e stalagmiti; in tutto la grotta è lunga circa 1.200 metri e arriva a quasi 280 metri sotto l'ingresso.", f: "A Lokve si raccontano storie di creature misteriose dei boschi e delle grotte, che in paese ogni tanto vengono messe in scena. Nel 2012 la grotta ha festeggiato i suoi primi cent'anni di visite." },
+    // ——— Islanda: capitoli nuovi ———
+    helgafell: { t: 'La collina dei tre desideri', s: "Helgafell, il «monte sacro», è una collinetta di settanta metri vicino a Stykkishólmur, ma per i primi coloni era un luogo santo: credevano che, morendo, sarebbero andati ad abitarci dentro. Ai suoi piedi, secondo la tradizione, è sepolta Guðrún Ósvífursdóttir, l'eroina della saga di Laxdæla.", f: "Chi sale per la prima volta può esprimere tre desideri, rispettando le regole: partire dalla tomba di Guðrún, non parlare e non voltarsi mai durante la salita, e in cima guardare verso est. I desideri devono essere buoni e non vanno raccontati a nessuno." },
+    gardar: { t: 'La nave che riposa', s: "Il Garðar BA 64 fu costruito in Norvegia nel 1912 come baleniera, e per quasi settant'anni passò da un armatore all'altro, a caccia di balene, aringhe e merluzzi. Nel 1981, finito il servizio, fu portato a riva e lasciato qui, sulla spiaggia di Skápadalur: è la più vecchia nave d'acciaio d'Islanda.", f: "Il fiordo di Patreksfjörður porta il nome di san Patrizio: il colono che lo abitò per primo era stato cresciuto da un vescovo delle isole Ebridi devoto al santo.", w: "Non salite sul relitto: lamiere e ruggine possono cedere." },
+    grettislaug: { t: 'La nuotata di Grettir', s: "Grettir il Forte, il più famoso fuorilegge delle saghe, passò gli ultimi tre anni sull'isola di Drangey, una fortezza di roccia in mezzo al fiordo. Una notte il fuoco si spense: Grettir si buttò in mare e nuotò per circa sette chilometri fino alla costa per prenderne dell'altro. Arrivato a riva, si scaldò in questa sorgente calda, che da allora porta il suo nome.", f: "Dalla vasca si vede Drangey all'orizzonte. Nella saga Grettir è forte come dieci uomini, ma ha paura del buio: è la maledizione del fantasma Glámr, che aveva sconfitto." },
+    glaumbaer: { t: 'Il bambino nato in America', s: "Le case di Glaumbær sono fatte di torba e zolle d'erba su uno scheletro di legno: per secoli in Islanda si è vissuto così, al caldo sotto il prato. In questa fattoria visse Snorri Þorfinnsson, il primo europeo nato nel continente americano: sua madre Guðríður lo mise al mondo poco dopo l'anno Mille nel Vínland, la terra trovata dai vichinghi oltre la Groenlandia.", f: "Accanto alla chiesa c'è una statua di Guðríður con il piccolo Snorri sulla spalla. Fu una delle donne più viaggiate del Medioevo: arrivò fino a Roma in pellegrinaggio." },
+    dimmuborgir: { t: 'La casa dei Ragazzi di Natale', s: "Dimmuborgir vuol dire «castelli scuri»: torri, archi e grotte di lava nati circa 2.300 anni fa, quando un lago di lava si raffreddò sopra una palude e poi si svuotò, lasciando in piedi solo le colonne. Per gli islandesi è la casa degli Jólasveinar, i tredici Ragazzi di Natale, figli della terribile orchessa Grýla. Ognuno ha il suo vizio: c'è chi lecca le pentole, chi ruba le salsicce, chi sbatte le porte.", f: "Una leggenda più antica dice che qui atterrò il diavolo quando fu cacciato dal cielo, e che Dimmuborgir sia una porta dell'inferno. Oggi, più tranquillamente, a dicembre i Ragazzi di Natale accolgono i bambini tra le rocce." },
+    grjotagja: { t: 'Il bagno dei fuorilegge', s: "Dentro questa spaccatura nella lava c'è un laghetto di acqua calda e limpidissima. Si racconta che nel Settecento lo usasse di nascosto un fuorilegge, Jón Markússon; più tardi diventò il bagno degli abitanti del Mývatn. Poi, tra il 1975 e il 1984, le eruzioni del vicino Krafla scaldarono l'acqua oltre i cinquanta gradi, e il bagno finì.", f: "Nella serie Il Trono di Spade qui si amano Jon Snow e Ygritte, nella terza stagione.", w: "Fare il bagno è vietato: l'acqua è troppo calda e la grotta è fragile." },
+    holuhraun: { t: 'Sei mesi di fuoco', s: "Tra l'agosto 2014 e il febbraio 2015 da una fessura del sistema vulcanico del Bárðarbunga uscì lava per sei mesi di fila. Nacque un campo di lava di circa 85 chilometri quadrati, più grande dell'isola di Manhattan: la più grande eruzione islandese dai tempi del Laki, nel Settecento.", f: "È uno dei paesaggi della Terra più simili a Marte: qui sono stati provati prototipi di rover marziani.", w: "La lava è giovane e il campo è protetto: si cammina solo dove la guida indica." },
+    asbyrgi: { t: 'Lo zoccolo di Sleipnir', s: "Ásbyrgi è un canyon a ferro di cavallo lungo circa tre chilometri e mezzo, con pareti alte fino a cento metri. La leggenda dice che lo ha lasciato Sleipnir, il cavallo a otto zampe di Odino, appoggiando uno zoccolo mentre galoppava sopra l'Islanda. I geologi raccontano un'altra storia: enormi alluvioni glaciali del fiume Jökulsá á Fjöllum scavarono la roccia in pochissimo tempo.", f: "In mezzo al ferro di cavallo c'è uno sperone di roccia chiamato Eyjan, «l'isola». Per qualcuno Ásbyrgi è anche la capitale del popolo nascosto, gli elfi d'Islanda." },
+    hveravellir: { t: 'Eyvindur e Halla', s: "Nel Settecento, in questa zona di sorgenti bollenti in mezzo agli altipiani deserti, visse per anni Fjalla-Eyvindur, «Eyvindur delle montagne», il fuorilegge più famoso d'Islanda, insieme a sua moglie Halla. Si nascondevano in rifugi di pietra e cuocevano la carne nell'acqua di una sorgente che ancora oggi si chiama Eyvindarhver.", f: "Si vedono ancora i resti del loro rifugio. La loro storia è diventata un dramma teatrale e, nel 1918, un celebre film muto svedese.", w: "Le sorgenti sono bollenti: restate sulle passerelle." },
+    gullfoss: { t: 'La ragazza che difese la cascata', s: "Il fiume Hvítá precipita in due salti, per circa 32 metri in tutto, dentro un canyon stretto: con il sole la nebbiolina si colora e sembra oro, da qui il nome, «cascata d'oro». All'inizio del Novecento c'era chi voleva sfruttarla per produrre elettricità. Sigríður Tómasdóttir, figlia del contadino di Brattholt, si oppose per anni e, si racconta, andò a piedi fino a Reykjavík per difenderla.", f: "Una targa vicino al sentiero ricorda Sigríður come la prima ambientalista d'Islanda. La cascata è protetta dal 1979." },
+    glymur: { t: 'La balena Testa rossa', s: "Un uomo tradì una donna degli elfi, e lei per vendetta lo trasformò nella balena più cattiva del mare: Rauðhöfði, Testa rossa, che affondava le barche nel fiordo. Un vecchio prete cieco riuscì ad attirarla su per il fiume: quando la balena passò la gola della cascata, la terra tremò e il fragore fu tale che la cascata si chiamò Glymur, «il rombo». La balena morì nel lago in cima, che da allora si chiama Hvalvatn, il lago della balena.", f: "Con i suoi 198 metri, per secoli Glymur è stata considerata la cascata più alta d'Islanda; nel 2011 è stata superata da Morsárfoss, misurata solo allora.", w: "Il sentiero guada il fiume e corre sul bordo del canyon: scarpe buone e prudenza." },
+    berserkjahraun: { t: 'Il prezzo della sposa', s: "Nella saga di Eyrbyggja il contadino Víga-Styrr aveva al suo servizio due berserker, guerrieri svedesi che in battaglia entravano in una furia selvaggia. Uno di loro chiese in sposa sua figlia. Styrr finse di accettare, a una condizione: aprire in una sola notte un sentiero attraverso il campo di lava. I due ci riuscirono, ma Styrr li fece morire con un inganno e li seppellì accanto al sentiero.", f: "Il sentiero dei berserker, Berserkjagata, si vede ancora tra i blocchi di lava, con i muretti di pietra ai lati." },
+    raudfeldsgja: { t: 'Lo spirito del ghiacciaio', s: "Bárður era per metà uomo e per metà troll. Un giorno i suoi nipoti Rauðfeldur e Sölvi spinsero la figlia di Bárður, Helga, su un iceberg, che la portò via fino in Groenlandia. Bárður, furioso, gettò Rauðfeldur in questa spaccatura della montagna e Sölvi giù da una scogliera. Poi sparì dentro il ghiacciaio dello Snæfellsjökull, e da allora ne è lo spirito protettore.", f: "Ad Arnarstapi, poco lontano, c'è una grande statua di pietra di Bárður: per la gente della penisola è lui che veglia su chi va per mare.", w: "Dentro la gola si cammina nell'acqua del ruscello: scarpe impermeabili e attenzione ai sassi bagnati." },
+    djupalonssandur: { t: 'Quanto sei forte?', s: "Qui un tempo c'era una delle stazioni di pesca più affollate d'Islanda, con decine di barche a remi. Per essere presi come rematori bisognava superare una prova: sulla spiaggia ci sono ancora quattro pietre, Fullsterkur (154 chili), Hálfsterkur (100), Hálfdrættingur (54) e Amlóði (23). Chi non riusciva a sollevare almeno quella da 54 non saliva in barca.", f: "I pezzi di ferro arrugginito sulla spiaggia sono del peschereccio inglese Epine, naufragato qui il 13 marzo 1948: dei diciannove uomini a bordo se ne salvarono cinque. Sono un ricordo protetto: lasciateli dove sono.", w: "Le onde qui arrivano all'improvviso molto più in alto del solito: non voltate mai le spalle al mare." },
+    kirkjufell: { t: 'La montagna a punta di freccia', s: "Kirkjufell, la «montagna chiesa», alta 463 metri, si alza da sola sul mare vicino a Grundarfjörður: vista di fianco sembra un campanile. Con la cascatella di Kirkjufellsfoss davanti è forse il paesaggio più fotografato d'Islanda. La sua forma viene dai ghiacciai, che l'hanno levigata da tutti i lati.", f: "Nel Trono di Spade è la «montagna a punta di freccia» che i personaggi vedono oltre la Barriera.", w: "La salita in cima è ripida ed esposta: si fotografa dal basso." },
+    gudrunarlaug: { t: 'Guðrún e i suoi amori', s: "Nella saga di Laxdæla, Guðrún Ósvífursdóttir è la donna più bella e intelligente del suo tempo, e cresce proprio qui, a Laugar. Si sposa quattro volte, e i due uomini che ama di più diventano nemici, fino alla tragedia. In questa sorgente calda, racconta la saga, Guðrún faceva il bagno.", f: "Da vecchia, quando il figlio le chiese chi avesse amato di più, rispose con una frase diventata famosa: «Fui peggiore con colui che amavo di più». La vasca di oggi è stata ricostruita nel 2009 sul luogo di quella antica." },
+    kolugljufur: { t: 'La troll che scavò il canyon', s: "Il fiume Víðidalsá qui precipita in una serie di cascate, i Kolufossar, dentro una gola profonda quaranta-cinquanta metri e lunga circa un chilometro. La leggenda dice che a scavarla fu una donna troll di nome Kola, che viveva nel canyon.", f: "Il Víðidalsá è uno dei fiumi da salmone più famosi d'Islanda: in estate li si può vedere risalire i salti." },
+    hvitserkur: { t: 'Il troll sorpreso dal sole', s: "Hvítserkur è uno scoglio di basalto alto circa 15 metri, con due archi alla base: sembra un drago, o un animale enorme che si china a bere dal mare. La leggenda dice che era un troll venuto dai fiordi dello Strandir per abbattere le campane del convento di Þingeyrar, che non sopportava. Era così concentrato che non si accorse dell'alba: il primo raggio di sole lo trasformò in pietra.", f: "Il nome vuol dire «camicia bianca»: è il guano degli uccelli marini che ci fanno il nido." },
+    studlagil: { t: 'Il canyon che nessuno vedeva', s: "Fino a pochi anni fa quasi nessuno conosceva Stuðlagil: le sue pareti di colonne di basalto erano nascoste dalle acque grigie e impetuose del fiume Jökla. Poi, negli anni Duemila, a monte fu costruita la grande diga di Kárahnjúkar: il fiume si abbassò e l'acqua diventò di un azzurro-verde limpido. Così sono comparse le colonne, e Stuðlagil è diventato uno dei canyon più belli d'Islanda.", f: "Le colonne di basalto si formano quando la lava si raffredda lentamente e si spacca come il fango che secca, in prismi quasi sempre a sei lati." },
+    stokksnes: { t: 'Il villaggio di un film mai girato', s: "Sotto le punte nere del Vestrahorn, che si specchiano nella sabbia bagnata, c'è un villaggio vichingo con case di legno e torba. Sembra antico, ma è una scenografia: fu costruito per un film che poi non è mai stato girato, e da allora è rimasto lì, consumato dal vento.", f: "Il Vestrahorn è alto circa 450 metri ed è fatto di gabbro, una roccia vulcanica che si è raffreddata in profondità, sotto terra." },
+    svartifoss: { t: 'La cascata che ispirò una chiesa', s: "Svartifoss, la «cascata nera», scende per una ventina di metri davanti a una parete di colonne di basalto scuro che pendono come le canne di un organo. Le colonne si formarono quando la lava si raffreddò lentamente, spaccandosi in prismi.", f: "L'architetto Guðjón Samúelsson si ispirò a queste colonne per la chiesa di Hallgrímskirkja a Reykjavík e per il Teatro Nazionale." },
+    fjadrargljufur: { t: 'Colpa di una canzone', s: "Il fiume Fjaðrá ha scavato questo canyon serpeggiante, profondo fino a cento metri, alla fine dell'ultima glaciazione. Per migliaia di anni ci sono venuti in pochi. Poi, nel 2015, Justin Bieber girò qui il video di I'll Show You: arrivarono così tanti visitatori che nel 2019 il canyon fu chiuso per un periodo, per proteggere la vegetazione.", f: "Fjaðrárgljúfur vuol dire «canyon del fiume delle piume»." },
+    reynisfjara: { t: 'I troll e la nave', s: "Davanti alla spiaggia nera escono dal mare i Reynisdrangar, punte di basalto alte fino a 66 metri. Secondo la leggenda erano due troll che di notte cercavano di trascinare a riva una nave a tre alberi: lavorarono troppo a lungo, il sole li sorprese e li trasformò in pietra, insieme alla nave.", f: "Sulla spiaggia, le colonne di basalto della grotta di Hálsanefshellir sembrano una scala per giganti.", w: "È una delle spiagge più pericolose d'Islanda: onde anomale arrivano all'improvviso molto in alto e trascinano in mare. Restate lontani dall'acqua e non voltatele mai le spalle." },
+    skogafoss: { t: 'Il forziere di Þrasi', s: "Skógafoss cade da sessanta metri, larga venticinque, e nei giorni di sole ha quasi sempre un arcobaleno. La leggenda dice che il primo colono della zona, il vichingo Þrasi Þórólfsson, nascose un forziere pieno d'oro in una grotta dietro la cascata. Anni dopo un ragazzo riuscì ad afferrarne l'anello, ma il forziere scivolò via e gli rimase in mano solo quello.", f: "Si dice che l'anello sia finito sulla porta della chiesa di Skógar e che oggi si trovi nel museo del paese." },
+    strokkur: { t: 'Il geyser che non delude', s: "Nella valle di Haukadalur c'è il Geysir, la sorgente che ha dato il nome a tutti i geyser del mondo: in islandese geysa vuol dire «sgorgare». Oggi il Geysir dorme quasi sempre, ma accanto c'è Strokkur, che non delude mai: ogni cinque-dieci minuti lancia l'acqua bollente a 15-20 metri, a volte fino a 40.", f: "Prima del getto guardate la pozza: l'acqua si gonfia in una grande bolla azzurra che per un istante sembra vetro.", w: "Restate dietro le corde: l'acqua è bollente e il vento porta gli spruzzi." },
   };
   const COVER = {
     no: ['Il libro delle saghe', 'Leggende, storie e curiosità della Norvegia, da leggere prima di partire.'],
     is: ['Il libro delle saghe', "Storie dell'isola dove le saghe sono nate, un capitolo per luogo."],
     hr: ['Il libro delle storie', 'Leggende e curiosità della Croazia, un capitolo per luogo.']
   }[REG];
-  const chapters = () => SC.map(s => ({ ...s, sg: SAGA[s.k] }));
+  // capitoli in più, solo nel libro: si agganciano a una tappa del programma (m = parte del suo nome), da cui prendono giorno e posizione sulla carta
+  const XCH = {
+    hr27: [['nutjak', 'Nutjak', 'Fortezza di Nutjak'], ['kamacnik', 'Kamačnik', 'Canyon del Kamačnik'], ['lokve', 'Lago di Lokve', 'Lago di Lokve'], ['lokvarka', 'Lokvarka', 'Grotta Lokvarka']],
+    is27a: [['helgafell', 'Helgafell', 'Helgafell'], ['gardar', 'Garðar', 'Relitto del Garðar'], ['grettislaug', 'Grettislaug', 'Grettislaug'], ['glaumbaer', 'Glaumbær', 'Fattoria di Glaumbær'], ['dimmuborgir', 'Dimmuborgir', 'Dimmuborgir'], ['grjotagja', 'Grjótagjá', 'Grjótagjá'],
+      ['holuhraun', 'Holuhraun', 'Holuhraun'], ['asbyrgi', 'Ásbyrgi', 'Ásbyrgi'], ['hveravellir', 'Hveravellir', 'Hveravellir'], ['gullfoss', 'Gullfoss', 'Gullfoss']],
+    is27b: [['glymur', 'Glymur', 'Glymur'], ['berserkjahraun', 'Berserkjahraun', 'Berserkjahraun'], ['raudfeldsgja', 'Rauðfeldsgjá', 'Rauðfeldsgjá'], ['djupalonssandur', 'Djúpalónssandur', 'Djúpalónssandur'], ['kirkjufell', 'Kirkjufell', 'Kirkjufell'],
+      ['gudrunarlaug', 'Guðrúnarlaug', 'Guðrúnarlaug'], ['kolugljufur', 'Kolugljúfur', 'Kolugljúfur'], ['hvitserkur', 'Hvítserkur', 'Hvítserkur'], ['studlagil', 'Stuðlagil', 'Stuðlagil'], ['stokksnes', 'Stokksnes', 'Stokksnes e il Vestrahorn'],
+      ['svartifoss', 'Svartifoss', 'Svartifoss'], ['fjadrargljufur', 'Fjaðrárgljúfur', 'Fjaðrárgljúfur'], ['reynisfjara', 'Reynisfjara', 'Reynisfjara'], ['skogafoss', 'Skógafoss', 'Skógafoss'], ['gullfoss', 'Gullfoss', 'Gullfoss'], ['strokkur', 'Gullfoss e Strokkur', 'Geysir e Strokkur']]
+  };
+  function stopOf(test) {   // la tappa del programma che soddisfa test: giorno, ordine nella giornata e la tappa stessa
+    const days = T.days || [];
+    for (let d = 0; d < days.length; d++) {
+      let hit = null, n = 0; const walk = o => { if (hit || !o || typeof o !== 'object') return; if (typeof o.n === 'string' && Array.isArray(o.ll)) { n++; if (test(o)) { hit = { o, d, i: n }; return; } } for (const v of Object.values(o)) walk(v); };
+      walk(days[d]); if (hit) return hit;
+    }
+    return null;
+  }
+  let CH = null;
+  const chapters = () => CH || (CH = (() => {
+    const base = SC.map(s => { const st = stopOf(o => o.foto === s.k); return { ...s, sg: SAGA[s.k], _o: st ? st.d * 1000 + st.i : (s.day || 0) * 1000 + 999 }; });
+    const extra = (XCH[TID] || []).map(([k, m, n]) => { const st = stopOf(o => o.n.includes(m)); return st && SAGA[k] && { k, n, hook: SAGA[k].t, day: st.d, ll: st.o.ll, sg: SAGA[k], _o: st.d * 1000 + st.i + .5 }; }).filter(Boolean);
+    return [...base, ...extra.filter(x => !base.some(b => b.k === x.k))].sort((a, b) => a._o - b._o);
+  })());
 
   // ——— texture: carta e cuoio, disegnate una volta sola in un'immagine (i filtri SVG rallentavano le animazioni) ———
   function bakeTexture(kind) {
@@ -156,9 +217,32 @@
   const sect = () => Math.max(0, SECT.indexOf(location.hash.slice(1)));
   const artSVG = k => { if (!window.ART) return ''; let s = window.ART.card(k); if (!/xmlns=/.test(s)) s = s.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'); return s; };
   const isDark = () => { const t = root.dataset.theme; return t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches); };
+  const cloud = '<svg viewBox="0 0 200 70"><path d="M20 60C2 60 2 38 22 36C20 16 50 10 62 26C70 6 108 4 116 28C130 14 160 20 158 40C182 36 192 60 170 62Z"/></svg>';
+  const bird = '<svg viewBox="0 0 40 16"><path d="M2 12Q10 2 20 10Q30 2 38 12"/></svg>';
+  const FX = `<div class="clouds"><i style="top:8%;animation-duration:95s;animation-delay:-20s;width:220px">${cloud}</i><i style="top:22%;animation-duration:130s;animation-delay:-80s;width:160px;opacity:.7">${cloud}</i><i style="top:40%;animation-duration:110s;animation-delay:-50s;width:260px;opacity:.5">${cloud}</i></div>
+    <div class="birds"><i style="--y:16%">${bird}${bird}${bird}${bird}</i><i style="--y:30%;animation-delay:-14s;animation-duration:34s">${bird}${bird}${bird}</i></div>
+    <div class="shoot"><i></i><i style="top:12%;left:70%;animation-delay:-9s;animation-duration:19s"></i></div>`;
+  // diario: un piccolo disegno a inchiostro che si disegna da solo nel margine, diverso per ogni sezione
+  const DOODLE = {
+    oggi: 'M20 70L50 30L80 70M35 50H65M10 80H90M50 30V14L62 20L50 26',
+    programma: 'M10 60C30 20 70 20 90 60M30 50l4 10M50 42v12M70 50l-4 10M20 80H80',
+    giochi: 'M30 30H70V70H30ZM42 42h.1M58 58h.1M58 42h.1M42 58h.1M50 50h.1',
+    spese: 'M50 20C30 20 22 34 50 46C78 58 70 76 50 76C34 76 28 66 28 60M50 12V84',
+    foto: 'M15 35H35L42 25H58L65 35H85V78H15ZM50 66a12 12 0 1 0 0-24a12 12 0 1 0 0 24',
+    scopri: 'M50 10L58 42L90 50L58 58L50 90L42 58L10 50L42 42Z',
+    info: 'M50 15a35 35 0 1 0 .1 0M50 42V70M50 30h.1'
+  };
+  function doodle() {
+    let d = document.getElementById('espdoodle');
+    if (!root.classList.contains('bg-diario')) { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement('div'); d.id = 'espdoodle'; d.setAttribute('aria-hidden', 'true'); document.body.prepend(d); }
+    const k = location.hash.slice(1) || 'oggi', path = DOODLE[k] || DOODLE.oggi;
+    if (d.dataset.k === k) return; d.dataset.k = k;
+    d.innerHTML = `<svg viewBox="0 0 100 100"><path pathLength="1" d="${path}"/></svg>`;
+  }
   let layer = null;
   function bgLayer() {
-    if (!layer) { layer = document.createElement('div'); layer.id = 'espbg'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = '<div class="s"></div><div class="s"></div><canvas></canvas><div class="wash"></div>'; document.body.prepend(layer); }
+    if (!layer) { layer = document.createElement('div'); layer.id = 'espbg'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = '<div class="par"><div class="s"></div><div class="s"></div></div><canvas></canvas><div class="wash"></div><div class="fx">' + FX + '</div>'; document.body.prepend(layer); }
     return layer;
   }
   function showBg(url) {
@@ -228,7 +312,7 @@
     const v = lsG('sfondo2', 'semplice');
     BGS.forEach(([k]) => root.classList.toggle('bg-' + k, k === v && k !== 'semplice'));
     root.classList.toggle('bgfx', v === 'foto' || v === 'disegno' || v === 'aurora');
-    looseSoon();
+    looseSoon(); doodle();
     root.classList.remove('bgx');
     const n = sect();
     if (v === 'foto') showBg(`url(sfondi/${PHOTOS[n % PHOTOS.length]}-${innerWidth > innerHeight ? 'l' : 'p'}.webp)`);
@@ -244,6 +328,10 @@
     naeroy: ['naeroy', 0, 'ship'], stega: ['naeroy', 1, 'deck'], boya: ['ghiacciai', 0], briks: ['ghiacciai', 1], loen: ['ghiacciai', 0, 'cable'], geir: ['geiranger', 0], ornes: ['geiranger', 1, 'eagle'],
     troll: ['trollstigen', 0, 'troll'], tveggen: ['trollstigen', 1, 'troll'], musk: ['dovre', 0, 'ox'],
     vidgelmir: ['grotta', 0], latrabjarg: ['scogliere', 0], dynjandi: ['cascatais', 0], godafoss: ['cascatais', 1], askja: ['vulcano', 0], dettifoss: ['cascatais', 0], kerlingarfjoll: ['geotermia', 0, 'troll'], landmannalaugar: ['riolite', 0], jokulsarlon: ['iceberg', 0],
+    nutjak: ['canyon', 1, 'abbey'], kamacnik: ['canyon', 0], lokve: ['laghi', 0], lokvarka: ['grotta', 1],
+    helgafell: ['riolite', 1], gardar: ['scogliere', 0, 'ship'], grettislaug: ['geotermia', 1], glaumbaer: ['basalto', 1], dimmuborgir: ['vulcano', 1, 'troll'], grjotagja: ['grotta', 1], holuhraun: ['vulcano', 0], asbyrgi: ['basalto', 0], hveravellir: ['geotermia', 0], gullfoss: ['cascatais', 1],
+    glymur: ['cascatais', 0], berserkjahraun: ['vulcano', 1, 'troll'], raudfeldsgja: ['canyon', 1], djupalonssandur: ['scogliere', 1, 'ship'], kirkjufell: ['vulcano', 1], gudrunarlaug: ['geotermia', 1], kolugljufur: ['cascatais', 1, 'troll'], hvitserkur: ['scogliere', 0, 'troll'],
+    studlagil: ['basalto', 0], stokksnes: ['riolite', 0], svartifoss: ['basalto', 1], fjadrargljufur: ['canyon', 0], reynisfjara: ['basalto', 1, 'troll'], skogafoss: ['cascatais', 0], strokkur: ['geotermia', 0],
     plit: ['laghi', 0], plit2: ['laghi', 1], skradin: ['krka', 1], krka: ['krka', 0], visovac: ['krka', 1, 'abbey'], vranj: ['grotta', 0], cetina: ['canyon', 0], zrmanja: ['canyon', 1], rastoke: ['rastoke', 0], zvir: ['laghi', 1], zagreb: ['zagabria', 0, 'cannon']
   };
   const OVER = {
@@ -322,7 +410,11 @@
   const SET = { no: ['compass', 'candle', 'ship', 'quill', 'map', 'whale', 'stars'], is: ['compass', 'candle', 'ship', 'quill', 'map', 'volcano', 'stars'], hr: ['compass', 'candle', 'boat', 'quill', 'map', 'lighthouse', 'stars'] }[REG];
   const POS = ['top:62px;left:-40px;width:150px;transform:rotate(-12deg)', 'top:50px;right:-4px;width:84px', 'bottom:70px;right:-30px;width:200px;transform:rotate(6deg)', 'bottom:84px;left:-26px;width:124px;transform:rotate(-8deg)',
     'bottom:150px;left:20%;width:200px;transform:rotate(-7deg)', 'top:48%;right:-60px;width:160px;transform:rotate(-82deg)', 'top:74px;left:40%;width:130px'];
-  const desk = () => SET.map((k, i) => { const [w, h, b] = INK[k]; return `<svg viewBox="0 0 ${w} ${h}" style="${POS[i]}" aria-hidden="true">${b}</svg>`; }).join('');
+  const EXTRA = {   // piccole vite sul tavolo: fumo e una falena per la candela
+    candle: `<g class="smoke"><path d="M45 10C39 0 51 -10 45 -22S39 -40 46 -52"/><path d="M45 10C51 -2 40 -12 46 -26S52 -42 44 -56"/><path d="M45 10C41 0 49 -8 44 -18S40 -34 47 -46"/></g>
+      <g class="moth"><g class="mb"><path d="M0 0C-7 -6 -11 -2 -9 3C-7 6 -3 4 0 1" class="w"/><path d="M0 0C7 -6 11 -2 9 3C7 6 3 4 0 1" class="w"/><path d="M0 -3V4" stroke="#3a2818" stroke-width="1.6"/></g></g>`
+  };
+  const desk = () => SET.map((k, i) => { const [w, h, b] = INK[k]; return `<div class="dkw" style="${POS[i]}"><svg class="dk dk-${k}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${b.replace('stroke-dasharray="6 5"', 'stroke-dasharray="6 5" class="route"')}${EXTRA[k] || ''}</svg></div>`; }).join('');
   const emblem = (c = 'gold', st = STILE0) => {
     const g = c === 'gold' ? `<defs><linearGradient id="eg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="200"><stop offset="0" style="stop-color:var(--M1,#fff0b8)"/><stop offset=".45" style="stop-color:var(--M2,#d6a24a)"/><stop offset=".7" style="stop-color:var(--M3,#9a6618)"/><stop offset="1" style="stop-color:var(--M2,#e9c46e)"/></linearGradient></defs>` : '';
     const col = c === 'gold' ? 'url(#eg)' : c;
@@ -421,6 +513,7 @@
 
   // ——— la carta del viaggio sul risguardo (l'interno della copertina): un punto per ogni capitolo ———
   function placeLL(k) {
+    const ch = chapters().find(c => c.k === k); if (ch && ch.ll) return ch.ll;
     let hit = null; const walk = o => { if (hit || !o || typeof o !== 'object') return; if (o.foto === k && Array.isArray(o.ll)) { hit = o.ll; return; } for (const v of Object.values(o)) walk(v); };
     walk(T.days); return hit;
   }
@@ -606,7 +699,7 @@
     const s = dir > 0 ? sheets.get(cur) : (jump ? sheets.get(ni) : sheets.get(cur - 1)); if (!s) return false;
     busy = true;
     if (dir > 0) { const sc = curSc(), bsc = s.querySelector('.back .bk-sc'); if (sc && bsc) bsc.scrollTop = sc.scrollTop; }   // il retro mostra in trasparenza proprio la parte che si stava leggendo
-    s.classList.add('turning'); s.classList.remove('cur');
+    s.classList.add('turning'); s.classList.remove('cur'); bk.classList.add('turning');
     turn = { dir, ni, s, jump, a: dir > 0 ? 0 : -180, from: dir > 0 ? 0 : -180, to: dir > 0 ? -180 : 0, ff: s.querySelector('.front .fx'), bf: s.querySelector('.back .fx'), fold: $b('.bk-fold'), foldl: $b('.bk-foldl'), w: $b('.bk-float').offsetWidth };
     turn.fold.style.opacity = 0; turn.foldl.style.opacity = 0; turn.fold.hidden = turn.foldl.hidden = false;
     setAngle(turn.a); return true;
@@ -629,7 +722,7 @@
       const k = Math.min(1, (now - t0) / ms); setAngle(from + (target - from) * ease(k));
       if (k < 1) return requestAnimationFrame(step);
       if (commit) cur = t.ni;
-      t.s.classList.remove('turning'); t.fold.hidden = t.foldl.hidden = true;
+      t.s.classList.remove('turning'); bk.classList.remove('turning'); t.fold.hidden = t.foldl.hidden = true;
       turn = null; busy = false;
       if (t.jump && commit) { sheets.forEach((x, i) => { if (i !== cur && (t.dir > 0 ? i > cur || x === t.s : i < cur)) { x.remove(); sheets.delete(i); } }); ensureSheets(true); }
       layout(true); setNav(); lsS(BM, cur);
@@ -654,6 +747,14 @@
       if (beginTurn(-1, ni, true)) endTurn(true);
     }
   }
+  function dustBurst() {   // all'apertura della copertina si solleva polvere d'oro dalle pagine
+    if (!bk || bk.classList.contains('closed')) return; const w = $b('.bk-wrap'), fr = $b('.bk-float').getBoundingClientRect(), wr = w.getBoundingClientRect();
+    const d = document.createElement('div'); d.className = 'bk-dust'; d.setAttribute('aria-hidden', 'true');
+    const r = rngOf('dust' + Date.now()), x0 = fr.left - wr.left, y0 = fr.top - wr.top;
+    d.innerHTML = Array.from({ length: 42 }, () => { const a = -Math.PI / 2 + (r() - .5) * 3, v = 80 + r() * 240;
+      return `<i style="--dx:${(Math.cos(a) * v).toFixed(0)}px;--dy:${(Math.sin(a) * v - 40).toFixed(0)}px;--s:${(.5 + r() * 1.1).toFixed(2)};animation-delay:${(r() * .5).toFixed(2)}s;left:${(x0 + fr.width * (.05 + r() * .9)).toFixed(0)}px;top:${(y0 + fr.height * (.15 + r() * .7)).toFixed(0)}px"></i>`; }).join('');
+    w.appendChild(d); setTimeout(() => d.remove(), 3400);
+  }
   // inclinare il libro chiuso: gira volentieri ma rallenta verso i bordi e non mostra mai il retro (Safari lo disegnerebbe male)
   const soft = (v, lo, hi) => v < 0 ? -lo * Math.tanh(-v / lo) : hi * Math.tanh(v / hi);
   function calmBob() {   // ferma il tomo che galleggia portandolo piano in posizione, senza salti
@@ -662,7 +763,7 @@
     b.animate([{ transform: tf }, { transform: 'none' }], { duration: 450, easing: 'ease-out' });
   }
   const moving = ms => { bk.classList.add('moving'); clearTimeout(bk._mv); bk._mv = setTimeout(() => bk && bk.classList.remove('moving'), ms); };
-  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; moving(2400); calmBob(); bk.classList.remove('closed'); bk.classList.add('open'); layout(); setNav(); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setTimeout(() => { busy = false; ensureSheets(); setNav(); }, reduced() ? 10 : 2400); };
+  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; moving(2400); calmBob(); setTimeout(dustBurst, reduced() ? 99999 : 1050); bk.classList.remove('closed'); bk.classList.add('open'); layout(); setNav(); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setTimeout(() => { busy = false; ensureSheets(); setNav(); }, reduced() ? 10 : 2400); };
   const closeCover = () => { if (!bk || busy || bk.classList.contains('closed')) return; busy = true; moving(2300); bk.classList.remove('open', 'showleft'); bk.classList.add('closed'); layout(); setNav(); sfx('cover'); setTimeout(() => { busy = false; }, reduced() ? 10 : 1900); };
 
   // ——— musica del libro: un tema composto apposta (tools/musica-saga.py), nordico o mediterraneo; si spegne dalla barra ———
