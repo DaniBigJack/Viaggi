@@ -333,3 +333,13 @@ html[data-theme=light].bg-aurora #espbg .shoot{display:none}
 .bk.open .bk-cover .shine,.bk.moving .bk-cover .shine,.bk.grab .bk-cover .shine{animation:none;opacity:0}
 .bk .maphint{display:none;text-align:center;margin:0 0 6px;font:italic 14px Fell,Georgia,serif;color:#8a5a2b}
 @media(max-width:899px){.bk .maphint{display:block}}
+
+/* libro chiuso girato: di ogni lato si disegna solo quello che si vede (Safari altrimenti lo mostra in trasparenza) */
+.bk.closed:not(.moving) .bk-cover .cf.back{visibility:hidden}
+.bk.closed.showback .bk-cover .cf.front{visibility:hidden}
+.bk.closed:not(.showback) .bk-back .bd{visibility:hidden}
+.bk .bk-back .bd{position:absolute;inset:0;transform:scaleX(-1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.bk .bk-back .fr{position:absolute;inset:22px;border-radius:4px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.32),inset 0 0 0 3px rgba(255,255,255,.07),inset 0 0 0 10px transparent,inset 0 0 0 11px rgba(0,0,0,.22),inset 0 0 0 12px rgba(255,255,255,.05)}
+.bk .bk-back .logo.bkl{width:min(28vw,120px);height:auto;filter:drop-shadow(0 1px 0 rgba(255,255,255,.12))}
+.bk .bk-back .bdt{width:min(60%,260px)}
+.bk .bk-back .bdt svg{display:block;width:100%;height:auto}
