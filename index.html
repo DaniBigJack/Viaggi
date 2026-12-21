@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>I viaggi di Daniele</title>
+<meta name="claude:search" content="Sito vetrina di viaggi in piccoli gruppi tra Islanda, Norvegia, Croazia e Lapponia. Si gira un mappamondo con le rotte dall'Italia, si sfoglia la stagione 2027 e si apre ogni viaggio con la mappa che si disegna giorno per giorno. Ha un quiz per scegliere il viaggio, leggende dei luoghi e un modulo per chiedere informazioni. Toni notturni da aurora boreale, foto a tutto schermo.">
+<meta name="description" content="Viaggi in piccoli gruppi tra Islanda, Norvegia, Croazia e Lapponia, progettati e provati da Daniele. Stagione 2027.">
+<meta name="theme-color" content="#0b1820">
+<meta property="og:title" content="I viaggi di Daniele · stagione 2027">
+<meta property="og:description" content="Piccoli gruppi tra Islanda, Norvegia, Croazia e Lapponia. Itinerari progettati e provati di persona.">
+<meta property="og:image" content="img/sfondi/kirk-l.webp">
+<link rel="icon" type="image/png" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Open+Sans:wght@400;600;700&family=Caveat:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top" id="top">
+  <a class="brand" href="#" data-go="home"><img src="img/logo.png" alt="" width="36" height="36"><span>I viaggi di Daniele</span></a>
+  <nav class="menu" aria-label="Sezioni">
+    <button type="button" data-scroll="viaggi">Viaggi</button>
+    <button type="button" data-scroll="stagione">Stagione</button>
+    <button type="button" data-go="quiz">Quiz</button>
+    <button type="button" data-scroll="chi-sono">Chi sono</button>
+  </nav>
+  <button class="btn sm" type="button" data-interesse="">Scrivimi</button>
+</header>
+
+<main id="home">
+  <section class="hero" id="hero">
+    <div class="trailer" aria-hidden="true"><div class="tl"></div><div class="tl"></div></div>
+    <div class="hero-in">
+      <p class="kicker">Stagione 2027 · piccoli gruppi · massimo 8 persone</p>
+      <h1>Il mondo è grande.<br>Cominciamo da qui.</h1>
+      <p class="lead">Islanda, Norvegia, Croazia e Lapponia: viaggi che progetto tappa per tappa, provo di persona e poi faccio insieme a chi ha voglia di partire.</p>
+      <div class="row">
+        <button class="btn" type="button" data-scroll="viaggi">Guarda i viaggi</button>
+        <button class="btn ghost" type="button" data-go="quiz">Che viaggio fa per te?</button>
+      </div>
+      <p class="next" id="next"></p>
+    </div>
+    <p class="cap" id="cap" aria-live="off"></p>
+    <button class="scrolldown" type="button" data-scroll="globo" aria-label="Scorri giù"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 9l6 6 6-6"/></svg></button>
+  </section>
+
+  <section class="globo band" id="globo">
+    <div class="wrap g2">
+      <div class="gtext">
+        <h2>Da dove parti?</h2>
+        <p class="hand">gira il mappamondo, tocca una meta</p>
+        <p>I compagni di viaggio arrivano da tutta Italia: ci si ritrova all'aeroporto di arrivo. Scegli la tua città e guarda le rotte.</p>
+        <label class="sel"><span>Parto da</span><select id="citta"></select></label>
+        <div class="dest" id="dest"></div>
+        <button class="btn ghost" type="button" id="portami">Portami via!</button>
+      </div>
+      <div class="gbox"><canvas id="globe" aria-label="Mappamondo con le rotte dall'Italia alle mete dei viaggi" role="img"></canvas><p class="ghint" id="ghint">trascina per girare</p></div>
+    </div>
+  </section>
+
+  <section class="viaggi band" id="viaggi">
+    <div class="wrap">
+      <h2>I viaggi del 2027</h2>
+      <p class="hand">scegli con il cuore, poi guarda i chilometri</p>
+      <div class="chips" id="filtri" role="group" aria-label="Filtra i viaggi"></div>
+      <div class="grid" id="cards"></div>
+    </div>
+  </section>
+
+  <section class="stagione band" id="stagione">
+    <div class="wrap">
+      <h2>La stagione, mese per mese</h2>
+      <p class="hand">da dove arriviamo, dove stiamo andando</p>
+    </div>
+    <div class="tlwrap scroll" id="tlwrap"><div class="tline" id="tline"></div></div>
+    <div class="wrap row tlbtn"><button class="btn sec sm" type="button" data-tl="-1" aria-label="Mesi precedenti">‹</button><button class="btn sec sm" type="button" data-tl="1" aria-label="Mesi successivi">›</button></div>
+  </section>
+
+  <section class="quizband band" id="quizband">
+    <div class="wrap qb">
+      <div class="qart" id="qart" aria-hidden="true"></div>
+      <div>
+        <h2>Non sai quale scegliere?</h2>
+        <p>Sei domande, trenta secondi. Ti dico quale viaggio ti somiglia di più (e quale ti somiglia un po' meno).</p>
+        <button class="btn" type="button" data-go="quiz">Fai il quiz</button>
+        <p class="small mute" id="qlast"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="come band" id="come">
+    <div class="wrap">
+      <h2>Come viaggiamo</h2>
+      <p class="hand">quattro regole, poche eccezioni</p>
+      <div class="rules" id="rules"></div>
+    </div>
+  </section>
+
+  <section class="saghe band" id="saghe">
+    <div class="wrap g2">
+      <div>
+        <h2>Ogni posto ha una storia</h2>
+        <p class="hand">troll, vichinghi, fuorilegge e ghiacciai</p>
+        <p>Prima di partire, nell'app del viaggio si sfoglia il Libro delle saghe: un capitolo per ogni luogo, da leggere la sera prima. Eccone una, a caso.</p>
+        <button class="btn sec" type="button" id="altra">Un'altra storia</button>
+      </div>
+      <article class="pagina" id="pagina" aria-live="polite"></article>
+    </div>
+  </section>
+
+  <section class="chi band" id="chi-sono">
+    <div class="wrap g2">
+      <div class="io"><img src="img/logo.png" alt="Il simbolo dei viaggi: un ragazzo con il cappello da renna che guarda l'aurora" width="220" height="220"></div>
+      <div>
+        <h2>Chi sono</h2>
+        <div id="bio"></div>
+        <div class="nums" id="nums"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta band">
+    <div class="wrap">
+      <h2>Ti è venuta voglia di partire?</h2>
+      <p>Scrivimi: ti racconto il viaggio, le date e come funziona. Senza impegno.</p>
+      <button class="btn" type="button" data-interesse="">Mi interessa</button>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p><b>I viaggi di Daniele</b> · Palermo</p>
+      <p class="small mute">Non sono un'agenzia di viaggi: progetto gli itinerari e cerco compagni di viaggio. Date, programmi e condizioni di ogni partenza si concordano insieme e possono cambiare. L'aurora, il meteo e le strade di montagna non si possono garantire.</p>
+      <p class="small mute" id="crediti"></p>
+    </div>
+  </footer>
+</main>
+
+<div class="view" id="trip" hidden></div>
+<div class="view quiz" id="quiz" hidden></div>
+<div class="sheet" id="sheet" hidden></div>
+
+<script src="data/globo-dati.js"></script>
+<script src="data/viaggi.js"></script>
+<script src="data/extra.js"></script>
+<script src="art.js"></script>
+<script src="globe.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
