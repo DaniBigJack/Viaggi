@@ -720,15 +720,33 @@
       if (beginTurn(-1, ni, true)) endTurn(true);
     }
   }
-  // inclinare il libro chiuso: gira volentieri ma rallenta verso i bordi e non mostra mai il retro (Safari lo disegnerebbe male)
+  // inclinare il libro chiuso: si gira tutto, anche di spalle. Il lato che non si vede viene spento (Safari lo disegnerebbe in trasparenza)
   const soft = (v, lo, hi) => v < 0 ? -lo * Math.tanh(-v / lo) : hi * Math.tanh(v / hi);
+  const REST = { rx: 15, ry: 32 }, tilt = { rx: 15, ry: 32 }; let tiltRaf = 0;
+  function setTilt(rx, ry) {
+    tilt.rx = rx; tilt.ry = ry; const b = $b('.bk-book'); if (!b) return;
+    b.style.transform = `rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) rotateZ(-3deg) scale(var(--cs))`;
+    const r = Math.PI / 180, back = Math.cos(rx * r) * Math.cos(ry * r) < 0;   // il dorso della copertina guarda verso di noi?
+    if (bk.classList.contains('showback') !== back) bk.classList.toggle('showback', back);
+  }
+  function tiltHome() {   // rilasciato, il libro torna a posto per la strada più corta
+    cancelAnimationFrame(tiltRaf); if (!bk) return;
+    const rx0 = tilt.rx, ry0 = REST.ry + ((((tilt.ry - REST.ry) % 360) + 540) % 360 - 180), t0 = performance.now(), ms = 700;
+    const step = now => {
+      if (!bk) return; const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      setTilt(rx0 + (REST.rx - rx0) * e, ry0 + (REST.ry - ry0) * e);
+      if (k < 1) { tiltRaf = requestAnimationFrame(step); return; }
+      tiltRaf = 0; bk.classList.remove('grab', 'showback'); $b('.bk-book').style.transform = ''; tilt.rx = REST.rx; tilt.ry = REST.ry;
+    };
+    tiltRaf = requestAnimationFrame(step);
+  }
   function calmBob() {   // ferma il tomo che galleggia portandolo piano in posizione, senza salti
     const b = $b('.bk-bob'); if (!b || !b.animate) return;
     const tf = getComputedStyle(b).transform; if (!tf || tf === 'none') return;
     b.animate([{ transform: tf }, { transform: 'none' }], { duration: 450, easing: 'ease-out' });
   }
   const moving = ms => { bk.classList.add('moving'); clearTimeout(bk._mv); bk._mv = setTimeout(() => bk && bk.classList.remove('moving'), ms); };
-  const openCover = () => { if (!bk || !bk.classList.contains('closed')) return; busy = true; moving(2400); calmBob(); bk.classList.remove('closed'); bk.classList.add('open'); layout(); setNav(); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setTimeout(() => { busy = false; ensureSheets(); setNav(); }, reduced() ? 10 : 2400); };
+  const openCover = () => { if (!bk || !bk.classList.contains('closed') || tiltRaf) return; busy = true; moving(2400); calmBob(); bk.classList.remove('closed'); bk.classList.add('open'); layout(); setNav(); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setTimeout(() => { busy = false; ensureSheets(); setNav(); }, reduced() ? 10 : 2400); };
   const closeCover = () => { if (!bk || busy || bk.classList.contains('closed')) return; busy = true; moving(2300); bk.classList.remove('open', 'showleft'); bk.classList.add('closed'); layout(); setNav(); sfx('cover'); setTimeout(() => { busy = false; }, reduced() ? 10 : 1900); };
 
   // ——— musica del libro: un tema composto apposta (tools/musica-saga.py), nordico o mediterraneo; si spegne dalla barra ———
@@ -786,7 +804,7 @@
     bk.innerHTML = `<div class="bk-desk">${desk()}</div>
       <div class="bk-bar"><button type="button" data-x aria-label="Torna all'app">×</button><span class="t">${esc(T.titolo)}</span><button type="button" class="txt" data-stile aria-label="Cambia stile del tomo">${paletteIcon}<span class="bk-lb">${STILI[stile()]}</span></button><button type="button" class="txt" data-mus aria-pressed="${musOn()}" aria-label="Musica">${noteIcon(musOn())}</button><button type="button" class="txt when-open" data-mappa aria-label="Carta del viaggio"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13"/></svg><span class="bk-lb">Mappa</span></button><button type="button" class="txt when-open" data-go="0" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="bk-lb">Indice</span></button><button type="button" class="txt when-open" data-shut aria-label="Chiudi il libro">${bookIcon}<span class="bk-lb">Chiudi</span></button></div>
       <div class="bk-wrap"><div class="bk-runes" aria-hidden="true">${ring(stile())}</div><div class="bk-float"><div class="bk-bob"><div class="bk-book">
-        <div class="bk-back"></div><div class="bk-tedge"></div><div class="bk-bedge"></div><div class="bk-pedge"></div><div class="bk-stack"></div>
+        <div class="bk-back"><div class="bd"><i class="fr"></i>${logoSVG('rgba(0,0,0,.55)', 'rgba(0,0,0,.38)', 'logo bkl')}<div class="bdt">${carve(T.titolo, { size: 15, w: 260, color: 'rgba(0,0,0,.62)', hi: 'rgba(255,255,255,.2)', sw: 1.6 })}</div></div></div><div class="bk-tedge"></div><div class="bk-bedge"></div><div class="bk-pedge"></div><div class="bk-stack"></div>
         <div class="bk-fold" hidden></div><div class="bk-foldl" hidden></div>
         <div class="bk-ribbon"></div>
         <div class="bk-cover" role="button" tabindex="0" aria-label="Apri il libro">
@@ -829,13 +847,13 @@
     cancelAnimationFrame(glide);
     if (!bk || e.button > 0) return;
     g = { x0: e.clientX, y0: e.clientY, t0: performance.now(), id: e.pointerId, mode: null, w: $b('.bk-float').getBoundingClientRect().width, onBtn: !!e.target.closest('button,a') };
-    if (bk.classList.contains('closed')) g.mode = 'tilt';
+    if (bk.classList.contains('closed')) { g.mode = 'tilt'; if (tiltRaf) { cancelAnimationFrame(tiltRaf); tiltRaf = 0; } g.rx0 = tilt.rx; g.ry0 = tilt.ry; }
   }
   function onMove(e) {
     if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (g.mode === 'tilt') {
-      if (Math.hypot(dx, dy) > 6) { if (!bk.classList.contains('grab')) calmBob(); bk.classList.add('grab'); g.moved = true; $b('.bk-book').style.transform = `rotateX(${(15 + soft(-dy * .25, 26, 26)).toFixed(1)}deg) rotateY(${(30 + soft(dx * .35, 48, 40)).toFixed(1)}deg) rotateZ(-3deg) scale(var(--cs))`; }
+      if (Math.hypot(dx, dy) > 6) { if (!bk.classList.contains('grab')) { calmBob(); try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} } bk.classList.add('grab'); g.moved = true; setTilt(soft(g.rx0 - dy * .3, 75, 75), g.ry0 + dx * .45); }
       return;
     }
     if (g.mode === null) {
@@ -864,8 +882,7 @@
     if (!g || e.pointerId !== g.id) return;
     const gg = g; g = null;
     if (gg.mode === 'tilt') {
-      const book = $b('.bk-book'); requestAnimationFrame(() => { bk && bk.classList.remove('grab'); book.style.transform = ''; });
-      if (!gg.moved) openCover();
+      if (gg.moved) tiltHome(); else if (bk.classList.contains('grab')) { tiltHome(); } else openCover();
       return;
     }
     if (gg.mode === 'scroll') {   // lo slancio: la pagina continua a scorrere e rallenta piano
@@ -884,7 +901,7 @@
       if (x > .78) step(1); else if (x < .16) step(-1);
     }
   }
-  function onCancel() { if (g && g.mode === 'turn' && turn) endTurn(false); if (g && g.mode === 'tilt' && bk) { bk.classList.remove('grab'); $b('.bk-book').style.transform = ''; } g = null; }
+  function onCancel() { if (g && g.mode === 'turn' && turn) endTurn(false); if (g && g.mode === 'tilt' && bk && bk.classList.contains('grab')) tiltHome(); g = null; }
   function onKey(e) {
     if (!bk) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
