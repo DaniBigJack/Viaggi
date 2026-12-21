@@ -298,17 +298,20 @@
   // Aurora: tende di luce che ondeggiano piano (di notte sul cielo scuro, di giorno in colori tenui)
   let auroraRaf = 0;
   function aurora() {   // cielo artico sempre notturno: tende di luce disegnate in piccolo (sfumano da sole) sopra stelle e montagne
-    const cv = bgLayer().querySelector('canvas'), c = cv.getContext('2d'), lo = document.createElement('canvas'), l = lo.getContext('2d');
+    const cv = bgLayer().querySelector('canvas'), c = cv.getContext('2d'), lo = document.createElement('canvas'), l = lo.getContext('2d'), h1 = document.createElement('canvas'), h2 = document.createElement('canvas'), x1 = h1.getContext('2d'), x2 = h2.getContext('2d'), sm = document.createElement('canvas'), xs = sm.getContext('2d');
     let W = 0, H = 0, dpr = 1, last = 0, lw = 0, lh = 0, ridge = null;
     const calm = reduced(), stars = Array.from({ length: 170 }, (_, i) => { const a = Math.sin(i * 12.9898) * 43758.5453, b = Math.sin(i * 78.233) * 12543.17; return [a - Math.floor(a), (b - Math.floor(b)) * .82, i % 11 === 0 ? 1.7 : i % 3 ? .8 : 1.15, i * 1.7]; });
     const size = () => {
       dpr = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
-      lw = Math.max(80, Math.round(W / 4)); lh = Math.max(120, Math.round(H / 4)); lo.width = lw; lo.height = lh;
+      // una colonna ogni 2 px circa (anche sul telefono, dove prima erano 4 e si vedevano i quadretti), proporzioni dello schermo
+      lw = Math.round(Math.min(420, Math.max(160, W / 2))); lh = Math.max(60, Math.round(H * lw / W)); lo.width = lw; lo.height = lh;
+      sm.width = lw; sm.height = lh; h1.width = Math.ceil(lw / 2); h1.height = Math.ceil(lh / 2); h2.width = Math.ceil(lw / 4); h2.height = Math.ceil(lh / 4);
       const m = (y, a, f, ph) => { const pts = []; for (let x = 0; x <= W + 8; x += 8) pts.push([x, H * y - (Math.abs(Math.sin(x / W * f + ph)) * .6 + Math.sin(x / W * f * 2.7 + ph * 2) * .25 + Math.sin(x / W * 23 + ph) * .04) * H * a]); return pts; };
       ridge = [m(.9, .16, 3.1, 1.2), m(.96, .11, 4.3, 3.7)];
     };
     size(); addEventListener('resize', size);
     // tre tende: altezza del bordo basso, ondeggiare, lunghezza dei raggi, fase, velocità, forza
+    const SM = [[0, 0], [0, -2], [0, 2], [0, -4], [0, 4], [-1, -1], [1, 1], [0, -6]];
     const CUR = [[.36, .05, .24, 0, 1, 1], [.24, .035, .16, 2.3, 1.35, .7], [.5, .03, .12, 4.1, .8, .5]];
     const frame = t => {
       if (!root.classList.contains('bg-aurora')) { auroraRaf = 0; return; }
@@ -335,8 +338,15 @@
           l.globalAlpha = Math.min(1, k * a0); l.fillRect(x, yb - hh, 1, hh + lh * .012);
         }
       }
-      c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.globalAlpha = .85; c.drawImage(lo, 0, 0, W, H);
-      c.globalAlpha = .35; c.filter = 'blur(6px)'; c.drawImage(lo, 0, 0, W, H); c.filter = 'none';
+      // alone morbido senza il filtro blur (Safari su iPhone non lo applica alle canvas): si rimpicciolisce due volte e si riallarga
+      // ammorbidisce le punte dei raggi (in verticale soprattutto), così niente gradini: media di copie spostate
+      xs.globalCompositeOperation = 'source-over'; xs.globalAlpha = 1; xs.clearRect(0, 0, lw, lh); xs.globalCompositeOperation = 'lighter';
+      for (const [dx, dy] of SM) { xs.globalAlpha = 1 / SM.length; xs.drawImage(lo, dx, dy); }
+      x1.globalCompositeOperation = x2.globalCompositeOperation = 'copy';
+      x1.drawImage(sm, 0, 0, h1.width, h1.height); x2.drawImage(h1, 0, 0, h2.width, h2.height);
+      c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+      c.globalAlpha = .8; c.drawImage(sm, 0, 0, W, H);
+      c.globalAlpha = .45; c.drawImage(h2, 0, 0, W, H);
       // montagne in controluce, con il bordo appena illuminato dall'aurora
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
       ridge.forEach((pts, i) => {
