@@ -49,8 +49,8 @@ html.esp-book #espbg canvas{display:none}
 .bk .bk-desk svg{display:block;width:100%;height:auto;overflow:visible}
 .bk .bk-ink{fill:none;stroke:#e6d2a4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
 .bk .bk-ink.thin{stroke-width:1.3;opacity:.48}
-.bk .bk-desk .flame{transform-box:fill-box;transform-origin:50% 100%;animation:espFlick 1.6s ease-in-out infinite alternate}
-.bk .bk-desk .glow{animation:espGlow 2.2s ease-in-out infinite alternate}
+.bk .bk-desk .flame{transform-box:fill-box;transform-origin:50% 100%;animation:espFlick 1.6s steps(7) infinite alternate}
+.bk .bk-desk .glow{animation:espGlow 2.2s steps(5) infinite alternate}
 @keyframes espFlick{0%{transform:scale(1,1) rotate(-3deg)}50%{transform:scale(.9,1.1) rotate(2deg)}100%{transform:scale(1.05,.94) rotate(-1deg)}}
 @keyframes espGlow{from{opacity:.5}to{opacity:.9}}
 
@@ -97,7 +97,7 @@ html.esp-book #espbg canvas{display:none}
 .bk .bk-tedge,.bk .bk-bedge{left:2px;right:2px;height:calc(var(--T) - 5px);transform-origin:center top;background-image:repeating-linear-gradient(180deg,rgba(120,80,30,.25) 0 1px,transparent 1px 3px),linear-gradient(90deg,#c9ad74,#eedfbc 30%,#d8c08c)}
 .bk .bk-tedge{top:3px;transform:translateZ(calc(var(--T) / 2 - 2px)) rotateX(-90deg)}
 .bk .bk-bedge{top:calc(100% - 3px);transform:translateZ(calc(var(--T) / 2 - 2px)) rotateX(-90deg)}
-.bk .bk-stack{top:3px;bottom:-5px;right:calc(-1 * var(--sw,8px));width:var(--sw,8px);border-radius:0 3px 3px 0;transform:translateZ(calc(var(--T) / 2 - 1px));background:repeating-linear-gradient(90deg,#efe0bd 0 1px,#c9b080 1px 2px);box-shadow:inset -1px 0 2px rgba(0,0,0,.25);transition:width .5s,right .5s,opacity .4s}
+.bk .bk-stack{top:3px;bottom:-5px;right:-24px;width:24px;border-radius:0 3px 3px 0;transform-origin:0 50%;transform:translateZ(calc(var(--T) / 2 - 1px)) scaleX(var(--k,.35));background:repeating-linear-gradient(90deg,#efe0bd 0 1px,#c9b080 1px 2px);box-shadow:inset -1px 0 2px rgba(0,0,0,.25);transition:transform .5s,opacity .4s}
 .bk.closed .bk-stack{opacity:0}
 .bk .bk-ribbon{right:30px;top:40%;width:13px;height:calc(60% + 36px);transform:translateZ(calc(var(--T) / 2 - 3px));background:linear-gradient(90deg,#6a100c,#b02a1c 45%,#7a160e);clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 9px),0 100%);transition:opacity .4s}
 /* ciò che si muove sta su un suo livello: il telefono lo sposta senza ridisegnarlo */
@@ -113,8 +113,8 @@ html.esp-book #espbg canvas{display:none}
 .bk .thru{position:absolute;inset:0;transform:scaleX(-1);opacity:.11;filter:grayscale(1);pointer-events:none;overflow:hidden}
 .bk .bk-sc{position:absolute;inset:0;overflow:hidden;overscroll-behavior:contain;padding:16px 22px 26px 30px;font:17.5px/1.55 Fell,Georgia,serif;touch-action:none;scrollbar-width:none}
 .bk .bk-sc::-webkit-scrollbar{display:none}
-.bk .bk-sheet.cur .front::after{content:"";position:absolute;right:0;bottom:0;width:30px;height:30px;pointer-events:none;background:linear-gradient(135deg,transparent 50%,#d9c39a 50%,#efe2c4 70%,#cfb68a);border-radius:0 0 8px 0;box-shadow:-2px -2px 5px rgba(0,0,0,.16);animation:espCurl 3.2s ease-in-out 1.5s infinite}
-@keyframes espCurl{0%,80%,100%{width:30px;height:30px}88%{width:44px;height:44px}}
+.bk .bk-sheet.cur .front::after{content:"";transform-origin:100% 100%;position:absolute;right:0;bottom:0;width:30px;height:30px;pointer-events:none;background:linear-gradient(135deg,transparent 50%,#d9c39a 50%,#efe2c4 70%,#cfb68a);border-radius:0 0 8px 0;box-shadow:-2px -2px 5px rgba(0,0,0,.16);animation:espCurl 3.2s ease-in-out 1.5s infinite}
+@keyframes espCurl{0%,80%,100%{transform:scale(1)}88%{transform:scale(1.47)}}
 .bk .fx{position:absolute;inset:0;pointer-events:none;opacity:0}
 .bk .bk-face.front .fx{background:linear-gradient(90deg,rgba(0,0,0,.05),rgba(40,20,5,.55))}
 .bk .bk-face.back .fx{background:linear-gradient(270deg,rgba(0,0,0,.05),rgba(40,20,5,.5))}
@@ -308,23 +308,16 @@ html[data-theme=light].bg-aurora #espbg .shoot{display:none}
 @keyframes espTw{from{opacity:.35}to{opacity:1}}
 .bk .bk-desk .dk-whale,.bk .bk-desk .dk-volcano,.bk .bk-desk .dk-lighthouse{transform-origin:50% 60%;animation:espBob2 8s ease-in-out infinite alternate}
 @keyframes espBob2{from{transform:translateY(0)}to{transform:translateY(-4px)}}
-.bk .bk-desk .route{animation:espMarch 3s linear infinite}
 @keyframes espMarch{to{stroke-dashoffset:-22}}
-.bk .bk-desk .smoke path{fill:none;stroke:rgba(235,225,210,.5);stroke-width:2;stroke-linecap:round;opacity:0;transform-box:fill-box;transform-origin:50% 100%;animation:espSmoke 6s ease-out infinite}
-.bk .bk-desk .smoke path:nth-child(2){animation-delay:-2s}.bk .bk-desk .smoke path:nth-child(3){animation-delay:-4s}
-@keyframes espSmoke{0%{opacity:0;transform:translateY(6px) scaleX(.6)}25%{opacity:.55}100%{opacity:0;transform:translateY(-26px) scaleX(1.5)}}
-.bk .bk-desk .moth{transform-box:view-box;transform-origin:45px 32px;animation:espMoth 22s linear infinite}
-.bk .bk-desk .moth .mb{transform:translate(45px,-6px);fill:rgba(225,205,170,.9)}
-.bk .bk-desk .moth .w{transform-box:fill-box;transform-origin:50% 100%;animation:espWing .12s ease-in-out infinite alternate}
-@keyframes espWing{to{transform:scaleY(.35)}}
 @keyframes espMoth{0%{transform:rotate(0);opacity:0}6%{opacity:1}40%{transform:rotate(900deg);opacity:1}46%,100%{transform:rotate(1000deg);opacity:0}}
 .bk .bk-desk .dk-ship,.bk .bk-desk .dk-boat,.bk .bk-desk .dk-compass,.bk .bk-desk .dk-quill,.bk .bk-desk .dk-whale,.bk .bk-desk .dk-volcano,.bk .bk-desk .dk-lighthouse{will-change:transform}
-.bk.moving .bk-desk .dk,.bk.moving .bk-desk .smoke path,.bk.moving .bk-desk .moth,.bk.moving .bk-desk .moth .w,.bk.moving .bk-desk .route,.bk.turning .bk-desk .smoke path,.bk.turning .bk-desk .moth,.bk.turning .bk-desk .moth .w,.bk.turning .bk-desk .route{animation-play-state:paused}
+.bk.moving .bk-desk .dk,.bk.moving .bk-desk .smk,.bk.moving .bk-desk .mothw,.bk.moving .bk-desk .moths,.bk.moving .bk-desk .route,.bk.turning .bk-desk .route{animation-play-state:paused}
 /* polvere d'oro all'apertura */
 .bk .bk-dust{position:absolute;inset:0;pointer-events:none;z-index:3}
 .bk .bk-dust i{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff0c4;box-shadow:0 0 8px 3px rgba(255,200,110,.75);opacity:0;animation:espDust 2.2s cubic-bezier(.15,.7,.3,1) both;will-change:transform,opacity}
 @keyframes espDust{0%{opacity:0;transform:translate(0,0) scale(var(--s))}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(calc(var(--s) * .4))}}
-@media(prefers-reduced-motion:reduce){html #espbg .s,#espbg .fx,#espdoodle path,.bk .bk-desk .dk,.bk .bk-desk .smoke,.bk .bk-desk .moth,.bk .bk-desk .route{animation:none!important}#espbg .fx,.bk .bk-desk .moth,.bk .bk-desk .smoke{display:none}#espdoodle path{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){html #espbg .s,#espbg .fx,#espdoodle path,.bk .bk-desk .dk,.bk .bk-desk .smk,.bk .bk-desk .mothw,.bk .bk-desk .route{animation:none!important}#espbg .fx,.bk .bk-desk .mothw,.bk .bk-desk .smk{display:none}#espdoodle path{stroke-dashoffset:0}}
+
 
 /* Safari (iPhone): i fogli sotto la copertina chiusa non si disegnano, così inclinando il libro non traspaiono;
    e tutto ciò che sta dentro una pagina rispetta il lato nascosto del foglio (niente sfarfallii né pagine che si vedono in trasparenza) */
@@ -343,3 +336,19 @@ html[data-theme=light].bg-aurora #espbg .shoot{display:none}
 .bk .bk-back .logo.bkl{width:min(28vw,120px);height:auto;filter:drop-shadow(0 1px 0 rgba(255,255,255,.12))}
 .bk .bk-back .bdt{width:min(60%,260px)}
 .bk .bk-back .bdt svg{display:block;width:100%;height:auto}
+
+/* mentre una pagina gira, le decorazioni si fermano un istante: tutta la potenza va al foglio */
+.bk.turning .bk-desk .flame,.bk.turning .bk-desk .glow,.bk.turning .bk-runes .rn,.bk.turning .bk-light .lt,.bk.turning .bk-light b{animation-play-state:paused}
+
+/* con il libro aperto l'app sotto è nascosta: le sue animazioni si fermano (altrimenti il telefono continua a disegnarle) */
+html.esp-book main *,html.esp-book header *,html.esp-book nav.tabs *{animation-play-state:paused!important}
+
+/* fumo e falena: livelli a sé sopra il disegno della candela */
+.bk .bk-desk .dkw .smk,.bk .bk-desk .dkw .mothw{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.bk .bk-desk .dkw .smk{fill:none;stroke:rgba(235,225,210,.5);stroke-width:2;stroke-linecap:round;opacity:0;animation:espSmoke 6s ease-out infinite;will-change:transform,opacity}
+.bk .bk-desk .dkw .smk.s1{animation-delay:-2s}.bk .bk-desk .dkw .smk.s2{animation-delay:-4s}
+@keyframes espSmoke{0%{opacity:0;transform:translateY(6px) scaleX(.6)}25%{opacity:.55}100%{opacity:0;transform:translateY(-26px) scaleX(1.5)}}
+.bk .bk-desk .dkw .mothw{animation:espMoth 22s linear infinite;will-change:transform,opacity}
+.bk .bk-desk .dkw .moths{width:100%;height:100%;overflow:visible;fill:rgba(225,205,170,.9);animation:espWing .12s ease-in-out infinite alternate;will-change:transform}
+@keyframes espWing{to{transform:scaleY(.4)}}
+.bk.turning .bk-desk .smk,.bk.turning .bk-desk .mothw,.bk.turning .bk-desk .moths{animation-play-state:paused}

@@ -410,11 +410,11 @@
   const SET = { no: ['compass', 'candle', 'ship', 'quill', 'map', 'whale', 'stars'], is: ['compass', 'candle', 'ship', 'quill', 'map', 'volcano', 'stars'], hr: ['compass', 'candle', 'boat', 'quill', 'map', 'lighthouse', 'stars'] }[REG];
   const POS = ['top:62px;left:-40px;width:150px;transform:rotate(-12deg)', 'top:50px;right:-4px;width:84px', 'bottom:70px;right:-30px;width:200px;transform:rotate(6deg)', 'bottom:84px;left:-26px;width:124px;transform:rotate(-8deg)',
     'bottom:150px;left:20%;width:200px;transform:rotate(-7deg)', 'top:48%;right:-60px;width:160px;transform:rotate(-82deg)', 'top:74px;left:40%;width:130px'];
-  const EXTRA = {   // piccole vite sul tavolo: fumo e una falena per la candela
-    candle: `<g class="smoke"><path d="M45 10C39 0 51 -10 45 -22S39 -40 46 -52"/><path d="M45 10C51 -2 40 -12 46 -26S52 -42 44 -56"/><path d="M45 10C41 0 49 -8 44 -18S40 -34 47 -46"/></g>
-      <g class="moth"><g class="mb"><path d="M0 0C-7 -6 -11 -2 -9 3C-7 6 -3 4 0 1" class="w"/><path d="M0 0C7 -6 11 -2 9 3C7 6 3 4 0 1" class="w"/><path d="M0 -3V4" stroke="#3a2818" stroke-width="1.6"/></g></g>`
-  };
-  const desk = () => SET.map((k, i) => { const [w, h, b] = INK[k]; return `<div class="dkw" style="${POS[i]}"><svg class="dk dk-${k}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${b.replace('stroke-dasharray="6 5"', 'stroke-dasharray="6 5" class="route"')}${EXTRA[k] || ''}</svg></div>`; }).join('');
+  // fumo e falena della candela: livelli a sé, che la scheda grafica muove senza ridisegnare il tavolo
+  const SMOKE = ['M45 10C39 0 51 -10 45 -22S39 -40 46 -52', 'M45 10C51 -2 40 -12 46 -26S52 -42 44 -56', 'M45 10C41 0 49 -8 44 -18S40 -34 47 -46'];
+  const candleFx = (w, h) => SMOKE.map((d, i) => `<svg class="smk s${i}" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="transform-origin:50% ${(10 / h * 100).toFixed(1)}%"><path d="${d}"/></svg>`).join('')
+    + `<div class="mothw" style="transform-origin:${(45 / w * 100).toFixed(1)}% ${(32 / h * 100).toFixed(1)}%"><svg class="moths" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="transform-origin:50% ${(-6 / h * 100).toFixed(1)}%"><g transform="translate(45 -6)"><path d="M0 0C-7 -6 -11 -2 -9 3C-7 6 -3 4 0 1"/><path d="M0 0C7 -6 11 -2 9 3C7 6 3 4 0 1"/><path d="M0 -3V4" stroke="#3a2818" stroke-width="1.6"/></g></svg></div>`;
+  const desk = () => SET.map((k, i) => { const [w, h, b] = INK[k]; return `<div class="dkw" style="${POS[i]}"><svg class="dk dk-${k}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${b.replace('stroke-dasharray="6 5"', 'stroke-dasharray="6 5" class="route"')}</svg>${k === 'candle' ? candleFx(w, h) : ''}</div>`; }).join('');
   const emblem = (c = 'gold', st = STILE0) => {
     const g = c === 'gold' ? `<defs><linearGradient id="eg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="200" y2="200"><stop offset="0" style="stop-color:var(--M1,#fff0b8)"/><stop offset=".45" style="stop-color:var(--M2,#d6a24a)"/><stop offset=".7" style="stop-color:var(--M3,#9a6618)"/><stop offset="1" style="stop-color:var(--M2,#e9c46e)"/></linearGradient></defs>` : '';
     const col = c === 'gold' ? 'url(#eg)' : c;
@@ -687,7 +687,7 @@
     bk.querySelectorAll('.bk-runes .rn.on').forEach(x => x.classList.remove('on')); const rl = !bk.classList.contains('closed') && $b('.bk-runes .pl' + cur); rl && rl.classList.add('on');
     clearTimeout(readT); if (cur >= 1 && cur < LAST() && !bk.classList.contains('closed') && !isRead(cur)) { const at = cur; readT = setTimeout(() => { if (bk && cur === at && !turn && !bk.classList.contains('closed')) markRead(at); }, 6000); }
     $b('.pn').textContent = sl ? 'Carta del viaggio' : cur === 0 ? 'Indice' : cur === LAST() ? 'Fine' : `Capitolo ${ROMAN(cur)}`;
-    $b('.bk-stack').style.setProperty('--sw', (4 + 20 * (1 - cur / LAST())).toFixed(1) + 'px');
+    $b('.bk-stack').style.setProperty('--k', ((4 + 20 * (1 - cur / LAST())) / 24).toFixed(3));   // lo spessore delle pagine ancora da leggere
   }
 
   // ——— girare pagina: il foglio si solleva dal libro, ruota sulla cucitura e la sua ombra segue la piega ———
@@ -700,35 +700,47 @@
     busy = true;
     if (dir > 0) { const sc = curSc(), bsc = s.querySelector('.back .bk-sc'); if (sc && bsc) bsc.scrollTop = sc.scrollTop; }   // il retro mostra in trasparenza proprio la parte che si stava leggendo
     s.classList.add('turning'); s.classList.remove('cur'); bk.classList.add('turning');
-    turn = { dir, ni, s, jump, a: dir > 0 ? 0 : -180, from: dir > 0 ? 0 : -180, to: dir > 0 ? -180 : 0, ff: s.querySelector('.front .fx'), bf: s.querySelector('.back .fx'), fold: $b('.bk-fold'), foldl: $b('.bk-foldl'), w: $b('.bk-float').offsetWidth };
+    turn = { z0: parseFloat(getComputedStyle(bk).getPropertyValue('--T')) / 2 + 4 || 34, dir, ni, s, jump, a: dir > 0 ? 0 : -180, from: dir > 0 ? 0 : -180, to: dir > 0 ? -180 : 0, ff: s.querySelector('.front .fx'), bf: s.querySelector('.back .fx'), fold: $b('.bk-fold'), foldl: $b('.bk-foldl'), w: $b('.bk-float').offsetWidth };
     turn.fold.style.opacity = 0; turn.foldl.style.opacity = 0; turn.fold.hidden = turn.foldl.hidden = false;
     setAngle(turn.a); return true;
   }
+  function turnLook(t, a) {   // com'è il foglio che gira a un certo angolo: sollevamento, ombreggiature e ombra della piega
+    const p = -a / 180, lift = Math.sin(p * Math.PI), edge = Math.cos(a * Math.PI / 180) * t.w, z = t.z0;
+    return { s: `translateZ(${(z + 3 + lift * 26).toFixed(2)}px) rotateY(${a.toFixed(2)}deg)`, ff: Math.min(1, p * 1.6).toFixed(3), bf: Math.max(0, (1 - p) * 1.6).toFixed(3),
+      fold: `translateZ(${(z + 1).toFixed(1)}px) translateX(${Math.max(0, edge).toFixed(1)}px)`, fo: (p < .5 ? lift * .9 : 0).toFixed(3),
+      foldl: `translateZ(${(z + 1).toFixed(1)}px) translateX(${Math.min(0, edge).toFixed(1)}px)`, flo: (p > .5 ? lift * .9 : 0).toFixed(3) };
+  }
   function setAngle(a) {
-    const t = turn; t.a = a; const p = -a / 180, lift = Math.sin(p * Math.PI);
-    t.s.style.transform = `translateZ(calc(${Z0} + ${(3 + lift * 26).toFixed(2)}px)) rotateY(${a.toFixed(2)}deg)`;
-    t.ff.style.opacity = Math.min(1, p * 1.6).toFixed(3);
-    t.bf.style.opacity = Math.max(0, (1 - p) * 1.6).toFixed(3);
-    const edge = Math.cos(a * Math.PI / 180) * t.w;   // dove cade il bordo libero del foglio, visto dall'alto
-    t.fold.style.transform = `translateZ(calc(${Z0} + 1px)) translateX(${Math.max(0, edge).toFixed(1)}px)`; t.fold.style.opacity = (p < .5 ? lift * .9 : 0).toFixed(3);
-    t.foldl.style.transform = `translateZ(calc(${Z0} + 1px)) translateX(${Math.min(0, edge).toFixed(1)}px)`; t.foldl.style.opacity = (p > .5 ? lift * .9 : 0).toFixed(3);
+    const t = turn; t.a = a; const L = turnLook(t, a);
+    t.s.style.transform = L.s; t.ff.style.opacity = L.ff; t.bf.style.opacity = L.bf;
+    t.fold.style.transform = L.fold; t.fold.style.opacity = L.fo; t.foldl.style.transform = L.foldl; t.foldl.style.opacity = L.flo;
   }
   function endTurn(commit, fast) {
     const t = turn; if (!t) return;
-    const target = commit ? t.to : t.from, from = t.a, d = Math.abs(target - from), ms = reduced() ? 1 : (fast ? 140 : 260) + d * (fast ? 2 : 2.6), t0 = performance.now();
+    const target = commit ? t.to : t.from, from = t.a, d = Math.abs(target - from), ms = reduced() ? 1 : (fast ? 140 : 260) + d * (fast ? 2 : 2.6);
     const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // parte piano, accelera, si posa piano
     if (commit) sfx('page');
-    const step = now => {
-      const k = Math.min(1, (now - t0) / ms); setAngle(from + (target - from) * ease(k));
-      if (k < 1) return requestAnimationFrame(step);
+    const done = () => {
+      if (turn !== t) return;
       if (commit) cur = t.ni;
-      t.s.classList.remove('turning'); bk.classList.remove('turning'); t.fold.hidden = t.foldl.hidden = true;
-      turn = null; busy = false;
+      t.s.classList.remove('turning'); if (bk) bk.classList.remove('turning'); t.fold.hidden = t.foldl.hidden = true;
+      turn = null; busy = false; if (!bk) return;
       if (t.jump && commit) { sheets.forEach((x, i) => { if (i !== cur && (t.dir > 0 ? i > cur || x === t.s : i < cur)) { x.remove(); sheets.delete(i); } }); ensureSheets(true); }
       layout(true); setNav(); lsS(BM, cur);
       if (commit && navigator.vibrate) navigator.vibrate(8);
       setTimeout(() => idle(() => { if (bk && !turn) ensureSheets(); }), 250);
     };
+    if (ms > 30 && t.s.animate) {
+      const N = 24, K = { s: [], ff: [], bf: [], fold: [], foldl: [] };
+      for (let i = 0; i <= N; i++) { const L = turnLook(t, from + (target - from) * ease(i / N));
+        K.s.push({ transform: L.s }); K.ff.push({ opacity: L.ff }); K.bf.push({ opacity: L.bf }); K.fold.push({ transform: L.fold, opacity: L.fo }); K.foldl.push({ transform: L.foldl, opacity: L.flo }); }
+      const opt = { duration: ms, easing: 'linear', fill: 'forwards' };
+      const an = [t.s.animate(K.s, opt), t.ff.animate(K.ff, opt), t.bf.animate(K.bf, opt), t.fold.animate(K.fold, opt), t.foldl.animate(K.foldl, opt)];
+      an[0].finished.then(() => { setAngle(target); an.forEach(x => x.cancel()); done(); }, () => {});
+      return;
+    }
+    const t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / ms); setAngle(from + (target - from) * ease(k)); if (k < 1) requestAnimationFrame(step); else done(); };
     requestAnimationFrame(step);
   }
   // salti (indice ↔ capitolo): un foglio solo gira, e sotto c'è già la pagina di destinazione
