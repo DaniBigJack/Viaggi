@@ -12,11 +12,15 @@ html.bg-aurora #espbg canvas{display:block}
 html.bg-aurora #espbg .s{display:none}
 #espbg .wash{position:absolute;inset:0}
 html.bg-foto #espbg .wash{background:linear-gradient(180deg,light-dark(rgba(255,255,255,.28),rgba(10,18,24,.40)) 0,light-dark(rgba(255,255,255,.55),rgba(10,18,24,.6)) 40%,light-dark(rgba(255,255,255,.62),rgba(10,18,24,.66)) 100%)}
+/* Profilo e impostazioni: la foto resta solo come un'ombra sfocata dietro, così le scelte si leggono bene */
+html.bg-foto[data-espsec=info] #espbg .s{animation:none;filter:blur(14px) saturate(.7);transform:scale(1.08)}
+html.bg-foto[data-espsec=info] #espbg .wash{background:light-dark(rgba(250,252,253,.84),rgba(10,18,24,.84))}
 html.bg-disegno #espbg .wash{background:light-dark(rgba(255,255,255,.38),rgba(10,18,24,.5))}
 /* sopra le foto e i disegni le schede diventano di vetro smerigliato, così si legge tutto */
 html.bgfx{--card:light-dark(rgba(246,249,251,.86),rgba(18,30,38,.86));--line:light-dark(rgba(180,196,206,.7),rgba(60,80,92,.7))}
 html.bgfx .card,html.bgfx .board,html.bgfx .exp,html.bgfx .seg,html.bgfx .sc{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 html.bgfx main h2{text-shadow:0 1px 0 light-dark(rgba(255,255,255,.7),rgba(0,0,0,.5))}
+:root.bg-aurora,:root.bg-aurora[data-theme]{color-scheme:dark}
 html.bg-aurora main h2{text-shadow:0 1px 8px light-dark(rgba(255,255,255,.8),rgba(0,0,0,.6))}
 /* Diario: carta calda e quadretti a puntini, come un quaderno di viaggio */
 html.bg-diario{--bg:light-dark(#fbf5e9,#17140f);--card:light-dark(#f2e9d7,#241e17);--line:light-dark(#e3d7bf,#352c21)}
@@ -162,7 +166,7 @@ html.esp-book #espbg canvas{display:none}
 
 /* il logo: medaglione inciso sotto l'anno, sul dorso e timbrato sulla carta */
 .bk .bk-cover .logo.cv{width:50px;height:50px;margin-top:4px;opacity:.95}
-.bk .bk-spine .logo.sp{position:absolute;left:50%;bottom:5%;width:calc(var(--T) * .6);height:auto;transform:translateX(-50%)}
+.bk .bk-spine .sps{position:absolute;left:50%;bottom:8%;width:calc(var(--T) * .62);transform:translateX(-50%)}.bk .bk-spine .sps svg,.bk .bk-back .bks svg{display:block;width:100%;height:auto;overflow:visible}
 /* la carta del viaggio sul risguardo */
 .bk .tmap{position:absolute;inset:0}
 .bk .tm-img{position:absolute;inset:0;width:100%;height:100%;opacity:1;transition:opacity .6s}
@@ -288,14 +292,26 @@ html.bg-disegno #espbg .clouds,html.bg-disegno #espbg .birds{display:block}
 @keyframes espFlap{from{transform:scaleY(1)}to{transform:scaleY(.45)}}
 /* aurora: stelle cadenti, solo col cielo scuro */
 html.bg-aurora #espbg .shoot{display:block}
-html[data-theme=light].bg-aurora #espbg .shoot{display:none}
-@media(prefers-color-scheme:light){html:not([data-theme=dark]).bg-aurora #espbg .shoot{display:none}}
 #espbg .shoot i{position:absolute;top:6%;left:25%;width:130px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);transform:rotate(18deg);opacity:0;animation:espShoot 13s ease-in infinite;will-change:transform,opacity}
 @keyframes espShoot{0%{opacity:0;transform:rotate(18deg) translateX(0)}1%{opacity:1}6%{opacity:0;transform:rotate(18deg) translateX(260px)}100%{opacity:0;transform:rotate(18deg) translateX(260px)}}
 /* diario: il disegno nel margine si traccia da solo */
-#espdoodle{position:absolute;top:calc(env(safe-area-inset-top) + 112px);right:max(14px,calc(50% - 330px));width:min(22vw,96px);z-index:-1;pointer-events:none;opacity:.5}
-#espdoodle svg{display:block;width:100%;overflow:visible;fill:none;stroke:light-dark(#2a4f86,#8fb2e6);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-#espdoodle path{stroke-dasharray:1;stroke-dashoffset:1;animation:espDraw 2.6s ease-out .2s forwards}
+#espdoodle{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;--ink:light-dark(#2a4f86,#8fb2e6)}
+#espdoodle .rb{position:absolute;top:0;bottom:0;width:10px;left:3px;background:light-dark(rgba(42,79,134,.42),rgba(143,178,230,.32));-webkit-mask:var(--rm) 0 0/10px 104px repeat-y;mask:var(--rm) 0 0/10px 104px repeat-y}
+#espdoodle .rb.r{left:auto;right:3px;-webkit-mask-position:0 52px;mask-position:0 52px}
+#espdoodle b{position:absolute;display:block;width:clamp(140px,34vw,210px);opacity:.62}
+#espdoodle .s1{top:calc(env(safe-area-inset-top) + 18vh);left:max(-38px,calc(50% - 320px - 240px))}
+#espdoodle .s2{top:44vh;right:max(-38px,calc(50% - 320px - 240px))}
+#espdoodle .s3{top:66vh;left:max(-30px,calc(50% - 320px - 225px));opacity:.5}
+#espdoodle .s4{top:calc(env(safe-area-inset-top) + 12vh);right:max(-30px,calc(50% - 320px - 225px));opacity:.5}
+#espdoodle svg{display:block;width:100%;overflow:visible;fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#espdoodle .s1 svg{transform:rotate(-6deg)}#espdoodle .s2 svg{transform:rotate(5deg)}#espdoodle .s3 svg{transform:rotate(3deg)}#espdoodle .s4 svg{transform:rotate(-4deg)}
+#espdoodle .new path{stroke-dasharray:1;stroke-dashoffset:1;animation:espDraw 2.4s ease-out forwards}
+#espdoodle .new path:nth-child(3n+2){animation-delay:.35s}#espdoodle .new path:nth-child(3n){animation-delay:.7s}
+@media(min-width:1000px){#espdoodle b{opacity:.7}#espdoodle .rb{width:16px;left:max(3px,calc(50% - 320px - 60px));-webkit-mask-size:16px 166px;mask-size:16px 166px}#espdoodle .rb.r{right:max(3px,calc(50% - 320px - 60px));-webkit-mask-position:0 83px;mask-position:0 83px}}
+/* sul diario le schede sono un po' trasparenti, come carta sottile: gli schizzi sotto si intravedono */
+html.bg-diario main :is(.card,.board,.box,.day,.kpis div,.transfer,.news li,.gcard,.postcard,.wish,.meteo,.misc,.road,.priv,.passport,.nudge){background-color:color-mix(in srgb,var(--card) 80%,transparent)}
+html.esp-book #espdoodle{display:none}
+html.bg-diario .hero{background:transparent;color:var(--ink)}html.bg-diario .hero p{color:var(--mute)}html.bg-diario .hero .hi{color:var(--or2)}
 @keyframes espDraw{to{stroke-dashoffset:0}}
 /* ——— il tavolo del libro prende vita ——— */
 .bk .bk-desk .dk-ship,.bk .bk-desk .dk-boat{transform-origin:50% 85%;animation:espRock 6.5s ease-in-out infinite alternate}
@@ -316,7 +332,7 @@ html[data-theme=light].bg-aurora #espbg .shoot{display:none}
 .bk .bk-dust{position:absolute;inset:0;pointer-events:none;z-index:3}
 .bk .bk-dust i{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff0c4;box-shadow:0 0 8px 3px rgba(255,200,110,.75);opacity:0;animation:espDust 2.2s cubic-bezier(.15,.7,.3,1) both;will-change:transform,opacity}
 @keyframes espDust{0%{opacity:0;transform:translate(0,0) scale(var(--s))}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(calc(var(--s) * .4))}}
-@media(prefers-reduced-motion:reduce){html #espbg .s,#espbg .fx,#espdoodle path,.bk .bk-desk .dk,.bk .bk-desk .smk,.bk .bk-desk .mothw,.bk .bk-desk .route{animation:none!important}#espbg .fx,.bk .bk-desk .mothw,.bk .bk-desk .smk{display:none}#espdoodle path{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){html #espbg .s,#espbg .fx,#espdoodle path,.bk .bk-desk .dk,.bk .bk-desk .smk,.bk .bk-desk .mothw,.bk .bk-desk .route{animation:none!important}#espbg .fx,.bk .bk-desk .mothw,.bk .bk-desk .smk{display:none}#espdoodle path{stroke-dashoffset:0}#espdoodle .new path{animation:none;stroke-dashoffset:0}}
 
 
 /* Safari (iPhone): i fogli sotto la copertina chiusa non si disegnano, così inclinando il libro non traspaiono;
@@ -333,7 +349,7 @@ html[data-theme=light].bg-aurora #espbg .shoot{display:none}
 .bk.closed:not(.showback) .bk-back .bd{visibility:hidden}
 .bk .bk-back .bd{position:absolute;inset:0;transform:scaleX(-1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
 .bk .bk-back .fr{position:absolute;inset:22px;border-radius:4px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.32),inset 0 0 0 3px rgba(255,255,255,.07),inset 0 0 0 10px transparent,inset 0 0 0 11px rgba(0,0,0,.22),inset 0 0 0 12px rgba(255,255,255,.05)}
-.bk .bk-back .logo.bkl{width:min(28vw,120px);height:auto;filter:drop-shadow(0 1px 0 rgba(255,255,255,.12))}
+.bk .bk-back .bks{display:block;width:min(34vw,150px)}
 .bk .bk-back .bdt{width:min(60%,260px)}
 .bk .bk-back .bdt svg{display:block;width:100%;height:auto}
 

@@ -222,23 +222,67 @@
   const FX = `<div class="clouds"><i style="top:8%;animation-duration:95s;animation-delay:-20s;width:220px">${cloud}</i><i style="top:22%;animation-duration:130s;animation-delay:-80s;width:160px;opacity:.7">${cloud}</i><i style="top:40%;animation-duration:110s;animation-delay:-50s;width:260px;opacity:.5">${cloud}</i></div>
     <div class="birds"><i style="--y:16%">${bird}${bird}${bird}${bird}</i><i style="--y:30%;animation-delay:-14s;animation-duration:34s">${bird}${bird}${bird}</i></div>
     <div class="shoot"><i></i><i style="top:12%;left:70%;animation-delay:-9s;animation-duration:19s"></i></div>`;
-  // diario: un piccolo disegno a inchiostro che si disegna da solo nel margine, diverso per ogni sezione
-  const DOODLE = {
-    oggi: 'M20 70L50 30L80 70M35 50H65M10 80H90M50 30V14L62 20L50 26',
-    programma: 'M10 60C30 20 70 20 90 60M30 50l4 10M50 42v12M70 50l-4 10M20 80H80',
-    giochi: 'M30 30H70V70H30ZM42 42h.1M58 58h.1M58 42h.1M42 58h.1M50 50h.1',
-    spese: 'M50 20C30 20 22 34 50 46C78 58 70 76 50 76C34 76 28 66 28 60M50 12V84',
-    foto: 'M15 35H35L42 25H58L65 35H85V78H15ZM50 66a12 12 0 1 0 0-24a12 12 0 1 0 0 24',
-    scopri: 'M50 10L58 42L90 50L58 58L50 90L42 58L10 50L42 42Z',
-    info: 'M50 15a35 35 0 1 0 .1 0M50 42V70M50 30h.1'
+  // diario: schizzi a inchiostro sui lati della pagina (come in un taccuino di viaggio) e due colonne di rune nei margini.
+  // Ogni sezione ha i suoi due schizzi, che si disegnano da soli quando ci arrivi; gli altri due restano fissi per tutto il viaggio.
+  const dot = (x, y, r = 1.6) => `M${x - r},${y}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0`;
+  const waves = (y, n, x = 2, w = 16) => `M${x},${y}` + Array.from({ length: n }, () => `q${w / 2},-5 ${w},0`).join('');
+  const SKETCH = {
+    nave: ['M10,70Q60,92 108,66', 'M14,64Q60,76 104,60', 'M16,68Q60,82 104,64', 'M104,60Q114,48 108,36Q104,30 99,34Q97,38 101,40', 'M14,64Q6,54 12,44Q15,40 18,44',
+      [30, 68.5, 44, 71, 58, 71.5, 72, 70.5, 86, 67.5].reduce((a, v, k, A) => k % 2 ? a : a + dot(v, A[k + 1], 4), ''), 'M58,66L58,12', 'M32,17L84,17', 'M34,18Q29,40 36,58L80,58Q87,40 82,18',
+      'M46,18Q42,40 47,58M58,18L58,58M70,18Q74,40 69,58', 'M28,76L20,90M42,79L36,94M74,78L80,93M88,74L96,88', waves(98, 7), waves(108, 6, 10)],
+    monti: ['M2,80L28,40L40,56L58,24L76,52L88,40L118,80', 'M52,34L58,24L64,34Q61,31 58,35Q55,31 52,34', 'M23,48L28,40L33,48Q30,45 28,48Q26,45 23,48',
+      'M58,32L53,48M62,38L57,54M66,44L61,60M71,50L67,62M30,46L26,60M34,52L30,66M90,46L86,62M96,54L92,68M102,62L98,72', 'M6,86L114,86M16,92L56,92M70,92L104,92M30,98L80,98',
+      dot(96, 18, 8), 'M96,4L96,7M107,8L105,10M110,18L107,18M85,8L87,10M82,18L85,18', 'M14,22q4,-4 8,0q4,-4 8,0M34,14q3,-3 6,0q3,-3 6,0'],
+    bussola: [dot(60, 62, 42), dot(60, 62, 37), 'M60,16L66,56L106,62L66,68L60,108L54,68L14,62L54,56Z', 'M60,16L60,108M14,62L106,62',
+      'M60,62L80,42L68,58M60,62L80,82L64,70M60,62L40,82L52,66M60,62L40,40L56,54', dot(60, 62, 3), 'M56,10L56,2L64,10L64,2',
+      Array.from({ length: 24 }, (_, k) => { const a = k * Math.PI / 12, c = Math.cos(a), s = Math.sin(a), r = k % 2 ? 39 : 38; return `M${(60 + c * r).toFixed(1)},${(62 + s * r).toFixed(1)}L${(60 + c * 42).toFixed(1)},${(62 + s * 42).toFixed(1)}`; }).join('')],
+    chiesa: ['M30,110L90,110L90,80L30,80Z', 'M22,84L60,62L98,84', 'M40,66L80,66L80,54L40,54', 'M32,68L60,44L88,68', 'M50,48L70,48L70,38L50,38', 'M43,50L60,24L77,50', 'M60,24L60,8',
+      'M77,50Q85,44 83,38Q81,35 78,39M43,50Q35,44 37,38Q39,35 42,39M88,68Q96,62 94,56Q92,53 89,57M32,68Q24,62 26,56Q28,53 31,57', 'M54,110L54,94Q60,87 66,94L66,110',
+      'M30,76L37,73M41,72L48,69M72,69L79,72M83,73L90,76M38,92L38,102M82,92L82,102', 'M8,113Q60,118 112,113'],
+    geyser: ['M4,104Q60,94 116,104', 'M38,101Q60,88 82,101', 'M56,92Q51,62 57,34Q60,22 63,34Q69,62 64,92', 'M58,32q-15,-3 -13,-14q2,-11 15,-7q6,-11 17,-2q12,-2 10,10q9,8 -3,13q-9,6 -18,0',
+      'M42,52l-2,5M78,48l2,5M38,66l-3,3M82,64l3,3M48,40l-2,4', 'M6,30L18,12L26,24L32,18L44,34', 'M90,22l-3,-4M96,20l0,-5M102,22l3,-4'],
+    faro: ['M48,96L53,40L67,40L72,96Z', 'M50,80L70,80M51,66L69,66M52,52L68,52', 'M50,40L50,30L70,30L70,40', 'M50,30Q60,18 70,30', 'M60,19L60,13',
+      'M73,33L112,22M73,37L112,48M47,33L8,22M47,37L8,48', 'M28,102Q38,90 49,96L72,96Q84,88 96,102', waves(110, 7), 'M57,96L57,88Q60,84 63,88L63,96'],
+    borsa: ['M30,56Q12,80 22,100Q40,113 62,100Q72,80 54,56Z', 'M30,56Q42,63 54,56', 'M33,49L30,56M42,47L42,58M51,49L54,56', 'M37,62Q30,70 35,76',
+      'M72,102a14,5 0 1,0 28,0a14,5 0 1,0 -28,0M72,102L72,94M100,102L100,94M72,94a14,5 0 1,0 28,0a14,5 0 1,0 -28,0M72,94L72,86M100,94L100,86M72,86a14,5 0 1,0 28,0a14,5 0 1,0 -28,0',
+      'M90,83q-4,-3 -7,0q-3,3 0,6q3,3 7,0M80,85L87,85M80,87.5L87,87.5', dot(98, 40, 7), 'M96,37q-2,3 0,6', 'M84,28L88,32M90,23L92,29M101,24L100,30', 'M40,86q-5,-4 -9,0q-4,4 0,8q4,4 9,0M28,88L37,88M28,91.5L37,91.5'],
+    dadi: ['M30,50L66,50L66,86L30,86Z', 'M30,50L46,36L82,36L66,50', 'M66,86L82,72L82,36', [38, 58, 58, 58, 48, 68, 38, 78, 58, 78].reduce((a, v, k, A) => k % 2 ? a : a + dot(v, A[k + 1], 2), ''),
+      dot(56, 43, 2.2), dot(71, 52, 1.8) + dot(77, 66, 1.8), 'M84,94L101,87L107,104L90,110Z', dot(93, 97, 1.6) + dot(99, 102, 1.6),
+      'M14,110L34,110', 'M16,110Q18,100 22,96Q18,94 20,90L28,90Q30,94 26,96Q30,100 32,110', dot(24, 84, 5.5), 'M98,20l6,6M104,20l-6,6M10,30l5,5M15,30l-5,5'],
+    camera: ['M16,46L104,46Q110,46 110,52L110,92Q110,98 104,98L16,98Q10,98 10,92L10,52Q10,46 16,46Z', 'M40,46L46,36L74,36L80,46', dot(60, 72, 18), dot(60, 72, 12), dot(60, 72, 4),
+      'M88,53L100,53L100,59L88,59Z', 'M20,46L20,41L32,41L32,46', 'M10,58Q2,62 4,72', 'M53,66q4,-4 9,-2', 'M80,8L108,14L104,33L76,27Z', 'M80,24L88,18L92,22L99,15L104,28'],
+    piuma: ['M70,84L70,100Q70,108 80,108L100,108Q110,108 110,100L110,84Q110,78 102,78L78,78Q70,78 70,84Z', 'M80,78L80,70L100,70L100,78M77,70L103,70', 'M86,72Q62,40 18,8',
+      'M18,8Q40,13 52,29Q64,45 81,65', 'M18,8Q22,30 40,40Q58,50 77,68', 'M30,12L27,23M40,18L35,31M50,26L45,39M60,36L55,47M68,46L63,56', 'M76,92q6,4 12,0', waves(116, 3, 8, 20)],
+    mappa: ['M18,20L104,20L104,96Q104,104 96,104L18,104Q10,104 10,96L10,28Q10,20 18,20Z', 'M104,20Q113,22 109,31Q105,33 104,28',
+      Array.from({ length: 14 }, (_, k) => { const f = t => { const u = 1 - t; return [u * u * u * 20 + 3 * u * u * t * 40 + 3 * u * t * t * 60 + t * t * t * 88, u * u * u * 90 + 3 * u * u * t * 62 + 3 * u * t * t * 84 + t * t * t * 36]; }; const [a, b] = f(k / 14), [c, d] = f(k / 14 + .035); return `M${a.toFixed(1)},${b.toFixed(1)}L${c.toFixed(1)},${d.toFixed(1)}`; }).join(''),
+      'M86,28L96,38M96,28L86,38', 'M14,50Q30,44 34,36Q40,29 47,34', 'M68,98Q78,86 90,90Q100,92 100,84', 'M36,62L41,55L46,62M52,58L57,51L62,58', 'M86,64l0,8M82,68l8,0'],
+    balena: ['M60,72Q58,52 50,42Q36,31 18,35Q33,39 40,47Q50,57 54,68', 'M60,72Q62,52 70,42Q84,31 102,35Q87,39 80,47Q70,57 66,68', 'M54,68Q50,84 46,92M66,68Q70,84 74,92',
+      'M28,42l-2,8M92,42l2,8M42,46l-1,6M80,46l1,6', waves(94, 7), waves(104, 5, 20, 18)]
   };
+  const SKSET = { oggi: ['bussola', 'nave'], programma: ['mappa', 'nave'], mappa: ['mappa', 'bussola'], spese: ['borsa', 'piuma'], foto: ['camera', 'mappa'], giochi: ['dadi', 'nave'], scopri: ['balena', 'bussola'], info: ['piuma', 'mappa'] };
+  const SKREG = { no: 'chiesa', is: 'geyser', hr: 'faro' }[REG] || 'monti';
+  const skSVG = (k, cls) => `<svg class="sk ${cls}" viewBox="0 0 120 120">${SKETCH[k].map(d => `<path pathLength="1" d="${d}"/>`).join('')}</svg>`;
+  let runeMask = '';
   function doodle() {
     let d = document.getElementById('espdoodle');
     if (!root.classList.contains('bg-diario')) { if (d) d.remove(); return; }
-    if (!d) { d = document.createElement('div'); d.id = 'espdoodle'; d.setAttribute('aria-hidden', 'true'); document.body.prepend(d); }
-    const k = location.hash.slice(1) || 'oggi', path = DOODLE[k] || DOODLE.oggi;
-    if (d.dataset.k === k) return; d.dataset.k = k;
-    d.innerHTML = `<svg viewBox="0 0 100 100"><path pathLength="1" d="${path}"/></svg>`;
+    setTimeout(() => {   // dopo l'avvio: le rune usano il generatore del libro, definito più in basso
+      if (!root.classList.contains('bg-diario')) return;
+      d = document.getElementById('espdoodle');
+      if (!d) {
+        d = document.createElement('div'); d.id = 'espdoodle'; d.setAttribute('aria-hidden', 'true');
+        if (!runeMask) {
+          const st = stile(), g = Array.from({ length: 8 }, (_, k) => `<path transform="translate(10 ${14 + k * 26}) scale(.3)" d="${signD(st, 'm' + k)}"/>`).join('');
+          runeMask = svgURL(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="208" viewBox="0 0 20 208"><g fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${g}</g></svg>`);
+        }
+        d.style.setProperty('--rm', runeMask);
+        d.innerHTML = '<i class="rb l"></i><i class="rb r"></i><b class="s1"></b><b class="s2"></b><b class="s3">' + skSVG(SKREG, 'old') + '</b><b class="s4">' + skSVG('monti', 'old') + '</b>';
+        document.body.prepend(d);
+      }
+      const k = location.hash.slice(1) || 'oggi', set = SKSET[k] || SKSET.oggi;
+      if (d.dataset.k === k) return; d.dataset.k = k;
+      d.querySelector('.s1').innerHTML = skSVG(set[0], 'new'); d.querySelector('.s2').innerHTML = skSVG(set[1], 'new');
+    }, 0);
   }
   let layer = null;
   function bgLayer() {
@@ -253,37 +297,53 @@
   }
   // Aurora: tende di luce che ondeggiano piano (di notte sul cielo scuro, di giorno in colori tenui)
   let auroraRaf = 0;
-  function aurora() {
-    const cv = bgLayer().querySelector('canvas'), c = cv.getContext('2d'); let W = 0, H = 0, dpr = 1, last = 0;
-    const calm = reduced(), stars = Array.from({ length: 90 }, (_, i) => [((i * 97) % 100) / 100 + Math.sin(i) * .004, ((i * 61) % 100) / 100 * .7, i % 7 === 0 ? 1.8 : 1, i]);
-    const size = () => { dpr = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
+  function aurora() {   // cielo artico sempre notturno: tende di luce disegnate in piccolo (sfumano da sole) sopra stelle e montagne
+    const cv = bgLayer().querySelector('canvas'), c = cv.getContext('2d'), lo = document.createElement('canvas'), l = lo.getContext('2d');
+    let W = 0, H = 0, dpr = 1, last = 0, lw = 0, lh = 0, ridge = null;
+    const calm = reduced(), stars = Array.from({ length: 170 }, (_, i) => { const a = Math.sin(i * 12.9898) * 43758.5453, b = Math.sin(i * 78.233) * 12543.17; return [a - Math.floor(a), (b - Math.floor(b)) * .82, i % 11 === 0 ? 1.7 : i % 3 ? .8 : 1.15, i * 1.7]; });
+    const size = () => {
+      dpr = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+      lw = Math.max(80, Math.round(W / 4)); lh = Math.max(120, Math.round(H / 4)); lo.width = lw; lo.height = lh;
+      const m = (y, a, f, ph) => { const pts = []; for (let x = 0; x <= W + 8; x += 8) pts.push([x, H * y - (Math.abs(Math.sin(x / W * f + ph)) * .6 + Math.sin(x / W * f * 2.7 + ph * 2) * .25 + Math.sin(x / W * 23 + ph) * .04) * H * a]); return pts; };
+      ridge = [m(.9, .16, 3.1, 1.2), m(.96, .11, 4.3, 3.7)];
+    };
     size(); addEventListener('resize', size);
+    // tre tende: altezza del bordo basso, ondeggiare, lunghezza dei raggi, fase, velocità, forza
+    const CUR = [[.36, .05, .24, 0, 1, 1], [.24, .035, .16, 2.3, 1.35, .7], [.5, .03, .12, 4.1, .8, .5]];
     const frame = t => {
       if (!root.classList.contains('bg-aurora')) { auroraRaf = 0; return; }
       auroraRaf = requestAnimationFrame(frame);
       if (document.hidden || bk || (t - last < 45 && !calm)) return; last = t;   // con il libro aperto l'aurora si ferma
-      const dark = isDark(); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
       const sky = c.createLinearGradient(0, 0, 0, H);
-      if (dark) { sky.addColorStop(0, '#020a14'); sky.addColorStop(.5, '#08202f'); sky.addColorStop(1, '#0e171d'); }
-      else { sky.addColorStop(0, '#c7d3ef'); sky.addColorStop(.35, '#dfe8f5'); sky.addColorStop(.7, '#f4f7fb'); sky.addColorStop(1, '#ffffff'); }
+      sky.addColorStop(0, '#01050d'); sky.addColorStop(.45, '#04142a'); sky.addColorStop(.8, '#0a2a3c'); sky.addColorStop(1, '#0d3140');
       c.fillStyle = sky; c.fillRect(0, 0, W, H);
-      if (dark) for (const [x, y, r, ph] of stars) { c.globalAlpha = .3 + .35 * Math.sin(ph + t / 900); c.fillStyle = '#fff'; c.fillRect(x * W, y * H, r, r); }
-      c.globalCompositeOperation = dark ? 'lighter' : 'source-over';
-      const curtain = (y0, amp, len, ph, sp, alpha) => {
-        const base = x => H * y0 + Math.sin(x / W * 4.2 + t / (2600 * sp) + ph) * H * amp + Math.sin(x / W * 11 + t / (1500 * sp) + ph * 2) * H * amp * .35;
-        const g = c.createLinearGradient(0, H * (y0 - len), 0, H * (y0 + .04));
-        if (dark) { g.addColorStop(0, 'rgba(170,90,255,0)'); g.addColorStop(.35, 'rgba(190,90,255,.55)'); g.addColorStop(.7, 'rgba(70,255,170,.95)'); g.addColorStop(1, 'rgba(60,255,160,0)'); }
-        else { g.addColorStop(0, 'rgba(150,100,240,0)'); g.addColorStop(.35, 'rgba(140,95,235,.55)'); g.addColorStop(.7, 'rgba(30,190,140,.8)'); g.addColorStop(1, 'rgba(30,190,140,0)'); }
-        c.globalAlpha = alpha * (dark ? .6 : .68); c.fillStyle = g; c.beginPath();
-        c.moveTo(0, base(0) - H * len); for (let x = 0; x <= W + 10; x += 10) c.lineTo(x, base(x) - H * len * (.75 + .25 * Math.sin(x / W * 9 + t / 2200 + ph)));
-        for (let x = W + 10; x >= 0; x -= 10) c.lineTo(x, base(x) + H * .03); c.closePath(); c.fill();
-        for (let x = 0; x < W; x += 3) {
-          const k = Math.sin(x * .37 + ph * 3) * .5 + Math.sin(x * .071 + t / 700 + ph) * .5; if (k < .15) continue;
-          const yb = base(x), hh = H * len * (.55 + .45 * Math.sin(x * .053 + t / 1900 + ph));
-          c.globalAlpha = alpha * k * (dark ? .7 : .4); c.fillRect(x, yb + H * .02 - hh, 1.4, hh);
+      c.fillStyle = '#fff';
+      for (const [x, y, r, ph] of stars) { c.globalAlpha = .25 + .5 * (.5 + .5 * Math.sin(ph + t / (700 + ph * 9 % 600))); c.fillRect(x * W, y * H, r, r); }
+      // l'aurora in piccolo: ogni colonna è un raggio, verde e netto in basso, che sale sfumando nel viola
+      l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, lw, lh); l.globalCompositeOperation = 'lighter';
+      for (const [y0, amp, len, ph, sp, a0] of CUR) {
+        const top = lh * (y0 - len - amp * 2), bot = lh * (y0 + amp * 2), g = l.createLinearGradient(0, top, 0, bot);
+        g.addColorStop(0, 'rgba(120,40,200,0)'); g.addColorStop(.3, 'rgba(150,60,220,.35)'); g.addColorStop(.62, 'rgba(40,200,170,.7)'); g.addColorStop(.86, 'rgba(110,255,170,1)'); g.addColorStop(.93, 'rgba(200,255,220,.9)'); g.addColorStop(1, 'rgba(90,255,160,0)');
+        l.fillStyle = g;
+        for (let x = 0; x < lw; x++) {
+          const u = x / lw, ts = t / 1000 / sp;
+          const yb = lh * (y0 + Math.sin(u * 5.1 + ts * .55 + ph) * amp + Math.sin(u * 13 - ts * .8 + ph * 2) * amp * .35);
+          let k = .55 + .3 * Math.sin(u * 7 + ts * .9 + ph) + .25 * Math.sin(u * 29 - ts * 2.1 + ph * 3) + .2 * Math.sin(u * 61 + ts * 3.3);
+          k *= .6 + .4 * Math.sin(u * 2.3 - ts * .3 + ph * 1.7); if (k <= .05) continue;
+          const hh = lh * len * (.55 + .45 * Math.sin(u * 17 + ts * .7 + ph));
+          l.globalAlpha = Math.min(1, k * a0); l.fillRect(x, yb - hh, 1, hh + lh * .012);
         }
-      };
-      curtain(.34, .035, .22, 0, 1, .95); curtain(.22, .03, .15, 2.3, 1.3, .75); curtain(.52, .025, .14, 4.1, .8, .5);
+      }
+      c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true; c.globalAlpha = .85; c.drawImage(lo, 0, 0, W, H);
+      c.globalAlpha = .35; c.filter = 'blur(6px)'; c.drawImage(lo, 0, 0, W, H); c.filter = 'none';
+      // montagne in controluce, con il bordo appena illuminato dall'aurora
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      ridge.forEach((pts, i) => {
+        c.beginPath(); c.moveTo(0, H); pts.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(W, H); c.closePath();
+        c.fillStyle = i ? '#020a10' : '#06161f'; c.fill();
+        c.beginPath(); pts.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.strokeStyle = i ? 'rgba(90,220,170,.10)' : 'rgba(110,240,180,.16)'; c.lineWidth = 1; c.stroke();
+      });
       if (calm) { cancelAnimationFrame(auroraRaf); auroraRaf = 0; }
     };
     if (!auroraRaf) auroraRaf = requestAnimationFrame(frame);
@@ -312,7 +372,7 @@
     const v = lsG('sfondo2', 'semplice');
     BGS.forEach(([k]) => root.classList.toggle('bg-' + k, k === v && k !== 'semplice'));
     root.classList.toggle('bgfx', v === 'foto' || v === 'disegno' || v === 'aurora');
-    looseSoon(); doodle();
+    looseSoon(); doodle(); root.dataset.espsec = SECT[sect()];
     root.classList.remove('bgx');
     const n = sect();
     if (v === 'foto') showBg(`url(sfondi/${PHOTOS[n % PHOTOS.length]}-${innerWidth > innerHeight ? 'l' : 'p'}.webp)`);
@@ -501,6 +561,13 @@
   const coverFront = st => `<i class="shine"></i>${band(st, 't')}${band(st, 'b')}${band(st, 'l')}${band(st, 'r')}${corner('tl')}${corner('tr')}${corner('bl')}${corner('br')}${emblem('gold', st)}<div class="tt">${carve(COVER[0], { size: 26, w: 280, color: 'gold', hi: '#1a0c04', sw: 1.45 })}</div><p>${esc(COVER[1])}</p><div class="yr">${carve('MMXXVII', { size: 12, w: 100, color: 'gold', hi: '#1a0c04', sw: 1.4 })}</div>${logoSVG('var(--M2)', 'var(--G)', 'logo cv')}<div class="strap"><div class="clasp"></div></div>`;
   // ——— il logo (aurora, montagne, il pupazzo con le corna e la sciarpa), inciso nel metallo di ogni tomo ———
   let logoN = 0;
+  // dietro e sul dorso niente logo: un sigillo inciso a secco con la runa del viaggio e una corona di rune minori
+  const backSeal = st => {
+    const ring = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6 - Math.PI / 2; return `<path transform="translate(${P2(50 + Math.cos(a) * 37)} ${P2(50 + Math.sin(a) * 37)}) rotate(${P2(i * 30)}) scale(.2)" d="${signD(st, TID + ':r' + i)}"/>`; }).join('');
+    const g = (dx, dy, c, w) => `<g transform="translate(${dx} ${dy})" fill="none" stroke="${c}" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="47" stroke-width="2.4"/><circle cx="50" cy="50" r="43.5" stroke-width=".9"/><circle cx="50" cy="50" r="30.5" stroke-width="1.6"/><circle cx="50" cy="50" r="27.5" stroke-width=".7" stroke-dasharray="1.2 2.4"/><g stroke-width="${w * 4.8}">${ring}</g><path transform="translate(50 50) scale(1.15)" stroke-width="${w * 2.2}" d="${signD(st, TID)}"/></g>`;
+    return `<svg class="seal bkl" viewBox="-2 -2 104 104" aria-hidden="true">${g(.7, .9, 'rgba(255,255,255,.16)', 1)}${g(0, 0, 'rgba(0,0,0,.55)', 1)}</svg>`;
+  };
+  const spineSeal = st => `<svg class="seal sp" viewBox="-30 -42 60 84" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M0 -40L28 0L0 40L-28 0Z" style="stroke:var(--M2)" stroke-width="2.2"/><path d="M0 -33L23 0L0 33L-23 0Z" style="stroke:var(--M3,var(--M2))" stroke-width=".9" opacity=".8"/><path transform="scale(.95)" d="${signD(st, TID)}" style="stroke:var(--M2)" stroke-width="2.2"/></g></svg>`;
   const logoSVG = (col = 'var(--M2,#d6a24a)', glow = 'var(--G,#5fe6cf)', cls = 'logo') => { const id = 'lgc' + (++logoN); return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="44"/></clipPath></defs>
     <g fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="46" style="stroke:${col}" stroke-width="3.2"/>
     <g clip-path="url(#${id})"><path d="M4 46C22 30 44 34 60 25S84 8 98 14" style="stroke:${glow}" stroke-width="6" opacity=".9"/><path d="M4 56C24 42 44 44 62 35S86 22 98 28" style="stroke:${glow}" stroke-width="2.6" opacity=".5"/>
@@ -851,14 +918,14 @@
     bk.innerHTML = `<div class="bk-desk">${desk()}</div>
       <div class="bk-bar"><button type="button" data-x aria-label="Torna all'app">×</button><span class="t">${esc(T.titolo)}</span><button type="button" class="txt" data-stile aria-label="Cambia stile del tomo">${paletteIcon}<span class="bk-lb">${STILI[stile()]}</span></button><button type="button" class="txt" data-mus aria-pressed="${musOn()}" aria-label="Musica">${noteIcon(musOn())}</button><button type="button" class="txt when-open" data-mappa aria-label="Carta del viaggio"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13"/></svg><span class="bk-lb">Mappa</span></button><button type="button" class="txt when-open" data-go="0" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="bk-lb">Indice</span></button><button type="button" class="txt when-open" data-shut aria-label="Chiudi il libro">${bookIcon}<span class="bk-lb">Chiudi</span></button></div>
       <div class="bk-wrap"><div class="bk-runes" aria-hidden="true">${ring(stile())}</div><div class="bk-float"><div class="bk-bob"><div class="bk-book">
-        <div class="bk-back"><div class="bd"><i class="fr"></i>${logoSVG('rgba(0,0,0,.55)', 'rgba(0,0,0,.38)', 'logo bkl')}<div class="bdt">${carve(T.titolo, { size: 15, w: 260, color: 'rgba(0,0,0,.62)', hi: 'rgba(255,255,255,.2)', sw: 1.6 })}</div></div></div><div class="bk-tedge"></div><div class="bk-bedge"></div><div class="bk-pedge"></div><div class="bk-stack"></div>
+        <div class="bk-back"><div class="bd"><i class="fr"></i><b class="bks">${backSeal(stile())}</b><div class="bdt">${carve(T.titolo, { size: 15, w: 260, color: 'rgba(0,0,0,.62)', hi: 'rgba(255,255,255,.2)', sw: 1.6 })}</div></div></div><div class="bk-tedge"></div><div class="bk-bedge"></div><div class="bk-pedge"></div><div class="bk-stack"></div>
         <div class="bk-fold" hidden></div><div class="bk-foldl" hidden></div>
         <div class="bk-ribbon"></div>
         <div class="bk-cover" role="button" tabindex="0" aria-label="Apri il libro">
           <div class="cf front">${coverFront(stile())}</div>
           <div class="cf back"><div class="paste">${mapHTML()}</div></div>
         </div>
-        <div class="bk-spine"><div class="sp-t">${carve(T.titolo, { size: 13, w: 400, color: 'gold', hi: '#000', sw: 1.5 })}</div>${logoSVG('var(--M2)', 'var(--G)', 'logo sp')}</div>
+        <div class="bk-spine"><div class="sp-t">${carve(T.titolo, { size: 13, w: 400, color: 'gold', hi: '#000', sw: 1.5 })}</div><b class="sps">${spineSeal(stile())}</b></div>
       </div></div></div></div>
       <div class="bk-nav"><button type="button" class="when-open" data-nav="prev" aria-label="Pagina precedente">‹</button><span class="pn when-open"></span><button type="button" class="when-open" data-nav="next" aria-label="Pagina successiva">›</button></div>
       <div class="bk-light" aria-hidden="true"><i class="lt"></i>${Array.from({ length: 12 }, (_, i) => `<b style="left:${(58 + (i * 37) % 40)}%;top:${(8 + (i * 53) % 70)}%;animation-delay:${(-i * 2.3).toFixed(1)}s;animation-duration:${(16 + (i * 7) % 11)}s"></b>`).join('')}</div><p class="bk-hint when-closed">Tocca il libro per aprirlo · trascinalo per girarlo</p>`;
@@ -883,7 +950,7 @@
     if (!bk || turn) return;
     const ks = Object.keys(STILI), st = ks[(ks.indexOf(stile()) + 1) % ks.length]; lsS('saga-stile', st);
     ks.forEach(k => bk.classList.toggle('th-' + k, k === st));
-    $b('.cf.front').innerHTML = coverFront(st); $b('.bk-runes').innerHTML = ring(st); btn.querySelector('.bk-lb').textContent = STILI[st]; refreshRead();
+    $b('.cf.front').innerHTML = coverFront(st); $b('.bks').innerHTML = backSeal(st); $b('.sps').innerHTML = spineSeal(st); $b('.bk-runes').innerHTML = ring(st); btn.querySelector('.bk-lb').textContent = STILI[st]; refreshRead();
     sheets.forEach(x => x.remove()); sheets.clear(); ensureSheets(true); layout(true); setNav();
   }
   function exitBook() { if (!bk) return; const was = bk; bk = null; musPause(); bk = was; bk.remove(); bk = null; sheets.clear(); root.classList.remove('esp-book'); busy = false; turn = null; document.body.style.overflow = ''; removeEventListener('keydown', onKey); injectAll(); }
@@ -996,7 +1063,7 @@
     const inf = document.getElementById('v-info'), tema = inf && inf.querySelector('.seg.tema:not(.esp-sf)');
     if (tema && !inf.querySelector('.esp-sf')) {
       const v = lsG('sfondo2', 'semplice'), after = tema.nextElementSibling && tema.nextElementSibling.tagName === 'P' ? tema.nextElementSibling : tema;
-      after.insertAdjacentHTML('afterend', `<h3 style="margin:18px 0 0">Sfondo</h3><div class="seg tema esp-sf" role="group" aria-label="Sfondo delle pagine">${BGS.map(([k, n]) => `<button type="button" data-esp-bg="${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div><p class="small mute" style="margin:4px 0 0">Foto e Disegno cambiano da una sezione all'altra · Aurora: l'aurora boreale che si muove · Diario: carta e quadretti.</p>`);
+      after.insertAdjacentHTML('afterend', `<h3 style="margin:18px 0 0">Sfondo</h3><div class="seg tema esp-sf" role="group" aria-label="Sfondo delle pagine">${BGS.map(([k, n]) => `<button type="button" data-esp-bg="${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div><p class="small mute" style="margin:4px 0 0">Foto e Disegno cambiano da una sezione all'altra · Aurora: il cielo di notte con l'aurora boreale (sempre scuro) · Diario: carta con schizzi e rune.</p>`);
     }
   }
   document.addEventListener('click', e => {

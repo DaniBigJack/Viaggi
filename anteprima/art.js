@@ -195,7 +195,10 @@
       return wrap([s.def, w.def], s.svg +
         `<path d="M0,0 L150,0 Q130,60 150,110 Q120,160 160,206 L0,206Z" fill="#5d6f60"/><path d="M400,0 L250,0 Q272,70 246,120 Q284,170 240,206 L400,206Z" fill="#4c5e52"/>` +
         `<path d="M0,0 L110,0 Q96,80 120,206 L0,206Z" fill="#3f5246"/><path d="M400,0 L292,0 Q306,90 280,206 L400,206Z" fill="#33463b"/>` +
-        `<ellipse cx="60" cy="40" rx="40" ry="22" fill="#3f7d58"/><ellipse cx="350" cy="30" rx="44" ry="24" fill="#2f6b4c"/>` + veil(188, 210, 40, 204) + w.svg +
+        `<path d="M120,0 L280,0 L276,50 Q248,68 214,62 L186,62 Q152,68 124,52Z" fill="#4f6356"/><path d="M124,52 Q152,68 186,62 L214,62 Q248,68 276,50 L276,56 Q248,74 214,68 L186,68 Q152,74 124,58Z" fill="#3a4c40"/>` +
+        `<path d="M140,22 Q170,14 200,18 Q236,12 262,24" stroke="#3a4c40" stroke-width="1.4" fill="none"/><ellipse cx="150" cy="8" rx="26" ry="10" fill="#3f7d58"/><ellipse cx="252" cy="10" rx="22" ry="9" fill="#2f6b4c"/>` +
+        `<path d="M195,0 Q190,22 198,40 Q202,52 189,62 L211,62 Q203,50 205,38 Q208,20 205,0Z" fill="#cfe7df"/><path d="M200,2 Q196,24 202,42 Q204,54 196,62" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>` +
+        `<ellipse cx="60" cy="40" rx="40" ry="22" fill="#3f7d58"/><ellipse cx="350" cy="30" rx="44" ry="24" fill="#2f6b4c"/>` + veil(188, 210, 62, 204) + w.svg +
         `<path d="M118,178 L282,170" stroke="#a07a4a" stroke-width="5"/>` + Array.from({ length: 9 }, (_, i) => `<line x1="${124 + i * 19}" y1="${178 - i}" x2="${124 + i * 19}" y2="${162 - i}" stroke="#7a5a34" stroke-width="1.6"/>`).join('') +
         `<path d="M124,162 L276,154" stroke="#7a5a34" stroke-width="1.6"/>`, 'Gola stretta con cascata e passerella di legno');
     },
@@ -260,7 +263,9 @@
       const s = sky([[0, '#8fb7cf'], [1, '#e9f0ea']]), w = water(200, '#6b8f9a', '#3c5f6a', 121);
       return wrap([s.def, w.def], s.svg + range(96, [[90, 30, 260], [320, 40, 240]], '#7d8f8a') +
         `<path d="M0,96 L400,96 L400,200 L0,200Z" fill="#5a6a5e"/><path d="M0,96 Q200,88 400,98 L400,110 Q200,100 0,108Z" fill="#7aa060"/>` +
-        `<path d="M110,100 L290,100 L320,200 L80,200Z" fill="#4a5850"/>` + veil(120, 280, 100, 196) + veil(150, 250, 104, 196) +
+        `<path d="M110,100 L290,100 L320,200 L80,200Z" fill="#4a5850"/>` +
+        `<path d="M96,98 Q150,72 200,62 Q252,72 306,98Z" fill="#6f9258"/><path d="M118,98 Q170,82 200,76 Q232,82 284,98Z" fill="#7aa060"/>` +
+        `<path d="M194,62 Q186,72 196,80 Q206,88 180,93 Q148,98 118,100 L282,100 Q250,98 224,93 Q206,88 210,80 Q214,70 206,62Z" fill="#a9c8d4"/><path d="M200,64 Q193,74 203,82 Q210,89 186,95 M150,99 Q190,96 214,96 M240,98 Q262,99 276,100" stroke="#fff" stroke-width="1.2" fill="none" opacity=".75"/>` + veil(120, 280, 100, 196) + veil(150, 250, 104, 196) +
         `<ellipse cx="200" cy="196" rx="140" ry="14" fill="#fff" opacity=".45"/>` + w.svg +
         `<path d="M300,60 a40,40 0 0 1 60,40" stroke="#f2c14e" stroke-width="3" fill="none" opacity=".35"/><path d="M296,64 a44,44 0 0 1 68,38" stroke="#e46a8a" stroke-width="3" fill="none" opacity=".3"/>`, 'Cascata larga e possente in un canyon');
     },
