@@ -115,8 +115,9 @@ html.esp-book #espbg canvas{display:none}
   background-image:linear-gradient(90deg,rgba(70,35,10,.48) 0,rgba(70,35,10,.16) 11px,rgba(255,250,235,0) 36px,rgba(255,250,235,.22) 55%,rgba(90,55,20,.10) 92%,rgba(90,55,20,.26) 100%),radial-gradient(60% 40% at 80% 96%,rgba(130,80,30,.20),transparent 70%),radial-gradient(30% 20% at 12% 8%,rgba(150,95,40,.16),transparent 70%),var(--esp-paper);
   }
 .bk .thru{position:absolute;inset:0;transform:scaleX(-1);opacity:.11;filter:grayscale(1);pointer-events:none;overflow:hidden}
-.bk .bk-sc{position:absolute;inset:0;overflow:hidden;overscroll-behavior:contain;padding:16px 22px 26px 30px;font:17.5px/1.55 Fell,Georgia,serif;touch-action:none;scrollbar-width:none}
-.bk .bk-sc::-webkit-scrollbar{display:none}
+.bk .bk-sc{position:absolute;inset:0;overflow:hidden;padding:16px 22px 0 30px;font:17.5px/1.55 Fell,Georgia,serif;touch-action:none}
+.bk .bk-pg{display:flow-root}
+.bk .bk-measure{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;contain:strict}
 .bk .bk-sheet.cur .front::after{content:"";transform-origin:100% 100%;position:absolute;right:0;bottom:0;width:30px;height:30px;pointer-events:none;background:linear-gradient(135deg,transparent 50%,#d9c39a 50%,#efe2c4 70%,#cfb68a);border-radius:0 0 8px 0;box-shadow:-2px -2px 5px rgba(0,0,0,.16);animation:espCurl 3.2s ease-in-out 1.5s infinite}
 @keyframes espCurl{0%,80%,100%{transform:scale(1)}88%{transform:scale(1.47)}}
 .bk .fx{position:absolute;inset:0;pointer-events:none;opacity:0}
@@ -131,7 +132,6 @@ html.esp-book #espbg canvas{display:none}
 .bk .bk-sheet:not(.cur){pointer-events:none}
 .bk .bk-sheet .bk-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .bk .bk-sheet .bk-face.back{transform:rotateY(180deg);border-radius:8px 2px 2px 8px;background-image:linear-gradient(270deg,rgba(70,35,10,.48) 0,rgba(70,35,10,.16) 11px,rgba(255,250,235,0) 36px,rgba(255,250,235,.2) 50%,rgba(90,55,20,.24) 100%),var(--esp-paper)}
-.bk .thru .bk-sc{overflow:hidden}
 /* l'ombra del foglio che si solleva segue la piega */
 .bk .bk-fold,.bk .bk-foldl{top:0;bottom:0;width:80px;pointer-events:none;opacity:0}
 .bk .bk-fold{left:0;background:linear-gradient(90deg,rgba(25,10,0,.5),rgba(25,10,0,.18) 40%,transparent)}
@@ -212,7 +212,9 @@ html.esp-book #espbg canvas{display:none}
 .bk img,.bk svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 
 /* sigilli di ceralacca: capitoli letti */
-.bk .waxslot{position:absolute;top:34px;right:18px;width:62px;height:62px;pointer-events:none;z-index:1}
+/* il sigillo chiude il capitolo, sotto l'ultima riga; se la pagina è piena si posa nell'angolo in basso */
+.bk .waxslot{display:block;width:62px;height:62px;margin:8px auto 0;pointer-events:none;position:relative;z-index:1}
+.bk .waxslot.low{position:absolute;margin:0;left:22px;bottom:3px;width:46px;height:46px}
 .bk .waxslot .wax{width:100%;height:100%;transform:rotate(-14deg)}
 .bk .wax.stamp{animation:espStamp .6s cubic-bezier(.25,1.5,.45,1) both}
 @keyframes espStamp{0%{opacity:0;transform:scale(2.1) rotate(10deg)}60%{opacity:1}100%{opacity:1;transform:scale(1) rotate(-14deg)}}
@@ -243,20 +245,22 @@ html.esp-book #espbg canvas{display:none}
 .bk .orn{display:block;margin:6px auto 10px;width:160px;height:14px}
 .bk .ptitle{margin:4px auto 10px;width:100%;max-width:320px}
 .bk .hook{text-align:center;font:italic 19px/1.3 Fell,Georgia,serif;color:#7a2a12;margin:0 6px 14px}
-.bk .plate{position:relative;margin:4px 2px 20px;padding:9px;background:#f6ecd2;box-shadow:inset 0 0 0 1.5px #5a3418,inset 0 0 0 5px #f6ecd2,inset 0 0 0 6px #5a3418,0 2px 6px rgba(70,40,10,.18)}
+.bk .plate{position:relative;box-sizing:border-box;margin:4px auto 20px;padding:9px;background:#f6ecd2;box-shadow:inset 0 0 0 1.5px #5a3418,inset 0 0 0 5px #f6ecd2,inset 0 0 0 6px #5a3418,0 2px 6px rgba(70,40,10,.18)}
 .bk .plate .pl{position:relative;overflow:hidden;border-radius:1px}
 .bk .plate .pl svg,.bk .plate .pl img{display:block;width:100%;height:auto;aspect-ratio:5/3}
 .bk .plate figcaption{text-align:center;font:italic 14px Fell,Georgia,serif;color:#6b4424;margin-top:7px}
 .bk .story{margin:0 0 18px;text-align:justify;hyphens:auto;-webkit-hyphens:auto}
-.bk .story::first-letter{float:left;font:66px/.8 Fell,Georgia,serif;color:#f6dc9c;background:#7a1e12;margin:6px 10px 0 0;padding:8px 9px 5px;border:2px solid #c99a4e;box-shadow:0 0 0 2px #7a1e12,0 0 0 3px #c99a4e;text-shadow:0 1px 0 #3a0c06}
+.bk .story.cut{text-align-last:justify;margin-bottom:0}
+.bk .story:not(.cont)::first-letter{float:left;font:66px/.8 Fell,Georgia,serif;color:#f6dc9c;background:#7a1e12;margin:6px 10px 0 0;padding:8px 9px 5px;border:2px solid #c99a4e;box-shadow:0 0 0 2px #7a1e12,0 0 0 3px #c99a4e;text-shadow:0 1px 0 #3a0c06}
 .bk .note{position:relative;margin:6px 14px 22px 10px;padding:16px 14px 12px;background:#fbf4e2;transform:rotate(1.3deg);box-shadow:0 4px 10px rgba(70,40,10,.25);font:600 21px/1.22 Caveat,cursive;color:#4a2a14}
 .bk .note::before{content:"";position:absolute;left:50%;top:-9px;width:70px;height:20px;margin-left:-35px;background:rgba(232,222,192,.8);transform:rotate(-3deg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .bk .note b{display:block;font:700 11px Montserrat,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a0602a;margin-bottom:3px}
 .bk .bk-warn{margin:-6px 4px 20px;padding:8px 12px;border-left:3px solid #a8231a;color:#7a2410;font:italic 16px/1.4 Fell,Georgia,serif;background:rgba(168,35,26,.07)}
-.bk .folio{text-align:center;font:italic 15px Fell,Georgia,serif;color:#8a6040;margin:8px 0 0}
+.bk .folio{position:absolute;left:30px;right:22px;bottom:9px;text-align:center;font:italic 15px/1.2 Fell,Georgia,serif;color:#8a6040;margin:0}
+.bk .rich{position:absolute;right:36px;bottom:9px;font:italic 15px/1.2 Fell,Georgia,serif;color:#8a6040}
 .bk .toc{list-style:none;margin:6px 0 0;padding:0}
-.bk .toc button{display:flex;align-items:baseline;gap:6px;width:100%;border:0;background:none;padding:7px 0;cursor:pointer;text-align:left;font:17px/1.25 Fell,Georgia,serif;color:#3a2414}
-.bk .toc .tn{width:30px;flex:none;font-style:italic;color:#8a5a2b}
+.bk .toc button{display:flex;align-items:baseline;gap:6px;width:100%;border:0;background:none;padding:4px 0;cursor:pointer;text-align:left;font:17px/1.2 Fell,Georgia,serif;color:#3a2414}
+.bk .toc .tn{width:38px;flex:none;font-style:italic;color:#8a5a2b}
 .bk .toc .td{flex:0 1 auto;min-width:0}.bk .toc .td small{display:block;font:italic 13px Fell,Georgia,serif;color:#8a6a4a}
 .bk .toc .tdots{flex:1;border-bottom:2px dotted rgba(120,72,28,.45);transform:translateY(-5px);min-width:12px}
 .bk .toc .tp{flex:none;font-style:italic;color:#8a5a2b}
