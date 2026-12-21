@@ -944,7 +944,7 @@
     wrap.addEventListener('pointerdown', onDown); wrap.addEventListener('pointermove', onMove); wrap.addEventListener('pointerup', onUp); wrap.addEventListener('pointercancel', onCancel);
     addEventListener('keydown', onKey);
     if (startK) setTimeout(openCover, reduced() ? 0 : 500);
-    musPlay();
+    musPlay(); skipPop = 0; guardOn();
   }
   function cycleStile(btn) {   // prova gli stili: ferro, ghiaccio, corallo
     if (!bk || turn) return;
@@ -953,7 +953,21 @@
     $b('.cf.front').innerHTML = coverFront(st); $b('.bks').innerHTML = backSeal(st); $b('.sps').innerHTML = spineSeal(st); $b('.bk-runes').innerHTML = ring(st); btn.querySelector('.bk-lb').textContent = STILI[st]; refreshRead();
     sheets.forEach(x => x.remove()); sheets.clear(); ensureSheets(true); layout(true); setNav();
   }
-  function exitBook() { if (!bk) return; const was = bk; bk = null; musPause(); bk = was; bk.remove(); bk = null; sheets.clear(); root.classList.remove('esp-book'); busy = false; turn = null; document.body.style.overflow = ''; removeEventListener('keydown', onKey); injectAll(); }
+  // ——— il gesto «indietro» resta dentro il libro (bordo sinistro su iPhone, tasto indietro su Android, trackpad del computer) ———
+  // Aprendo il libro si aggiunge un passo nella cronologia: «indietro» sfoglia verso la carta, poi chiude la copertina, poi esce dal libro.
+  // Senza, Safari tornava all'elenco dei viaggi.
+  let guard = false, skipPop = 0;
+  function guardOn() { if (guard) return; try { history.pushState({ espBook: 1 }, '', location.href); guard = true; } catch (e) {} }
+  addEventListener('popstate', () => {
+    if (skipPop) { skipPop--; return; }
+    if (!guard) return;
+    guard = false;
+    if (!bk) return;
+    if (bk.classList.contains('closed')) { exitBook(true); return; }
+    if (!busy && !turn) { if (bk.classList.contains('showleft') || (cur === 0 && !narrow())) closeCover(); else step(-1); }
+    guardOn();
+  });
+  function exitBook(fromBack) { if (!bk) return; if (guard && fromBack !== true) { guard = false; skipPop++; history.back(); } const was = bk; bk = null; musPause(); bk = was; bk.remove(); bk = null; sheets.clear(); root.classList.remove('esp-book'); busy = false; turn = null; document.body.style.overflow = ''; removeEventListener('keydown', onKey); injectAll(); }
 
   // ——— gesti: libro chiuso = lo giri in 3D; libro aperto = sfogli ———
   let g = null, glide = 0;
