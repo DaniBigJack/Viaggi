@@ -9,7 +9,21 @@ App web (PWA) per i partecipanti ai viaggi di gruppo di Daniele. Online su https
 - `app.js`: tutti i pannelli del viaggio (Oggi, Programma, Spese, Giochi, Scopri, Info) e il pannello "Entra nel viaggio" (`splash`). `app.css`: stili, chiaro/scuro con `light-dark()` e `data-theme`.
 - `hub.js` + `hub-sfondo.js`: elenco viaggi con il trailer di foto (`sfondi/<k>-p.webp` per telefono, `-l.webp` per computer, foto Unsplash). Il globo con le rotte (`globo-dati.js`) è lo sfondo dello splash prima della partenza.
 - `store.js` / `config.js`: Firebase. `pwa.js`: installazione e aggiornamenti (pulsante "Controlla aggiornamenti"). `sw.js` è generato: non modificarlo a mano, si modifica `tools/sw-template.js`.
-- Strade Islanda: GitHub Action `.github/workflows/strade.yml` ogni 30 minuti scrive `strade-is.json` nel branch `dati`.
+- Strade Islanda: GitHub Action `.github/workflows/strade.yml` ogni 30 minuti scrive `strade-is.json` nel branch `dati`. Se Vegagerðin non risponde salta l'aggiornamento senza errore; dà errore solo se i dati hanno più di 6 ore.
+- `esperimenti.js` + `esperimenti.css` (+ font IM Fell in `fonts/`): caricati anche nell'app pubblicata, non solo in anteprima (il commento in testa al file è superato).
+  - Sfondi a scelta in Info → Aspetto → Sfondo: Semplice, Foto, Aurora, Disegno, Diario.
+  - Il Libro delle saghe (Islanda; per la Croazia "Il libro delle storie"): un libro 3D con copertina, pagine che si girano, titoli "incisi come rune", sigilli per i capitoli letti e la carta del viaggio. Si apre dal pulsante «📖 Leggi la saga/storia» nelle schede di Scopri. I testi dei capitoli (`t` titolo, `s` storia, `f` "Lo sapevi?", `w` avviso) stanno dentro `esperimenti.js`, per tappa; i capitoli in più si agganciano a una tappa del programma. Le tavole sono i disegni di `art.js`, niente foto.
+  - Su iPhone il gesto indietro sfoglia il libro fino a chiuderlo invece di tornare all'elenco viaggi. Le animazioni sono ottimizzate per la scheda grafica e si mettono in pausa mentre si gira pagina.
+- `README.md` (in italiano) descrive anche notifiche e promemoria: due servizi Cloud Run (`notify`, `promemoria`) con Cloud Scheduler ogni 15 minuti; le regole di sicurezza stanno nella console Firebase.
+
+## Scelte già fatte (non riproporle)
+- Elenco viaggi: solo il trailer di foto (24 foto, 70% dai nostri viaggi e 30% dal mondo); le schede partono dall'alto; titolo, frase e nome del luogo restano fissi in alto sul telefono.
+- Pannello "Entra nel viaggio": prima della partenza lo sfondo è il globo con le rotte dalle città italiane alla meta (Reykjavík per l'Islanda), con il selettore "Parto da" (ricordato sul telefono); durante e dopo il viaggio resta la foto del giorno.
+- Mappa di Oggi: solo il percorso con le frecce, "Partenza" e i posti dove si dorme con il nome; niente tappe né città di riferimento.
+- Tutti e cinque i viaggi sono `attivo` (visibili agli ospiti); ogni partecipante vede solo i viaggi a cui è invitato.
+- Tema Automatico / Chiaro / Scuro in Info → Aspetto. Intestazione: sotto i 700 px lo stato dei dati («Condiviso») è un pallino.
+- Aggiornamenti: controllo ogni 2 minuti e al ritorno nell'app, senza cache del browser, più il pulsante "Controlla aggiornamenti" con la versione dell'app.
+- Cose aperte: mancano 29 foto delle tappe islandesi; alcuni dettagli dei viaggi in Islanda sono "da verificare".
 
 ## Flusso di lavoro
 1. `git pull --rebase origin main` prima di tutto: anche altre sessioni di Claude pubblicano su questo repo.
