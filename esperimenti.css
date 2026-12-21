@@ -330,6 +330,6 @@ html[data-theme=light].bg-aurora #espbg .shoot{display:none}
    e tutto ciò che sta dentro una pagina rispetta il lato nascosto del foglio (niente sfarfallii né pagine che si vedono in trasparenza) */
 .bk.closed:not(.moving) .bk-sheet{visibility:hidden}
 .bk .bk-face>.fx,.bk .bk-face::after{-webkit-backface-visibility:hidden;backface-visibility:hidden}
-.bk.open .bk-cover .shine,.bk.moving .bk-cover .shine{animation:none;opacity:0}
+.bk.open .bk-cover .shine,.bk.moving .bk-cover .shine,.bk.grab .bk-cover .shine{animation:none;opacity:0}
 .bk .maphint{display:none;text-align:center;margin:0 0 6px;font:italic 14px Fell,Georgia,serif;color:#8a5a2b}
 @media(max-width:899px){.bk .maphint{display:block}}

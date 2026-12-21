@@ -689,6 +689,8 @@
       return `<i style="--dx:${(Math.cos(a) * v).toFixed(0)}px;--dy:${(Math.sin(a) * v - 40).toFixed(0)}px;--s:${(.5 + r() * 1.1).toFixed(2)};animation-delay:${(r() * .5).toFixed(2)}s;left:${(x0 + fr.width * (.05 + r() * .9)).toFixed(0)}px;top:${(y0 + fr.height * (.15 + r() * .7)).toFixed(0)}px"></i>`; }).join('');
     w.appendChild(d); setTimeout(() => d.remove(), 3400);
   }
+  // inclinare il libro chiuso: gira volentieri ma rallenta verso i bordi e non mostra mai il retro (Safari lo disegnerebbe male)
+  const soft = (v, lo, hi) => v < 0 ? -lo * Math.tanh(-v / lo) : hi * Math.tanh(v / hi);
   function calmBob() {   // ferma il tomo che galleggia portandolo piano in posizione, senza salti
     const b = $b('.bk-bob'); if (!b || !b.animate) return;
     const tf = getComputedStyle(b).transform; if (!tf || tf === 'none') return;
@@ -802,7 +804,7 @@
     if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (g.mode === 'tilt') {
-      if (Math.hypot(dx, dy) > 6) { if (!bk.classList.contains('grab')) calmBob(); bk.classList.add('grab'); g.moved = true; $b('.bk-book').style.transform = `rotateX(${(15 - dy * .25).toFixed(1)}deg) rotateY(${(30 + dx * .35).toFixed(1)}deg) rotateZ(-3deg) scale(var(--cs))`; }
+      if (Math.hypot(dx, dy) > 6) { if (!bk.classList.contains('grab')) calmBob(); bk.classList.add('grab'); g.moved = true; $b('.bk-book').style.transform = `rotateX(${(15 + soft(-dy * .25, 26, 26)).toFixed(1)}deg) rotateY(${(30 + soft(dx * .35, 48, 40)).toFixed(1)}deg) rotateZ(-3deg) scale(var(--cs))`; }
       return;
     }
     if (g.mode === null) {
