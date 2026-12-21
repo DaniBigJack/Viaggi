@@ -35,6 +35,8 @@ window.TRIP = {
     { id: 'daniele', nome: 'Daniele', org: true }
   ],
   prossimi: [
+    { t: 'Islanda Selvaggia', d: '30 agosto – 9 settembre 2027', p: 'Fiordi Occidentali, Askja e Highlands, per chi c\'è già stato' },
+    { t: 'Islanda Ring Road', d: '10–20 settembre 2027', p: 'Il giro completo dell\'isola, Fiordi Occidentali compresi' },
     { t: 'Norvegia Occidentale', d: '24 settembre – 4 ottobre 2027', p: 'Preikestolen, Sognefjord, Geiranger e Trollstigen' }
   ],
   categorie: {

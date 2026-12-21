@@ -23,7 +23,11 @@ App web (PWA) per i partecipanti ai viaggi di gruppo di Daniele. Online su https
 - Tutti e cinque i viaggi sono `attivo` (visibili agli ospiti); ogni partecipante vede solo i viaggi a cui è invitato.
 - Tema Automatico / Chiaro / Scuro in Info → Aspetto. Intestazione: sotto i 700 px lo stato dei dati («Condiviso») è un pallino.
 - Aggiornamenti: controllo ogni 2 minuti e al ritorno nell'app, senza cache del browser, più il pulsante "Controlla aggiornamenti" con la versione dell'app.
-- Cose aperte: mancano 29 foto delle tappe islandesi; alcuni dettagli dei viaggi in Islanda sono "da verificare".
+- Islanda (dic 2026): Selvaggia 30 ago–9 set e Ring Road 10–20 set, 11 giorni ciascuno; alloggi importati nel database. Scopri ha 14 e 16 luoghi con foto Unsplash, e ogni luogo ha il suo capitolo nel Libro delle saghe. Le chiavi `foto` delle tappe senza foto non si vedono da nessuna parte: non serve riempirle.
+- Cose aperte: la notte del 6 settembre (Selvaggia) è ancora da definire, Hveravellir o Kerlingarfjöll; alcuni dettagli sono "da verificare".
+
+## Stato: app chiusa (dicembre 2026)
+Daniele ha deciso di fermare le nuove funzioni: l'app si usa così fino alla Norway Expedition di maggio 2027, il primo viaggio vero. Da proporre solo correzioni e aggiornamenti dei programmi; nuove idee dopo il viaggio, in base a cosa usano davvero i partecipanti. Prossimi passi fuori dall'app: QR code dell'app nelle brochure e capitoli del Libro delle saghe come contenuti per Instagram.
 
 ## Flusso di lavoro
 1. `git pull --rebase origin main` prima di tutto: anche altre sessioni di Claude pubblicano su questo repo.

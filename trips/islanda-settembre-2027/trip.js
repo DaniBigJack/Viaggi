@@ -44,7 +44,7 @@ window.TRIP = {
   numeri: [['cascate', ['cascata']], ['ghiacciai', ['ghiacciaio']], ['canyon', ['canyon']], ['bagni caldi', ['bagno']]],
 
   days: [
-    { d: '2027-09-10', art: 'basalto', t: 'Colonne di basalto e foche', base: 'Eldborg (Snorrastaðir)', ll: [64.800, -22.300], drive: '~5h20', km: 385, kmVia: [[0, 64.539, -21.920]],
+    { d: '2027-09-10', art: 'basalto', t: 'Colonne di basalto e foche', base: 'Eldborg', ll: [64.800, -22.300], drive: '~5h20', km: 385, kmVia: [[0, 64.539, -21.920]],
       stops: [
         { n: 'Atterraggio a Keflavík', c: 'volo', h: '08:20', ll: [63.985, -22.605], p: 'Ritiro delle due auto verso le 9:15 e si parte verso nord. Qui il gruppo si divide: ognuno viaggia con la sua auto fino al pomeriggio.', s: 'check', why: 'volo e auto da prenotare' },
         { n: 'Grotta di lava di Víðgelmir', foto: 'vidgelmir', c: 'grotta', h: '12:45', ll: [64.750, -20.802], p: 'Gruppo A: visita guidata con casco e torcia nel tunnel di lava più grande d\'Islanda, poi le cascate di Hraunfossar e Barnafoss.',
@@ -81,7 +81,7 @@ window.TRIP = {
         'Kirkjufell è la "montagna a forma di punta di freccia" che compare nel Trono di Spade.'
       ] },
 
-    { d: '2027-09-12', art: 'cascatais', t: 'Fiordi Occidentali: Dynjandi e Látrabjarg', base: 'Barðaströnd (Ægisholt)', ll: [65.508, -23.405], drive: '~5h45', km: 400,
+    { d: '2027-09-12', art: 'cascatais', t: 'Fiordi Occidentali: Dynjandi e Látrabjarg', base: 'Barðaströnd', ll: [65.508, -23.405], drive: '~5h45', km: 400,
       rit: { h: '07:30', dove: 'Davanti all\'alloggio, costume nello zaino' },
       stops: [
         { n: 'Pozza calda di Hellulaug', c: 'bagno', h: '10:00', ll: [65.578, -23.160], p: 'Una piccola pozza termale tra le rocce, affacciata sul fiordo, vicino a Flókalundur.' },
@@ -97,7 +97,7 @@ window.TRIP = {
         'Il Garðar BA 64 è la nave d\'acciaio più antica d\'Islanda: varata in Norvegia nel 1912.'
       ] },
 
-    { d: '2027-09-13', art: 'canyon', t: 'Il fiume Þingmannaá e Kolugljúfur', base: 'Varmahlíð (Steinsstaðir)', ll: [65.480, -19.390], drive: '~5h15', km: 385,
+    { d: '2027-09-13', art: 'canyon', t: 'Il fiume Þingmannaá e Kolugljúfur', base: 'Varmahlíð', ll: [65.480, -19.390], drive: '~5h15', km: 385,
       rit: { h: '08:00', dove: 'Davanti all\'alloggio, scarponi ai piedi' },
       stops: [
         { n: 'Trekking lungo il Þingmannaá', c: 'trekking', h: '08:40', ll: [65.585, -23.025], p: 'Tra cascate e boschi di betulle, lontano da qualsiasi parcheggio affollato.', trek: { km: '~5 km', su: '~250 m', ore: '~3 h', diff: 'Media' } },
@@ -144,7 +144,7 @@ window.TRIP = {
         'A Húsavík c\'è un monumento agli astronauti Apollo, che negli anni Sessanta si allenarono negli Highlands qui vicino.'
       ] },
 
-    { d: '2027-09-16', art: 'basalto', t: 'Stuðlagil e Hengifoss', base: 'Egilsstaðir (Árbakki)', ll: [65.380, -14.500], drive: '~4h10', km: 280,
+    { d: '2027-09-16', art: 'basalto', t: 'Stuðlagil e Hengifoss', base: 'Egilsstaðir', ll: [65.380, -14.500], drive: '~4h10', km: 280,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, bagagli in auto' },
       stops: [
         { n: 'Cascata di Rjúkandi', c: 'cascata', h: '10:10', ll: [65.389, -15.317], p: 'Una breve sosta lungo la strada verso est.' },
@@ -159,7 +159,7 @@ window.TRIP = {
         'A settembre le notti tornano buie: è il mese in cui riprende la stagione dell\'aurora boreale.'
       ] },
 
-    { d: '2027-09-17', art: 'basalto', t: 'La costa orientale, fino a Stokksnes', base: 'Suðursveit (Lækjarhús)', ll: [64.143, -15.806], drive: '~5h10', km: 360,
+    { d: '2027-09-17', art: 'basalto', t: 'La costa orientale, fino a Stokksnes', base: 'Suðursveit', ll: [64.143, -15.806], drive: '~5h10', km: 360,
       rit: { h: '08:15', dove: 'Davanti all\'alloggio, bagagli in auto' },
       stops: [
         { n: 'Faro di Hafnarnes', c: 'faro', h: '09:45', ll: [64.870, -13.723], p: 'Un piccolo faro sulla punta tra due fiordi.' },
@@ -225,11 +225,21 @@ window.TRIP = {
   ],
 
   scopri: [{"k": "vidgelmir", "day": 0, "n": "Víðgelmir", "hook": "Il tunnel di lava più grande d'Islanda", "txt": "1.585 metri sotto terra: la visita del Gruppo A.", "w": 1024, "h": 682, "cr": {"a": "Olikristinn", "l": "CC BY 3.0", "lu": "https://creativecommons.org/licenses/by/3.0/", "u": "https://commons.wikimedia.org/wiki/File:Vidgelmir-03.jpg"}},
+    {"k": "kirkjufell", "day": 1, "n": "Kirkjufell", "hook": "La montagna più fotografata d'Islanda", "txt": "La \"punta di freccia\" con le sue cascatelle davanti.", "w": 1024, "h": 683, "cr": {"a": "Ben Karpinski", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/MoVuFANQimI"}},
     {"k": "dynjandi", "day": 2, "n": "Dynjandi", "hook": "La regina dei Fiordi Occidentali", "txt": "Una cascata a gradini che si allarga come un velo da sposa.", "w": 1024, "h": 682, "cr": {"a": "Diego Delso", "l": "CC BY-SA 4.0", "lu": "https://creativecommons.org/licenses/by-sa/4.0/", "u": "https://commons.wikimedia.org/wiki/File:Cascada%20Dynjandi%2C%20Vestfir%C3%B0ir%2C%20Islandia%2C%202014-08-14%2C%20DD%20127-129%20HDR.JPG"}},
     {"k": "latrabjarg", "day": 2, "n": "Látrabjarg", "hook": "Il bordo occidentale d'Europa", "txt": "Scogliere alte fino a 440 metri, a picco sull'oceano.", "w": 1024, "h": 631, "cr": {"a": "Steinninn", "l": "CC BY 4.0", "lu": "https://creativecommons.org/licenses/by/4.0/", "u": "https://commons.wikimedia.org/wiki/File:L%C3%A1trabjarg%20929.jpg"}},
     {"k": "godafoss", "day": 4, "n": "Goðafoss", "hook": "La cascata degli dei", "txt": "Qui, intorno all'anno 1000, finirono le statue degli dèi pagani.", "w": 1024, "h": 679, "cr": {"a": "Jakub Hałun", "l": "CC BY 4.0", "lu": "https://creativecommons.org/licenses/by/4.0/", "u": "https://commons.wikimedia.org/wiki/File:Go%C3%B0afoss%20Waterfall%2C%20Iceland%2C%2020240716%200912%201174.jpg"}},
+    {"k": "aldeyjarfoss", "day": 4, "n": "Aldeyjarfoss", "hook": "Una cascata tra le canne d'organo", "txt": "Il fiume Skjálfandafljót salta in una gola di colonne di basalto.", "w": 1024, "h": 683, "cr": {"a": "Markus Kammermann", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/cEUqD-NDtxc"}},
     {"k": "dettifoss", "day": 5, "n": "Dettifoss", "hook": "La più potente d'Europa", "txt": "44 metri di salto e 193 m³ d'acqua al secondo, in media.", "w": 1024, "h": 679, "cr": {"a": "Jakub Hałun", "l": "CC BY 4.0", "lu": "https://creativecommons.org/licenses/by/4.0/", "u": "https://commons.wikimedia.org/wiki/File:Dettifoss%20Waterfall%2C%20Iceland%2C%2020240716%201514%201603.jpg"}},
-    {"k": "jokulsarlon", "day": 8, "n": "Jökulsárlón", "hook": "Iceberg nel silenzio", "txt": "Il lago più profondo d'Islanda, oltre 284 metri.", "w": 1024, "h": 683, "cr": {"a": "Giles Laurent", "l": "CC BY-SA 4.0", "lu": "https://creativecommons.org/licenses/by-sa/4.0/", "u": "https://commons.wikimedia.org/wiki/File:033%20Freshly%20rotated%20iceberg%20at%20J%C3%B6kuls%C3%A1rl%C3%B3n%20%28Iceland%29%20Photo%20by%20Giles%20Laurent.jpg"}}],
+    {"k": "husavik", "day": 5, "n": "Húsavík", "hook": "La capitale delle balene", "txt": "Tre ore in barca nella baia di Skjálfandi.", "w": 1024, "h": 768, "cr": {"a": "Till Rottmann", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/uUjGZ0yej4A"}},
+    {"k": "hverir", "day": 5, "n": "Hverir", "hook": "Dove la terra bolle", "txt": "Fumarole e fango bollente ai piedi del Námafjall.", "w": 1024, "h": 768, "cr": {"a": "Mark Kuiper", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/ND9QcfK0Xis"}},
+    {"k": "hengifoss", "day": 6, "n": "Hengifoss", "hook": "La cascata a strisce rosse", "txt": "128 metri tra strati di basalto e di argilla rossa.", "w": 1024, "h": 768, "cr": {"a": "Tomáš Malík", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/Gzy0c8Y7uR8"}},
+    {"k": "hvalnes", "day": 7, "n": "Faro di Hvalnes", "hook": "Il faro arancione", "txt": "Sotto le montagne di Eystrahorn, dove passa la volpe artica.", "w": 1024, "h": 683, "cr": {"a": "Soham Banerjee", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/o7f-vVIIuMM"}},
+    {"k": "stokksnes", "day": 7, "n": "Stokksnes", "hook": "Dune nere sotto il Vestrahorn", "txt": "Una delle montagne più scenografiche d'Islanda.", "w": 1024, "h": 683, "cr": {"a": "Wanderlust in Frame", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/WXlReafPRQQ"}},
+    {"k": "jokulsarlon", "day": 8, "n": "Jökulsárlón", "hook": "Iceberg nel silenzio", "txt": "Il lago più profondo d'Islanda, oltre 284 metri.", "w": 1024, "h": 683, "cr": {"a": "Giles Laurent", "l": "CC BY-SA 4.0", "lu": "https://creativecommons.org/licenses/by-sa/4.0/", "u": "https://commons.wikimedia.org/wiki/File:033%20Freshly%20rotated%20iceberg%20at%20J%C3%B6kuls%C3%A1rl%C3%B3n%20%28Iceland%29%20Photo%20by%20Giles%20Laurent.jpg"}},
+    {"k": "svartifoss", "day": 8, "n": "Svartifoss", "hook": "La cascata nera", "txt": "Colonne di basalto che pendono come le canne di un organo.", "w": 1024, "h": 768, "cr": {"a": "Bernd Dittrich", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/6uRcr2q_Ekc"}},
+    {"k": "dyrholaey", "day": 9, "n": "Dyrhólaey", "hook": "L'arco sul mare", "txt": "Un arco di roccia così grande che una volta ci è passato un aereo.", "w": 1024, "h": 769, "cr": {"a": "Válter Venâncio", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/_D3HuPCv6EE"}},
+    {"k": "skogafoss", "day": 9, "n": "Skógafoss", "hook": "Il forziere di Þrasi", "txt": "60 metri di cascata, e una leggenda d'oro nascosta dietro.", "w": 1024, "h": 683, "cr": {"a": "Jon Del Rivero", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/5Tm4JG-nfDY"}}],
 
   missioni: [
     { s: 'La prima foto di gruppo in Islanda, davanti alle colonne di Gerðuberg.', p: 'Fotografa una foca a Ytri Tunga (da lontano, con lo zoom).' },

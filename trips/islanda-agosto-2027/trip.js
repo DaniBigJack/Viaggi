@@ -62,7 +62,7 @@ window.TRIP = {
         'In Islanda si guida sempre con i fari accesi, anche a mezzogiorno d\'estate: è obbligatorio.'
       ] },
 
-    { d: '2027-08-31', art: 'scogliere', t: 'Traghetto, Látrabjarg e Hellulaug', base: 'Barðaströnd (Ægisholt)', ll: [65.508, -23.405], drive: '~3h30 + traghetto', km: 240,
+    { d: '2027-08-31', art: 'scogliere', t: 'Traghetto, Látrabjarg e Hellulaug', base: 'Barðaströnd', ll: [65.508, -23.405], drive: '~3h30 + traghetto', km: 240,
       rit: { h: '08:45', dove: 'Davanti all\'alloggio, bagagli in auto e costume nello zaino' },
       stops: [
         { n: 'Isoletta di Súgandisey', c: 'natura', h: '09:00', ll: [65.079, -22.729], p: 'Una scalinata sopra il porto porta al faro: vista sulla baia di Breiðafjörður e sulle sue isolette.' },
@@ -174,7 +174,7 @@ window.TRIP = {
         'Secondo la leggenda, Ásbyrgi è l\'impronta dello zoccolo di Sleipnir, il cavallo a otto zampe di Odino.'
       ] },
 
-    { d: '2027-09-06', art: 'riolite', t: 'Kjölur, Hveravellir e Kerlingarfjöll', base: 'Kerlingarfjöll o Hveravellir', ll: [64.682, -19.290], drive: '~2h40', km: 150,
+    { d: '2027-09-06', art: 'riolite', t: 'Kjölur, Hveravellir e Kerlingarfjöll', base: 'Kerlingarfjöll', ll: [64.682, -19.290], drive: '~2h40', km: 150,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, costume nello zaino' },
       stops: [
         { n: 'Blönduós', c: 'citta', h: '08:50', ll: [65.660, -20.283], p: 'Spesa per due giorni e pieno di carburante: negli Highlands non ci sono distributori né negozi fino a Hrauneyjar.' },
@@ -239,9 +239,15 @@ window.TRIP = {
     {"k": "latrabjarg", "day": 1, "n": "Látrabjarg", "hook": "Il bordo occidentale d'Europa", "txt": "14 km di scogliere alte fino a 440 metri, a picco sull'oceano.", "w": 1024, "h": 631, "cr": {"a": "Steinninn", "l": "CC BY 4.0", "lu": "https://creativecommons.org/licenses/by/4.0/", "u": "https://commons.wikimedia.org/wiki/File:L%C3%A1trabjarg%20929.jpg"}},
     {"k": "dynjandi", "day": 2, "n": "Dynjandi", "hook": "La regina dei Fiordi Occidentali", "txt": "Una cascata a gradini che si allarga come un velo, da 30 a 60 metri.", "w": 1024, "h": 682, "cr": {"a": "Diego Delso", "l": "CC BY-SA 4.0", "lu": "https://creativecommons.org/licenses/by-sa/4.0/", "u": "https://commons.wikimedia.org/wiki/File:Cascada%20Dynjandi%2C%20Vestfir%C3%B0ir%2C%20Islandia%2C%202014-08-14%2C%20DD%20127-129%20HDR.JPG"}},
     {"k": "godafoss", "day": 4, "n": "Goðafoss", "hook": "La cascata degli dei", "txt": "Qui, intorno all'anno 1000, finirono le statue degli dèi pagani.", "w": 1024, "h": 679, "cr": {"a": "Jakub Hałun", "l": "CC BY 4.0", "lu": "https://creativecommons.org/licenses/by/4.0/", "u": "https://commons.wikimedia.org/wiki/File:Go%C3%B0afoss%20Waterfall%2C%20Iceland%2C%2020240716%200912%201174.jpg"}},
+    {"k": "aldeyjarfoss", "day": 4, "n": "Aldeyjarfoss", "hook": "Una cascata tra le canne d'organo", "txt": "Il fiume Skjálfandafljót salta in una gola di colonne di basalto.", "w": 1024, "h": 683, "cr": {"a": "Markus Kammermann", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/cEUqD-NDtxc"}},
+    {"k": "dimmuborgir", "day": 4, "n": "Dimmuborgir", "hook": "Le \"città oscure\" di lava", "txt": "Torri, archi e grotte nati da un lago di lava che si è svuotato.", "w": 1024, "h": 683, "cr": {"a": "Yves Alarie", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/-wM_Y4Og38o"}},
     {"k": "askja", "day": 5, "n": "Askja e il cratere di Víti", "hook": "Un lago color latte nel cratere", "txt": "Il cuore degli Highlands, dove si allenarono gli astronauti Apollo.", "w": 1024, "h": 576, "cr": {"a": "Areuland", "l": "CC BY 4.0", "lu": "https://creativecommons.org/licenses/by/4.0/", "u": "https://commons.wikimedia.org/wiki/File:Viti%20%28Askja%29.jpg"}},
     {"k": "dettifoss", "day": 6, "n": "Dettifoss", "hook": "La più potente d'Europa", "txt": "44 metri di salto e 193 m³ d'acqua al secondo, in media.", "w": 1024, "h": 679, "cr": {"a": "Jakub Hałun", "l": "CC BY 4.0", "lu": "https://creativecommons.org/licenses/by/4.0/", "u": "https://commons.wikimedia.org/wiki/File:Dettifoss%20Waterfall%2C%20Iceland%2C%2020240716%201514%201603.jpg"}},
+    {"k": "hverfjall", "day": 6, "n": "Hverfjall", "hook": "Un cratere largo un chilometro", "txt": "Si cammina sul bordo di un vulcano nato 2.500 anni fa.", "w": 1024, "h": 576, "cr": {"a": "Jane Sakharova", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/IvFwQ8Iec9A"}},
+    {"k": "hverir", "day": 6, "n": "Hverir", "hook": "Dove la terra bolle", "txt": "Fumarole e fango bollente ai piedi del Námafjall.", "w": 1024, "h": 768, "cr": {"a": "Mark Kuiper", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/ND9QcfK0Xis"}},
     {"k": "kerlingarfjoll", "day": 7, "n": "Kerlingarfjöll", "hook": "Montagne gialle e vapori", "txt": "La valle di Hveradalir, tra riolite e sorgenti calde.", "w": 1024, "h": 682, "cr": {"a": "Syrio", "l": "CC BY-SA 4.0", "lu": "https://creativecommons.org/licenses/by-sa/4.0/", "u": "https://commons.wikimedia.org/wiki/File:Hveradalir%2008.jpg"}},
+    {"k": "haifoss", "day": 8, "n": "Háifoss", "hook": "La \"cascata alta\"", "txt": "122 metri di salto in un canyon enorme, accanto alla sorella Granni.", "w": 1024, "h": 768, "cr": {"a": "william wallace", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/aVy6-jq01hU"}},
+    {"k": "gullfoss", "day": 8, "n": "Gullfoss", "hook": "La cascata d'oro", "txt": "Due salti dentro una gola, e spesso un arcobaleno.", "w": 1024, "h": 567, "cr": {"a": "Martti Salmi", "l": "Licenza Unsplash", "lu": "https://unsplash.com/license", "u": "https://unsplash.com/photos/ttooZZ1ttFg"}},
     {"k": "landmannalaugar", "day": 9, "n": "Landmannalaugar", "hook": "Montagne a strisce colorate", "txt": "Riolite rosa, verde e gialla e colate di ossidiana.", "w": 1024, "h": 768, "cr": {"a": "Chris 73", "l": "CC BY-SA 3.0", "lu": "https://creativecommons.org/licenses/by-sa/3.0/", "u": "https://commons.wikimedia.org/wiki/File:Landmannalaugar%20Iceland%202005%202.JPG"}}],
 
   missioni: [
