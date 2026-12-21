@@ -1,4 +1,4 @@
-// Dati del viaggio: Islanda Selvaggia 2027 (di gruppo, 30 agosto – 8 settembre, max 8 persone, due 4x4).
+// Dati del viaggio: Islanda Selvaggia 2027 (di gruppo, 30 agosto – 9 settembre, max 8 persone, due 4x4).
 // Stessa struttura di trips/norvegia-2027/trip.js. Programma dalla brochure "ISLANDA SELVAGGIA Agosto 2027".
 //
 // Tappa: n nome · ll [lat,lng] · c categoria · h orario · p descrizione
@@ -11,11 +11,11 @@
 
 window.TRIP = {
   id: 'is27a',
-  versione: '1.0',
+  versione: '1.1',
   titolo: 'Islanda Selvaggia 2027',
   motto: 'fiordi, vulcani, highlands',
   start: '2027-08-30',
-  end: '2027-09-08',
+  end: '2027-09-09',
   tz: 'Atlantic/Reykjavik',
   paese: 'Islanda',
   lingua: 'islandese',
@@ -24,7 +24,7 @@ window.TRIP = {
   copertina: 'askja',
   grazie: 'Takk fyrir!',
   etichette: [['Reykjavík', 64.146, -21.942, 'c'], ['Akureyri', 65.683, -18.100, 'c'], ['Ísafjörður', 66.075, -23.124, 'c'], ['Egilsstaðir', 65.266, -14.395, 'c']],
-  slogan: ['L\'Islanda oltre la Ring Road.', 'Dieci giorni dove si incontrano più pecore che persone.', 'Piste sterrate, crateri e pozze calde: l\'Islanda per chi c\'è già stato.', 'Il Nord dei vulcani e il cuore degli Highlands.'],
+  slogan: ['L\'Islanda oltre la Ring Road.', 'Undici giorni dove si incontrano più pecore che persone.', 'Piste sterrate, crateri e pozze calde: l\'Islanda per chi c\'è già stato.', 'Il Nord dei vulcani e il cuore degli Highlands.'],
   formula: 'Fiordi Occidentali, Nord e Highlands in 4x4',
   rewind: 'Dalla grotta di Víðgelmir ai Fiordi Occidentali, su fino al Mývatn e ad Askja, e giù per le piste degli Highlands fino a Landmannalaugar.',
   valuta: { cod: 'ISK', simbolo: 'kr', nome: 'corone islandesi', cambio: 137 },
@@ -32,7 +32,7 @@ window.TRIP = {
     { id: 'daniele', nome: 'Daniele', org: true }
   ],
   prossimi: [
-    { t: 'Islanda Ring Road', d: '9–18 settembre 2027', p: 'Il giro completo dell\'isola, Fiordi Occidentali compresi' },
+    { t: 'Islanda Ring Road', d: '10–20 settembre 2027', p: 'Il giro completo dell\'isola, Fiordi Occidentali compresi' },
     { t: 'Norvegia Occidentale', d: '24 settembre – 4 ottobre 2027', p: 'Preikestolen, Sognefjord, Geiranger e Trollstigen' }
   ],
   categorie: {
@@ -44,14 +44,14 @@ window.TRIP = {
   numeri: [['cascate', ['cascata']], ['crateri e vulcani', ['vulcano']], ['bagni caldi', ['bagno']], ['canyon', ['canyon']]],
 
   days: [
-    { d: '2027-08-30', art: 'grotta', t: 'Crateri e la prima grotta di lava', base: 'Stykkishólmur', ll: [65.075, -22.727], drive: '~5h45', km: 370,
+    { d: '2027-08-30', art: 'grotta', t: 'Crateri e la prima grotta di lava', base: 'Stykkishólmur', ll: [65.075, -22.727], drive: '~5h20', km: 370,
       stops: [
-        { n: 'Atterraggio a Keflavík', c: 'volo', h: 'mattina', ll: [63.985, -22.605], p: 'Volo Wizz Air da Milano Malpensa delle 5:55, arrivo in prima mattina. Ritiro dei due fuoristrada e si parte subito verso nord.', s: 'check', why: 'volo e auto da prenotare' },
-        { n: 'Cratere di Grábrók e cascata di Glanni', foto: 'grabrok', c: 'vulcano', ll: [64.770, -21.545], p: 'Una scalinata di legno porta in pochi minuti sul bordo del cratere, con vista sui campi di lava. A due passi, la piccola cascata di Glanni.' },
-        { n: 'Grotta di lava di Víðgelmir', foto: 'vidgelmir', c: 'grotta', h: 'pomeriggio', ll: [64.750, -20.802], p: 'Visita guidata con casco e torcia nel tunnel di lava più grande d\'Islanda: pareti che cambiano colore, stalattiti di lava e ghiaccio. Compresa nella quota.', s: 'check', why: 'orario della visita da prenotare' },
-        { n: 'Deildartunguhver', c: 'geotermia', ll: [64.675, -21.513], p: 'La sorgente calda con la portata più alta d\'Europa: acqua a quasi 100 gradi che sbuffa dalle rocce.' },
-        { n: 'Helgafell', c: 'natura', ll: [65.040, -22.724], p: 'La piccola collina sacra vicino a Stykkishólmur: secondo la tradizione, chi la sale in silenzio senza voltarsi può esprimere tre desideri.' },
-        { n: 'Stykkishólmur', c: 'citta', ll: [65.075, -22.727], p: 'Il porto colorato da cui partirà il traghetto. Cena e notte in paese.' }
+        { n: 'Atterraggio a Keflavík', c: 'volo', h: '08:30', ll: [63.985, -22.605], p: 'Volo Wizz Air da Milano Malpensa delle 5:55. Ritiro dei due fuoristrada verso le 9:30 e si parte subito verso nord, con una pausa spesa a Borgarnes.', s: 'check', why: 'volo e auto da prenotare' },
+        { n: 'Cratere di Grábrók e cascata di Glanni', foto: 'grabrok', c: 'vulcano', h: '12:10', ll: [64.770, -21.545], p: 'Una scalinata di legno porta in pochi minuti sul bordo del cratere, con vista sui campi di lava. A due passi, la piccola cascata di Glanni.' },
+        { n: 'Grotta di lava di Víðgelmir', foto: 'vidgelmir', c: 'grotta', h: '14:10', ll: [64.750, -20.802], p: 'Visita guidata con casco e torcia nel tunnel di lava più grande d\'Islanda: pareti che cambiano colore, stalattiti di lava e ghiaccio. Compresa nella quota.', s: 'check', why: 'orario della visita da prenotare' },
+        { n: 'Deildartunguhver', c: 'geotermia', h: '16:15', ll: [64.663, -21.411], p: 'La sorgente calda con la portata più alta d\'Europa: acqua a quasi 100 gradi che sbuffa dalle rocce.' },
+        { n: 'Helgafell', c: 'natura', h: '18:30', ll: [65.040, -22.724], p: 'La piccola collina sacra vicino a Stykkishólmur, con vista sul Breiðafjörður: secondo la tradizione, chi la sale in silenzio senza voltarsi può esprimere tre desideri.' },
+        { n: 'Stykkishólmur', c: 'citta', h: 'sera', ll: [65.075, -22.727], p: 'Il porto colorato da cui partirà il traghetto. Cena e notte in paese.' }
       ],
       sap: [
         'Víðgelmir è lunga 1.585 metri: è il tubo di lava più grande d\'Islanda, con gallerie alte fino a 15 metri.',
@@ -62,14 +62,15 @@ window.TRIP = {
         'In Islanda si guida sempre con i fari accesi, anche a mezzogiorno d\'estate: è obbligatorio.'
       ] },
 
-    { d: '2027-08-31', art: 'scogliere', t: 'Traghetto e scogliere di Látrabjarg', base: 'Patreksfjörður', ll: [65.596, -23.995], drive: '~2h15 + traghetto', km: 145,
-      rit: { h: '08:00', dove: 'Al porto di Stykkishólmur, auto in fila per l\'imbarco' },
+    { d: '2027-08-31', art: 'scogliere', t: 'Traghetto, Látrabjarg e Hellulaug', base: 'Barðaströnd (Ægisholt)', ll: [65.508, -23.405], drive: '~3h30 + traghetto', km: 240,
+      rit: { h: '08:45', dove: 'Davanti all\'alloggio, bagagli in auto e costume nello zaino' },
       stops: [
-        { n: 'Isoletta di Súgandisey', c: 'natura', h: 'presto', ll: [65.079, -22.729], p: 'Una scalinata sopra il porto porta al faro: vista sulla baia di Breiðafjörður e sulle sue isolette.' },
-        { n: 'Traghetto Baldur', c: 'traghetto', ll: [65.372, -22.917], p: 'Da Stykkishólmur a Brjánslækur attraverso la baia, con sosta all\'isola di Flatey. Auto a bordo, compreso nella quota.', s: 'check', why: 'orari estivi 2027 da confermare e posto auto da prenotare' },
-        { n: 'Scogliere di Látrabjarg', foto: 'latrabjarg', c: 'scogliera', h: 'pomeriggio', ll: [65.502, -24.530], p: 'Il punto più occidentale d\'Europa: 14 km di scogliere alte fino a 440 metri. Circa tre ore a piedi lungo il bordo. A fine agosto le pulcinelle di mare sono quasi tutte partite.', trek: { km: '~8 km', su: 'moderato', ore: '~3 h', diff: 'Facile' } },
-        { n: 'Relitto del Garðar BA 64', foto: 'gardar', c: 'storia', ll: [65.516, -23.837], p: 'Un vecchio peschereccio di ferro arenato sulla spiaggia, che arrugginisce lentamente.' },
-        { n: 'Patreksfjörður', c: 'citta', ll: [65.596, -23.995], p: 'Il paese più grande della costa sud dei Fiordi Occidentali. Notte qui.' }
+        { n: 'Isoletta di Súgandisey', c: 'natura', h: '09:00', ll: [65.079, -22.729], p: 'Una scalinata sopra il porto porta al faro: vista sulla baia di Breiðafjörður e sulle sue isolette.' },
+        { n: 'Traghetto Baldur', c: 'traghetto', h: '11:00', ll: [65.372, -22.917], p: 'Da Stykkishólmur a Brjánslækur attraverso la baia, con sosta all\'isola di Flatey. Arrivo verso le 13:30. Auto a bordo, compreso nella quota.', s: 'check', why: 'dal 16 agosto una sola corsa al giorno, alle 11:00: posto auto da prenotare presto' },
+        { n: 'Relitto del Garðar BA 64', foto: 'gardar', c: 'storia', h: '14:20', ll: [65.565, -23.850], p: 'Un vecchio peschereccio di ferro arenato sulla spiaggia, che arrugginisce lentamente. Breve sosta lungo la strada.' },
+        { n: 'Scogliere di Látrabjarg', foto: 'latrabjarg', c: 'scogliera', h: '15:30', ll: [65.502, -24.530], p: 'Il punto più occidentale d\'Europa: 14 km di scogliere alte fino a 440 metri. Due ore e mezza a piedi lungo il bordo. A fine agosto le pulcinelle di mare sono quasi tutte partite.', trek: { km: '~6 km', su: 'moderato', ore: '~2h30', diff: 'Facile' } },
+        { n: 'Pozza calda di Hellulaug', c: 'bagno', h: '19:30', ll: [65.578, -23.160], p: 'Il primo bagno caldo del viaggio: una piccola vasca naturale tra le rocce, affacciata sul fiordo, vicino a Flókalundur. Costume e asciugamano a portata di mano.' },
+        { n: 'Ægisholt, Barðaströnd', c: 'natura', h: 'sera', ll: [65.508, -23.405], p: 'Una casa tutta per noi sulla costa sud dei Fiordi Occidentali, con vasca calda.' }
       ],
       b: 'Se il traghetto è pieno o sospeso: si gira in auto attorno alla baia (circa 4 ore) e Látrabjarg si sposta alla mattina dopo.',
       sap: [
@@ -77,18 +78,19 @@ window.TRIP = {
         'Il Garðar nacque come baleniera con il nome di Globe IV, arrivò in Islanda nel 1950 e dal 1963 si chiama così. Nel 1981 fu ritirata e lasciata sulla spiaggia.',
         'Le scogliere di Látrabjarg finiscono a Bjargtangar, il punto più occidentale d\'Europa.',
         'Il traghetto Baldur si ferma a Flatey, un\'isola dove in inverno vivono pochissime persone.',
-        'La baia di Breiðafjörður ha migliaia di isole e isolotti.'
+        'La baia di Breiðafjörður ha migliaia di isole e isolotti.',
+        'In Islanda le piscine e le vasche pubbliche hanno una regola ferrea: doccia completa, senza costume, prima di entrare.'
       ] },
 
-    { d: '2027-09-01', art: 'cascatais', t: 'Dynjandi e acqua calda', base: 'Drangsnes', ll: [65.689, -21.444], drive: '~4h30', km: 310,
-      rit: { h: '08:30', dove: 'Davanti all\'alloggio, bagagli in auto' },
+    { d: '2027-09-01', art: 'cascatais', t: 'Dynjandi e le vasche di Drangsnes', base: 'Borðeyri', ll: [65.211, -21.096], drive: '~5h50', km: 405,
+      rit: { h: '08:00', dove: 'Davanti all\'alloggio, bagagli in auto' },
       stops: [
-        { n: 'Dynjandi', foto: 'dynjandi', c: 'cascata', ll: [65.733, -23.200], p: 'La regina dei Fiordi Occidentali: una cascata a gradini larga 30 metri in cima e 60 alla base. Il sentiero sale lungo le cascate più piccole fino ai suoi piedi.', trek: { km: '~1,5 km', su: '~100 m', ore: '~1 h', diff: 'Facile' } },
-        { n: 'Pozza calda di Hellulaug', c: 'bagno', ll: [65.578, -23.163], p: 'Una piccola vasca naturale tra le rocce, affacciata sul fiordo: il primo bagno della settimana. Costume e asciugamano a portata di mano.' },
-        { n: 'Strade dei fiordi fino a Hólmavík', c: 'auto', ll: [65.706, -21.679], p: 'Un lungo tratto di strade costiere, dentro e fuori dai fiordi, con soste dove capita.' },
-        { n: 'Vasche calde di Drangsnes', c: 'bagno', h: 'sera', ll: [65.689, -21.444], p: 'Tre vasche in riva al mare, a offerta libera, con gli spogliatoi dall\'altra parte della strada.' }
+        { n: 'Dynjandi', foto: 'dynjandi', c: 'cascata', h: '08:50', ll: [65.734, -23.200], p: 'La regina dei Fiordi Occidentali: una cascata a gradini larga 30 metri in cima e 60 alla base. Il sentiero sale lungo le cascate più piccole fino ai suoi piedi.', trek: { km: '~1,5 km', su: '~100 m', ore: '~1 h', diff: 'Facile' } },
+        { n: 'Strade dei fiordi fino a Hólmavík', c: 'auto', h: '12:40', ll: [65.705, -21.680], p: 'Un lungo tratto di strade costiere, dentro e fuori dai fiordi. A Hólmavík pausa spesa e pranzo.' },
+        { n: 'Vasche calde di Drangsnes', c: 'bagno', h: '13:45', ll: [65.689, -21.448], p: 'Tre vasche in riva al mare, a offerta libera, con gli spogliatoi dall\'altra parte della strada.' },
+        { n: 'Borðeyri', c: 'citta', h: '17:30', ll: [65.211, -21.096], p: 'Un minuscolo villaggio affacciato sull\'Hrútafjörður. Notte qui.' }
       ],
-      b: 'Con vento forte o pioggia si salta Hellulaug e si arriva prima a Drangsnes.',
+      b: 'Con vento forte o pioggia si accorcia il bagno a Drangsnes e si arriva prima a Borðeyri.',
       sap: [
         'Dynjandi vuol dire "quella che rimbomba": il suo rumore si sente da lontano.',
         'Sotto Dynjandi scendono altre cinque o sei cascate più piccole, ognuna con il suo nome.',
@@ -96,13 +98,14 @@ window.TRIP = {
         'In Islanda le piscine e le vasche pubbliche hanno una regola ferrea: doccia completa, senza costume, prima di entrare.'
       ] },
 
-    { d: '2027-09-02', art: 'basalto', t: 'Basalti, saghe e case di torba', base: 'Varmahlíð', ll: [65.553, -19.452], drive: '~6h30', km: 420,
+    { d: '2027-09-02', art: 'basalto', t: 'Basalti, saghe e case di torba', base: 'Sauðárkrókur', ll: [65.746, -19.639], drive: '~4h30', km: 320,
       rit: { h: '08:30', dove: 'Davanti all\'alloggio, bagagli in auto' },
       stops: [
-        { n: 'Borgarvirki', c: 'storia', ll: [65.493, -20.600], p: 'Una fortezza naturale di basalto in cima a una collina, rinforzata con muri di pietra. Pochi minuti di salita per una vista su tutta la valle.' },
-        { n: 'Kálfshamarsvík', foto: 'kalfshamarsvik', c: 'natura', ll: [66.015, -20.428], p: 'Sulla penisola di Skagi le colonne di basalto scendono fino al mare come canne d\'organo, con un piccolo faro. Poco più avanti, le scogliere di Ketubjörg.' },
-        { n: 'Grettislaug', c: 'bagno', ll: [65.888, -19.738], p: 'La pozza calda legata alla saga di Grettir il Forte, in riva al mare con vista sull\'isola di Drangey.', s: 'check', why: 'ingresso a pagamento, prezzo da verificare' },
-        { n: 'Fattoria di Glaumbær', foto: 'glaumbaer', c: 'storia', h: 'pomeriggio', ll: [65.612, -19.507], p: 'Case con il tetto d\'erba collegate da corridoi: com\'era la vita in Islanda fino a poco più di un secolo fa.', s: 'check', why: 'orari e biglietto' }
+        { n: 'Borgarvirki', c: 'storia', h: '09:25', ll: [65.488, -20.600], p: 'Una fortezza naturale di basalto in cima a una collina, rinforzata con muri di pietra. Pochi minuti di salita per una vista su tutta la valle.' },
+        { n: 'Kálfshamarsvík', foto: 'kalfshamarsvik', c: 'natura', h: '11:40', ll: [66.015, -20.428], p: 'Sulla penisola di Skagi le colonne di basalto scendono fino al mare come canne d\'organo, con un piccolo faro. Prima, pausa spesa a Blönduós.' },
+        { n: 'Scogliere di Ketubjörg', c: 'scogliera', h: '13:00', ll: [65.935, -19.900], p: 'Scogliere a picco sulla costa dello Skagi, con pranzo al sacco.' },
+        { n: 'Grettislaug', c: 'bagno', h: '14:00', ll: [65.887, -19.733], p: 'La pozza calda legata alla saga di Grettir il Forte, in riva al mare con vista sull\'isola di Drangey.', s: 'check', why: 'ingresso a pagamento, prezzo da verificare' },
+        { n: 'Fattoria di Glaumbær', foto: 'glaumbaer', c: 'storia', h: '16:00', ll: [65.611, -19.505], p: 'Case con il tetto d\'erba collegate da corridoi: com\'era la vita in Islanda fino a poco più di un secolo fa.', s: 'check', why: 'orari e biglietto' }
       ],
       sap: [
         'A Glaumbær la gente ha abitato nelle case di torba fino al 1947: quell\'anno se ne andarono gli ultimi abitanti e la fattoria divenne un sito protetto.',
@@ -112,37 +115,36 @@ window.TRIP = {
         'Le colonne di basalto si formano quando la lava si raffredda lentamente e si spacca in prismi, spesso a sei lati.'
       ] },
 
-    { d: '2027-09-03', art: 'geotermia', t: 'Il mondo vulcanico del Mývatn', base: 'Mývatn', ll: [65.645, -16.915], drive: '~4h45', km: 215,
-      rit: { h: '08:30', dove: 'Davanti all\'alloggio, bagagli in auto' },
+    { d: '2027-09-03', art: 'geotermia', t: 'Goðafoss, cascate nascoste e Dimmuborgir', base: 'Mývatn', ll: [65.644, -16.904], drive: '~5h15', km: 290,
+      rit: { h: '08:00', dove: 'Davanti all\'alloggio, bagagli in auto' },
       stops: [
-        { n: 'Akureyri', c: 'citta', ll: [65.683, -18.100], p: 'La "capitale del Nord": pausa per un caffè e per la spesa.' },
-        { n: 'Goðafoss', foto: 'godafoss', c: 'cascata', ll: [65.683, -17.550], p: 'La cascata degli dei, a ferro di cavallo, sul fiume Skjálfandafljót. Belvedere da tutte e due le sponde.' },
-        { n: 'Pseudocrateri di Skútustaðir', c: 'vulcano', ll: [65.570, -17.036], p: 'Piccoli crateri nati dall\'esplosione di vapore quando la lava passò sopra una zona paludosa. Un anello a piedi di mezz\'ora.' },
-        { n: 'Dimmuborgir', foto: 'dimmuborgir', c: 'natura', ll: [65.592, -16.910], p: 'Il labirinto di lava: torri, archi e grotte, con sentieri segnati di varia lunghezza.' },
-        { n: 'Cratere di Hverfjall', foto: 'hverfjall', c: 'vulcano', ll: [65.600, -16.883], p: 'Si sale sul bordo e si fa il giro del cratere, largo circa un chilometro.', trek: { km: '~4 km', su: '~150 m', ore: '~1h30', diff: 'Media' } },
-        { n: 'Grjótagjá', c: 'grotta', ll: [65.626, -16.883], p: 'Una fenditura nella lava con dentro una pozza d\'acqua calda. Il bagno non è permesso: l\'acqua è troppo calda.' },
-        { n: 'Hverir', foto: 'hverir', c: 'geotermia', h: 'sera', ll: [65.641, -16.810], p: 'Fumarole e pozze di fango bollente ai piedi del Námafjall. L\'aria sa decisamente di zolfo: si cammina solo sui sentieri.' },
+        { n: 'Akureyri', c: 'citta', h: '09:45', ll: [65.683, -18.100], p: 'La "capitale del Nord": pausa spesa.' },
+        { n: 'Goðafoss', foto: 'godafoss', c: 'cascata', h: '10:50', ll: [65.683, -17.550], p: 'La cascata degli dei, a ferro di cavallo, sul fiume Skjálfandafljót. Belvedere da tutte e due le sponde.' },
+        { n: 'Aldeyjarfoss', foto: 'aldeyjarfoss', c: 'cascata', h: '12:25', ll: [65.367, -17.338], p: 'Una strada sterrata verso l\'interno per una cascata incorniciata da colonne di basalto. Pranzo al sacco.', s: 'check', why: 'strada sterrata da controllare il giorno prima' },
+        { n: 'Hrafnabjargafoss', c: 'cascata', h: '13:35', ll: [65.352, -17.338], p: 'Pochi minuti più a monte, una cascata larga e bassa che pochi visitano.' },
+        { n: 'Pseudocrateri di Skútustaðir', c: 'vulcano', h: '15:40', ll: [65.570, -17.036], p: 'Piccoli crateri nati dall\'esplosione di vapore quando la lava passò sopra una zona paludosa. Un anello a piedi di mezz\'ora.' },
+        { n: 'Dimmuborgir', foto: 'dimmuborgir', c: 'natura', h: '16:35', ll: [65.592, -16.910], p: 'Il labirinto di lava: torri, archi e grotte, con sentieri segnati di varia lunghezza.', trek: { km: '~4 km', su: 'leggero', ore: '~1 h', diff: 'Facile' } },
         { n: 'Earth Lagoon del Mývatn', c: 'bagno', h: 'sera', ll: [65.631, -16.848], p: 'Bagno caldo con vista sul lago, per chi vuole.',
           opt: { id: 'earthlagoon', prezzo: 'da verificare, a carico di ciascuno', entro: 'Biglietto online o sul posto', alt: 'Chi non va: serata libera in alloggio, a caccia di aurora se il cielo è sereno.' } }
       ],
       sap: [
         'Intorno all\'anno 1000 il capo Þorgeir gettò nel Goðafoss le statue degli dèi pagani, dopo che l\'Islanda aveva scelto il cristianesimo: da qui il nome, "cascata degli dei".',
-        'Hverfjall è un cratere di cenere nato da un\'eruzione esplosiva circa 2.500 anni fa, ed è largo circa un chilometro.',
+        'Goðafoss, Aldeyjarfoss e Hrafnabjargafoss sono tutte sullo stesso fiume, lo Skjálfandafljót.',
         'Mývatn vuol dire "lago dei moscerini": d\'estate ce ne sono a nuvole, ma non pungono.',
-        'Nella grotta di Grjótagjá è stata girata una scena del Trono di Spade, quella di Jon Snow e Ygritte.',
         'Secondo il folklore, a Dimmuborgir vivono gli Yule Lads, i tredici folletti del Natale islandese.'
       ] },
 
-    { d: '2027-09-04', art: 'vulcano', t: 'In super jeep fino ad Askja', base: 'Mývatn', ll: [65.645, -16.915], drive: 'in super jeep',
-      rit: { h: '07:50', dove: 'Davanti all\'alloggio, con pranzo al sacco e strati caldi' },
+    { d: '2027-09-04', art: 'vulcano', t: 'In fuoristrada fino ad Askja', base: 'Mývatn', ll: [65.644, -16.904], drive: '~9h45', km: 400,
+      rit: { h: '06:50', dove: 'Davanti all\'alloggio, con pranzo al sacco e strati caldi' },
       stops: [
-        { n: 'Partenza del super jeep', c: 'auto', h: '08:00', ll: [65.645, -16.915], p: 'Si lasciano le nostre auto e si sale con autista e guida: le piste per Askja hanno guadi che nessuna assicurazione delle auto a noleggio copre.', s: 'check', why: 'escursione da prenotare' },
-        { n: 'Herðubreiðarlindir', c: 'natura', ll: [65.193, -16.226], p: 'Un\'oasi verde in mezzo al deserto di lava, ai piedi del monte Herðubreið, la "regina delle montagne islandesi".' },
-        { n: 'Campo di lava di Holuhraun', c: 'vulcano', ll: [64.870, -16.830], p: 'La lava nata dall\'eruzione del 2014–2015, ancora nera e tagliente.' },
-        { n: 'Caldera di Askja e cratere di Víti', foto: 'askja', c: 'vulcano', ll: [65.046, -16.726], p: 'Il grande lago Öskjuvatn e, accanto, il cratere di Víti con un laghetto color latte. Il bagno nel Víti è sconsigliato: l\'acqua è acida e le sponde franano.', trek: { km: '~5 km', su: 'leggero', ore: '~2 h', diff: 'Facile' } },
-        { n: 'Rientro al Mývatn', c: 'auto', h: '20:00', ll: [65.645, -16.915], p: 'Circa 12 ore in tutto, impolverati ma soddisfatti.' }
+        { n: 'Möðrudalur', c: 'auto', h: '08:00', ll: [65.373, -15.884], p: 'Ultimo distributore prima delle piste: pieno per tutte e due le auto.' },
+        { n: 'Piste F905 e F910', c: 'pista', h: '08:00', ll: [65.150, -16.150], p: 'Tre ore di deserti di sabbia nera e campi di pomice, con l\'Herðubreið all\'orizzonte. Due guadi: si passa una macchina alla volta, solo dopo aver controllato a piedi la profondità.', s: 'check', why: 'piste e fiumi da controllare la sera prima su umferdin.is e safetravel.is' },
+        { n: 'Drekagil', c: 'canyon', h: '11:00', ll: [65.042, -16.590], p: 'La "gola del drago", accanto alla stazione dei ranger: qui si chiedono le informazioni aggiornate sulle piste.' },
+        { n: 'Caldera di Askja e cratere di Víti', foto: 'askja', c: 'vulcano', h: '11:50', ll: [65.046, -16.726], p: 'Dal parcheggio di Vikraborgir si cammina fino al grande lago Öskjuvatn e al cratere di Víti, con un laghetto color latte. Il bagno nel Víti è sconsigliato: l\'acqua è acida e le sponde franano.', trek: { km: '~5 km', su: 'leggero', ore: '~2 h', diff: 'Facile' } },
+        { n: 'Campo di lava di Holuhraun', c: 'vulcano', h: '14:40', ll: [64.870, -16.830], p: 'La lava nata dall\'eruzione del 2014–2015, ancora nera e tagliente. Solo se tempo e condizioni della pista lo permettono.', s: 'check', why: 'facoltativo, decide il meteo' },
+        { n: 'Rientro al Mývatn', c: 'auto', h: '20:00', ll: [65.644, -16.904], p: 'Di nuovo a Möðrudalur e poi al lago, impolverati ma soddisfatti.' }
       ],
-      b: 'Se il meteo chiude le piste: campi di lava di Leirhnjúkur, cratere di Víti a Krafla e di nuovo Hverir, con le nostre auto.',
+      b: 'Se le piste sono chiuse o i fiumi troppo alti: campi di lava di Leirhnjúkur, cratere di Víti a Krafla e Hverir. Niente F88: i guadi della Lindá sono troppo profondi per le auto a noleggio.',
       sap: [
         'Öskjuvatn è profondo 217 metri: è il secondo lago più profondo d\'Islanda, dopo Jökulsárlón.',
         'Il lago Öskjuvatn e il cratere di Víti sono nati con la grande eruzione di Askja del 1875.',
@@ -152,31 +154,37 @@ window.TRIP = {
         'L\'ultima eruzione di Askja risale all\'autunno del 1961.'
       ] },
 
-    { d: '2027-09-05', art: 'cascatais', t: 'Dettifoss e i canyon del Nord', base: 'Akureyri', ll: [65.683, -18.100], drive: '~4h15', km: 265,
-      rit: { h: '08:30', dove: 'Davanti all\'alloggio, bagagli in auto' },
+    { d: '2027-09-05', art: 'canyon', t: 'Hverfjall, Dettifoss e Jökulsárgljúfur', base: 'Húnavellir', ll: [65.515, -20.040], drive: '~6h30', km: 400,
+      rit: { h: '07:30', dove: 'Davanti all\'alloggio, bagagli in auto: giornata lunga' },
       stops: [
-        { n: 'Dettifoss, sponda est', foto: 'dettifoss', c: 'cascata', ll: [65.815, -16.385], p: 'La cascata più potente d\'Europa, dalla sponda meno frequentata e più vicina al salto. Attenzione agli spruzzi: le rocce sono scivolose.' },
-        { n: 'Hljóðaklettar e Rauðhólar', foto: 'hljodaklettar', c: 'canyon', ll: [65.968, -16.520], p: 'Le "rocce dell\'eco": basalto a spirali e colonne storte lungo il fiume, poi i crateri rossi di Rauðhólar.', trek: { km: '~5 km', su: 'leggero', ore: '~2 h', diff: 'Facile' } },
-        { n: 'Ásbyrgi', foto: 'asbyrgi', c: 'canyon', h: 'pomeriggio', ll: [66.023, -16.505], p: 'Il canyon a ferro di cavallo, visto dal sentiero che corre sopra le pareti.' },
-        { n: 'Húsavík', c: 'citta', ll: [66.045, -17.338], p: 'Un saluto al porto delle balene e via verso Akureyri.' }
+        { n: 'Cratere di Hverfjall', foto: 'hverfjall', c: 'vulcano', h: '07:40', ll: [65.605, -16.873], p: 'Si sale sul bordo del cratere, largo circa un chilometro, con la luce del mattino sul lago.', trek: { km: '~2 km', su: '~150 m', ore: '~1 h', diff: 'Media' } },
+        { n: 'Grjótagjá', c: 'grotta', h: '08:50', ll: [65.626, -16.883], p: 'Una fenditura nella lava con dentro una pozza d\'acqua calda. Il bagno non è permesso: l\'acqua è troppo calda.' },
+        { n: 'Hverir', foto: 'hverir', c: 'geotermia', h: '09:20', ll: [65.641, -16.809], p: 'Fumarole e pozze di fango bollente ai piedi del Námafjall. L\'aria sa decisamente di zolfo: si cammina solo sui sentieri.' },
+        { n: 'Dettifoss, sponda est, e Hafragilsfoss', foto: 'dettifoss', c: 'cascata', h: '10:50', ll: [65.818, -16.375], p: 'La cascata più potente d\'Europa, dalla sponda meno frequentata e più vicina al salto, poi la vicina Hafragilsfoss. Attenzione agli spruzzi: le rocce sono scivolose.' },
+        { n: 'Hljóðaklettar', foto: 'hljodaklettar', c: 'canyon', h: '12:35', ll: [65.952, -16.528], p: 'Le "rocce dell\'eco": basalto a spirali e colonne storte lungo il fiume. Pranzo al sacco.', trek: { km: '~3 km', su: 'leggero', ore: '~1h15', diff: 'Facile' } },
+        { n: 'Crateri di Rauðhólar', c: 'vulcano', h: '13:50', ll: [65.968, -16.520], p: 'I crateri rossi in fondo al sentiero di Vesturdalur. Facoltativi: solo se siamo in orario.', s: 'check', why: 'facoltativo, dipende dall\'orario' },
+        { n: 'Ásbyrgi', foto: 'asbyrgi', c: 'canyon', h: '14:40', ll: [66.008, -16.506], p: 'Il canyon a ferro di cavallo, visto dal sentiero che corre sopra le pareti. Da qui si riparte entro le 16.' },
+        { n: 'Trasferimento a Húnavellir', c: 'auto', h: '16:00', ll: [65.515, -20.040], p: 'Quasi quattro ore di strada verso ovest, passando per Húsavík e Akureyri, per essere domani alle porte della pista di Kjölur. Arrivo verso le 20.', s: 'check', why: 'check-in entro le 21' }
       ],
       sap: [
+        'Hverfjall è un cratere di cenere nato da un\'eruzione esplosiva circa 2.500 anni fa, ed è largo circa un chilometro.',
+        'Nella grotta di Grjótagjá è stata girata una scena del Trono di Spade, quella di Jon Snow e Ygritte.',
         'Dettifoss è alta 44 metri e larga circa 100, con una portata media di 193 m³ al secondo.',
-        'Il primato di "più potente d\'Europa" viene dalla portata moltiplicata per l\'altezza del salto.',
         'Dettifoss compare nella scena iniziale del film Prometheus di Ridley Scott, del 2012.',
-        'Secondo la leggenda, Ásbyrgi è l\'impronta dello zoccolo di Sleipnir, il cavallo a otto zampe di Odino.',
-        'A Húsavík c\'è il monumento agli astronauti che si allenarono negli Highlands prima delle missioni Apollo.'
+        'Secondo la leggenda, Ásbyrgi è l\'impronta dello zoccolo di Sleipnir, il cavallo a otto zampe di Odino.'
       ] },
 
-    { d: '2027-09-06', art: 'riolite', t: 'Kjölur e Kerlingarfjöll', base: 'Kerlingarfjöll', ll: [64.684, -19.304], drive: '~7h45', km: 315,
-      rit: { h: '08:30', dove: 'Davanti all\'alloggio, con il serbatoio pieno' },
+    { d: '2027-09-06', art: 'riolite', t: 'Kjölur, Hveravellir e Kerlingarfjöll', base: 'Kerlingarfjöll o Hveravellir', ll: [64.682, -19.290], drive: '~2h40', km: 150,
+      rit: { h: '08:30', dove: 'Davanti all\'alloggio, costume nello zaino' },
       stops: [
-        { n: 'Pista di Kjölur', c: 'pista', ll: [65.000, -19.500], p: 'Si attraversa l\'isola da nord a sud tra i ghiacciai Langjökull e Hofsjökull. Pista sterrata, senza guadi: niente distributori per oltre 150 km.', s: 'check', why: 'apertura della pista da controllare su umferdin.is' },
-        { n: 'Hveravellir', foto: 'hveravellir', c: 'geotermia', ll: [64.865, -19.560], p: 'Un\'oasi geotermica in mezzo al nulla: pozze azzurre, sorgenti che fischiano e una vasca calda in cui fare il bagno.' },
-        { n: 'Hveradalir, Kerlingarfjöll', foto: 'kerlingarfjoll', c: 'geotermia', h: 'pomeriggio', ll: [64.640, -19.290], p: 'Montagne di riolite gialle e arancioni e una valle piena di vapori e sorgenti, con passerelle e sentieri.', trek: { km: '~4 km', su: '~200 m', ore: '~2 h', diff: 'Media' } },
-        { n: 'Highland Base', c: 'natura', h: 'sera', ll: [64.684, -19.304], p: 'Notte nelle baite nel cuore degli Highlands: serve il sacco a pelo. Per chi vuole, le vasche calde delle Highland Baths a pochi passi.',
-          opt: { id: 'highlandbaths', prezzo: 'da verificare, a carico di ciascuno', entro: 'Da prenotare con l\'alloggio', alt: 'Chi non va: passeggiata al tramonto intorno alle baite.' }, s: 'check', why: 'baite da prenotare' }
+        { n: 'Blönduós', c: 'citta', h: '08:50', ll: [65.660, -20.283], p: 'Spesa per due giorni e pieno di carburante: negli Highlands non ci sono distributori né negozi fino a Hrauneyjar.' },
+        { n: 'Pista di Kjölur', c: 'pista', h: '09:20', ll: [65.000, -19.500], p: 'Si attraversa l\'isola da nord a sud tra i ghiacciai Langjökull e Hofsjökull. Pista sterrata, senza guadi.', s: 'check', why: 'apertura della pista da controllare su umferdin.is' },
+        { n: 'Hveravellir', foto: 'hveravellir', c: 'geotermia', h: '11:05', ll: [64.867, -19.556], p: 'Un\'oasi geotermica in mezzo al nulla: pozze azzurre, sorgenti che fischiano e la pozza naturale in cui faremo il bagno. Pranzo qui.' },
+        { n: 'Hveradalir, Kerlingarfjöll', foto: 'kerlingarfjoll', c: 'geotermia', h: '14:00', ll: [64.636, -19.287], p: 'Montagne di riolite gialle e arancioni e una valle piena di vapori e sorgenti, con passerelle e sentieri.', trek: { km: '~4 km', su: '~200 m', ore: '~2h30', diff: 'Media' } },
+        { n: 'Highland Baths', c: 'bagno', h: 'sera', ll: [64.682, -19.290], p: 'Per chi vuole, le vasche calde di Kerlingarfjöll a fine giornata.',
+          opt: { id: 'highlandbaths', prezzo: 'da verificare, a carico di ciascuno', entro: 'Da prenotare online', alt: 'Chi non va: passeggiata al tramonto intorno al rifugio.' } }
       ],
+      b: 'Notte in rifugio negli Highlands, a Kerlingarfjöll o a Hveravellir: ancora da definire.',
       sap: [
         'L\'outlaw Fjalla-Eyvindur e sua moglie Halla vissero per circa vent\'anni nascosti negli Highlands. A Hveravellir cuocevano il cibo in una sorgente che oggi si chiama Eyvindarhver.',
         'A Hveravellir c\'è un vecchio rifugio di pietra e torba costruito nel 1922.',
@@ -184,24 +192,41 @@ window.TRIP = {
         'La riolite è una roccia vulcanica chiara: con zolfo e minerali si colora di giallo, arancio e rosa.'
       ] },
 
-    { d: '2027-09-07', art: 'riolite', t: 'Gullfoss e Landmannalaugar', base: 'Keflavík', ll: [64.002, -22.560], drive: '~8h', km: 465, kmVia: [[1, 64.170, -19.120]],
-      rit: { h: '08:00', dove: 'Davanti alle baite, bagagli in auto' },
+    { d: '2027-09-07', art: 'cascatais', t: 'Kerlingarfjöll, Gullfoss e Þjórsárdalur', base: 'Hella', ll: [63.836, -20.389], drive: '~4h30', km: 255,
+      rit: { h: '07:45', dove: 'Davanti al rifugio, scarponi ai piedi' },
       stops: [
-        { n: 'Gullfoss', foto: 'gullfoss', c: 'cascata', ll: [64.326, -20.121], p: 'La "cascata d\'oro", che scende in due salti dentro una gola: l\'unica concessione al Sud classico.' },
-        { n: 'Landmannalaugar', foto: 'landmannalaugar', c: 'trekking', h: 'pomeriggio', ll: [63.991, -19.061], p: 'Montagne a strisce rosa, verdi e gialle e colate di ossidiana. Pomeriggio di trekking tra Laugahraun e Brennisteinsalda.', trek: { km: '~7 km', su: '~350 m', ore: '~3 h', diff: 'Media' }, s: 'check', why: 'pista F208 da controllare' },
-        { n: 'Cena a Selfoss', c: 'citta', h: 'sera', ll: [63.934, -21.000], p: 'Ultima cena tutti insieme e voto dei premi.' },
-        { n: 'Notte vicino all\'aeroporto', c: 'auto', ll: [64.002, -22.560], p: 'Trasferimento a Keflavík per essere comodi la mattina dopo.' }
+        { n: 'Trekking a Kerlingarfjöll', c: 'trekking', h: '08:00', ll: [64.636, -19.287], p: 'Una vera escursione tra i vapori e le cime colorate, con priorità alla valle di Hveradalir.', trek: { km: '~8 km', su: '~400 m', ore: '~3 h', diff: 'Media' } },
+        { n: 'Gullfoss', foto: 'gullfoss', c: 'cascata', h: '12:15', ll: [64.326, -20.121], p: 'La "cascata d\'oro", che scende in due salti dentro una gola: l\'unica concessione al Sud classico. Pausa pranzo.' },
+        { n: 'Hjálparfoss', c: 'cascata', h: '14:15', ll: [64.112, -19.851], p: 'Una doppia cascata tra colonne di basalto e campi di lava.' },
+        { n: 'Gola di Gjáin', foto: 'gjain', c: 'natura', h: '15:05', ll: [64.153, -19.728], p: 'Una piccola gola verde con laghetti, cascatelle e lava, nella valle di Þjórsárdalur.' },
+        { n: 'Háifoss e Granni', foto: 'haifoss', c: 'cascata', h: '16:15', ll: [64.207, -19.687], p: 'Háifoss salta per 122 metri in un canyon enorme, accanto alla sorella Granni. La strada ha un tratto sterrato ripido: si va piano.' }
       ],
+      b: 'Se la notte negli Highlands sarà a Hveravellir, la mattina si parte prima: ci sono 40 minuti di pista in più fino a Kerlingarfjöll.',
       sap: [
         'Secondo la tradizione, se Gullfoss non è finita dentro una centrale elettrica il merito è anche di Sigríður Tómasdóttir, la figlia del proprietario, che a inizio Novecento si batté contro il progetto.',
         'Gullfoss scende in due salti, per un totale di circa 32 metri.',
-        'Da Landmannalaugar parte il Laugavegur, il trekking più famoso d\'Islanda: circa 55 km fino a Þórsmörk.',
-        'Laugahraun è una colata di ossidiana, il vetro vulcanico nero che si forma quando la lava si raffredda in fretta.'
+        'Háifoss vuol dire "cascata alta": con i suoi 122 metri è tra le più alte d\'Islanda.'
       ] },
 
-    { d: '2027-09-08', art: 'rientro', t: 'Rientro', base: '', ll: [63.985, -22.605], drive: '~15 min', km: 4,
+    { d: '2027-09-08', art: 'riolite', t: 'Una giornata intera a Landmannalaugar', base: 'Hella', ll: [63.836, -20.389], drive: '~3h30', km: 200,
+      rit: { h: '07:30', dove: 'Davanti all\'alloggio, con pranzo al sacco e costume' },
       stops: [
-        { n: 'Riconsegna delle auto e volo per Milano', c: 'volo', h: '09:00', ll: [63.985, -22.605], p: 'Sveglia presto, auto riconsegnate e volo del mattino per Malpensa.', s: 'check', why: 'volo da prenotare' }
+        { n: 'Pista F208 da nord', c: 'pista', h: '07:30', ll: [64.090, -19.300], p: 'Strada 26 e pista F208 fino al parcheggio: nessun guado. Il fiume si attraversa solo a piedi, sulla passerella.', s: 'check', why: 'parcheggio di Landmannalaugar da prenotare: obbligatorio fra le 9 e le 16' },
+        { n: 'Landmannalaugar', foto: 'landmannalaugar', c: 'trekking', h: '09:30', ll: [63.991, -19.061], p: 'Montagne a strisce rosa, verdi e gialle e colate di ossidiana: tutto il giorno per camminare con calma tra Laugahraun, Brennisteinsalda e Bláhnúkur.', trek: { km: '~12 km', su: '~600 m', ore: '~5 h', diff: 'Media' } },
+        { n: 'Bagno nel fiume caldo', c: 'bagno', h: '15:30', ll: [63.990, -19.060], p: 'Si chiude con un bagno nel fiume caldo vicino al rifugio.' },
+        { n: 'Cratere di Ljótipollur', c: 'vulcano', h: '17:00', ll: [64.025, -19.105], p: 'Un lago rosso e blu dentro un cratere, sulla via del ritorno. Solo se tempi e condizioni lo permettono.', s: 'check', why: 'facoltativo' },
+        { n: 'Ultima cena a Hella', c: 'citta', h: 'sera', ll: [63.836, -20.389], p: 'Ultima cena tutti insieme e voto dei premi.' }
+      ],
+      sap: [
+        'Da Landmannalaugar parte il Laugavegur, il trekking più famoso d\'Islanda: circa 55 km fino a Þórsmörk.',
+        'Laugahraun è una colata di ossidiana, il vetro vulcanico nero che si forma quando la lava si raffredda in fretta.',
+        'Brennisteinsalda vuol dire "onda di zolfo": i suoi fianchi fumano e sono macchiati di giallo.'
+      ] },
+
+    { d: '2027-09-09', art: 'rientro', t: 'Rientro', base: '', ll: [63.985, -22.605], drive: '~1h30', km: 130,
+      stops: [
+        { n: 'Partenza da Hella', c: 'auto', h: '06:30', ll: [63.836, -20.389], p: 'Sveglia alle 5:45 e colazione veloce.' },
+        { n: 'Riconsegna delle auto e volo per Milano', c: 'volo', h: '08:00', ll: [63.985, -22.605], p: 'Auto riconsegnate a Keflavík e volo del mattino per Malpensa.', s: 'check', why: 'volo da prenotare' }
       ],
       sap: [
         '"Takk fyrir" vuol dire grazie, ma tra amici basta "takk".',
@@ -217,17 +242,18 @@ window.TRIP = {
     {"k": "askja", "day": 5, "n": "Askja e il cratere di Víti", "hook": "Un lago color latte nel cratere", "txt": "Il cuore degli Highlands, dove si allenarono gli astronauti Apollo.", "w": 1024, "h": 576, "cr": {"a": "Areuland", "l": "CC BY 4.0", "lu": "https://creativecommons.org/licenses/by/4.0/", "u": "https://commons.wikimedia.org/wiki/File:Viti%20%28Askja%29.jpg"}},
     {"k": "dettifoss", "day": 6, "n": "Dettifoss", "hook": "La più potente d'Europa", "txt": "44 metri di salto e 193 m³ d'acqua al secondo, in media.", "w": 1024, "h": 679, "cr": {"a": "Jakub Hałun", "l": "CC BY 4.0", "lu": "https://creativecommons.org/licenses/by/4.0/", "u": "https://commons.wikimedia.org/wiki/File:Dettifoss%20Waterfall%2C%20Iceland%2C%2020240716%201514%201603.jpg"}},
     {"k": "kerlingarfjoll", "day": 7, "n": "Kerlingarfjöll", "hook": "Montagne gialle e vapori", "txt": "La valle di Hveradalir, tra riolite e sorgenti calde.", "w": 1024, "h": 682, "cr": {"a": "Syrio", "l": "CC BY-SA 4.0", "lu": "https://creativecommons.org/licenses/by-sa/4.0/", "u": "https://commons.wikimedia.org/wiki/File:Hveradalir%2008.jpg"}},
-    {"k": "landmannalaugar", "day": 8, "n": "Landmannalaugar", "hook": "Montagne a strisce colorate", "txt": "Riolite rosa, verde e gialla e colate di ossidiana.", "w": 1024, "h": 768, "cr": {"a": "Chris 73", "l": "CC BY-SA 3.0", "lu": "https://creativecommons.org/licenses/by-sa/3.0/", "u": "https://commons.wikimedia.org/wiki/File:Landmannalaugar%20Iceland%202005%202.JPG"}}],
+    {"k": "landmannalaugar", "day": 9, "n": "Landmannalaugar", "hook": "Montagne a strisce colorate", "txt": "Riolite rosa, verde e gialla e colate di ossidiana.", "w": 1024, "h": 768, "cr": {"a": "Chris 73", "l": "CC BY-SA 3.0", "lu": "https://creativecommons.org/licenses/by-sa/3.0/", "u": "https://commons.wikimedia.org/wiki/File:Landmannalaugar%20Iceland%202005%202.JPG"}}],
 
   missioni: [
     { s: 'La prima foto di gruppo in Islanda, sul bordo del cratere di Grábrók.', p: 'Dentro Víðgelmir, fotografa una stalattite di lava con la luce della tua torcia.' },
     { s: 'Foto di gruppo sul ponte del traghetto Baldur, con la baia alle spalle.', p: 'A Látrabjarg, fotografa l\'oceano dal punto più occidentale d\'Europa.' },
     { s: 'Foto di gruppo ai piedi di Dynjandi, dove arrivano gli spruzzi.', p: 'Una foto dalla vasca calda di Drangsnes, con il mare dietro di te.' },
     { s: 'Foto di gruppo davanti a una casa con il tetto d\'erba a Glaumbær.', p: 'Fotografa le colonne di basalto di Kálfshamarsvík dal basso.' },
-    { s: 'Foto di gruppo sul bordo del cratere di Hverfjall.', p: 'Trova a Dimmuborgir una roccia che sembra una faccia, e fotografala.' },
-    { s: 'Foto di gruppo davanti al cratere di Víti, con il lago color latte.', p: 'Fotografa una gomma del super jeep accanto alla tua scarpa.' },
-    { s: 'Foto di gruppo con Dettifoss alle spalle, bagnati dagli spruzzi.', p: 'Fai l\'eco a Hljóðaklettar e fotografa la roccia che ti ha risposto.' },
+    { s: 'Foto di gruppo davanti ad Aldeyjarfoss, tra le colonne di basalto.', p: 'Trova a Dimmuborgir una roccia che sembra una faccia, e fotografala.' },
+    { s: 'Foto di gruppo davanti al cratere di Víti, con il lago color latte.', p: 'Fotografa le nostre due 4x4 dopo il primo guado.' },
+    { s: 'Foto di gruppo sul bordo del cratere di Hverfjall, all\'alba.', p: 'Fai l\'eco a Hljóðaklettar e fotografa la roccia che ti ha risposto.' },
     { s: 'Foto di gruppo tra i vapori di Hveradalir.', p: 'Fotografa la pista di Kjölur senza nessuna auto in vista.' },
+    { s: 'Foto di gruppo con Háifoss alle spalle.', p: 'Fotografa Háifoss e Granni nella stessa inquadratura.' },
     { s: 'Foto di gruppo sulle montagne colorate di Landmannalaugar.', p: 'Fotografa un pezzo di ossidiana lungo il sentiero (e lascialo lì).' },
     { s: 'Ultima foto di gruppo prima del volo: ognuno mima il suo momento preferito.', p: 'Fotografa lo scarpone più sporco del gruppo.' }
   ],
@@ -253,7 +279,7 @@ window.TRIP = {
     { q: 'Quando si riunì per la prima volta l\'Alþingi?', o: ['Nel 930', 'Nel 1262', 'Nel 1944'], a: 0, x: 'Nel 930, a Þingvellir.' },
     { q: 'Qual è la velocità massima sulle strade islandesi?', o: ['90 km/h', '110 km/h', '130 km/h'], a: 0, x: '90 km/h sull\'asfalto, 80 sullo sterrato.' }
   ],
-  bingo: ['Pecore in mezzo alla strada', 'Cavallo islandese', 'Ponte a una corsia', 'Cartello "Lokað" (chiuso)', 'Arcobaleno', 'Chiesetta con il tetto rosso', 'Vapore che esce dal terreno', 'Qualcuno dice "takk"', 'Hot dog islandese mangiato', 'Guado (visto dal super jeep)', 'Fuoristrada con le ruote giganti', 'Nome di posto impronunciabile', 'Uccello marino in volo', 'Qualcuno dice "wow" tre volte di fila', 'Pausa caffè con vista', 'Aurora boreale'],
+  bingo: ['Pecore in mezzo alla strada', 'Cavallo islandese', 'Ponte a una corsia', 'Cartello "Lokað" (chiuso)', 'Arcobaleno', 'Chiesetta con il tetto rosso', 'Vapore che esce dal terreno', 'Qualcuno dice "takk"', 'Hot dog islandese mangiato', 'Guado attraversato in 4x4', 'Fuoristrada con le ruote giganti', 'Nome di posto impronunciabile', 'Uccello marino in volo', 'Qualcuno dice "wow" tre volte di fila', 'Pausa caffè con vista', 'Aurora boreale'],
   pronostici: [
     { id: 'cascate', q: 'Quante cascate timbreremo nel Passaporto?', tipo: 'num', auto: 'cascate' },
     { id: 'freddo', q: 'Quanti gradi ad Askja a mezzogiorno del 4 settembre?', tipo: 'num', unit: '°C' },
@@ -270,39 +296,47 @@ window.TRIP = {
     { id: 'spirito', n: 'Spirito del viaggio' }
   ],
   todo: [
-    ['volo', 'Prenotare i voli', 'Wizz Air Milano Malpensa – Keflavík, 30 agosto e 8 settembre', 'gen'],
-    ['auto', 'Prenotare i due fuoristrada 4x4', 'Ritiro e riconsegna a Keflavík, con assicurazione per lo sterrato', 'gen'],
-    ['alloggi', 'Prenotare gli alloggi', '9 notti: Stykkishólmur, Patreksfjörður, Drangsnes, Varmahlíð, Mývatn (2), Akureyri, Kerlingarfjöll, Keflavík', 'gen'],
-    ['baldur', 'Prenotare il traghetto Baldur con le auto', 'Martedì 31 agosto, Stykkishólmur – Brjánslækur', 'mar'],
-    ['askja', 'Prenotare il super jeep per Askja', 'Sabato 4 settembre, partenza dal Mývatn', 'mar'],
+    ['volo', 'Prenotare i voli', 'Wizz Air Milano Malpensa – Keflavík, 30 agosto e 9 settembre', 'gen'],
+    ['auto', 'Prenotare i due fuoristrada 4x4', 'Ritiro e riconsegna a Keflavík, con assicurazione che copre i guadi', 'gen'],
+    ['alloggi', 'Prenotare la notte negli Highlands', '6 settembre: Hveravellir o Kerlingarfjöll. Le altre 9 notti sono prenotate', 'gen'],
+    ['baldur', 'Prenotare il traghetto Baldur con le auto', 'Martedì 31 agosto, corsa delle 11:00 Stykkishólmur – Brjánslækur', 'mar'],
+    ['askja', 'Preparare la giornata ad Askja', 'Lezione sulla guida negli Highlands e sui guadi per i due autisti', 'lug'],
     ['vidgelmir', 'Prenotare la visita a Víðgelmir', 'Lunedì 30 agosto, primo pomeriggio', 'mar'],
-    ['strade', 'Controllare l\'apertura delle piste', 'Kjölur (35), F347 e F208 su umferdin.is', 'ago']
+    ['landmanna', 'Prenotare il parcheggio di Landmannalaugar', 'Mercoledì 8 settembre, appena aprono le prenotazioni', 'giu'],
+    ['strade', 'Controllare l\'apertura delle piste', 'F905, F910, Kjölur (35), F208 su umferdin.is', 'ago']
   ],
   valigia: [
     ['giacca', 'Giacca impermeabile e antivento', 'Pioggia e vento possibili ogni giorno'],
     ['pile', 'Pile o piumino leggero', 'Fine agosto: tra 5 e 13 °C, meno negli Highlands'],
     ['scarponi', 'Scarponi da trekking', 'Lava, ghiaia e sentieri bagnati'],
-    ['costume', 'Costume e asciugamano veloce', 'Almeno cinque bagni caldi in programma'],
-    ['sacco', 'Sacco a pelo', 'Per la notte nelle baite dell\'Highland Base'],
+    ['costume', 'Costume e asciugamano veloce', 'Hellulaug, Drangsnes, Grettislaug, Hveravellir, Landmannalaugar e altri'],
+    ['sacco', 'Sacco a pelo', 'Forse per la notte in rifugio negli Highlands: lo confermiamo prima della partenza'],
     ['torcia', 'Frontale o torcia', 'Per le grotte e le prime notti buie'],
     ['mascherina', 'Mascherina per dormire', 'Ancora tante ore di luce'],
     ['patente', 'Patente e carta di credito', 'Per chi guida i fuoristrada'],
     ['power', 'Powerbank e cavo per l\'auto', 'Mappe offline: negli Highlands non c\'è campo']
   ],
   prenotazioni: [
-    ['Volo Milano – Keflavík', 'Wizz Air, andata 30 ago alle 5:55 · ritorno 8 set alle 9:00', 'check', 'da prenotare'],
-    ['Due fuoristrada 4x4', 'Keflavík, 30 ago – 8 set', 'check', 'da prenotare'],
-    ['Alloggi, 9 notti', 'Stykkishólmur → Keflavík', 'check', 'da prenotare'],
-    ['Traghetto Baldur', 'mar 31 ago, con le auto', 'check', 'da prenotare'],
-    ['Super jeep Askja', 'sab 4 set, dal Mývatn', 'check', 'da prenotare'],
-    ['Grotta di Víðgelmir', 'lun 30 ago', 'check', 'da prenotare']
+    ['Volo Milano – Keflavík', 'Wizz Air, andata 30 ago alle 5:55 · ritorno 9 set in mattinata', 'check', 'da prenotare'],
+    ['Due fuoristrada 4x4', 'Keflavík, 30 ago – 9 set', 'check', 'da prenotare'],
+    ['Notte 1 · Stykkishólmur', 'lun 30 ago · Holiday Guesthouse', 'ok', 'confermata'],
+    ['Notte 2 · Barðaströnd', 'mar 31 ago · casa Ægisholt, con vasca calda', 'ok', 'confermata'],
+    ['Notte 3 · Borðeyri', 'mer 1 set · Tangahús Guesthouse', 'ok', 'confermata'],
+    ['Notte 4 · Sauðárkrókur', 'gio 2 set · Grand-Inn Bar and Bed', 'ok', 'confermata'],
+    ['Notti 5–6 · Mývatn', '3–4 set · Hlid Hostel', 'ok', 'confermata'],
+    ['Notte 7 · Húnavellir', 'dom 5 set · Hunavellir Guesthouse', 'ok', 'confermata'],
+    ['Notte 8 · Highlands', 'lun 6 set · Hveravellir o Kerlingarfjöll', 'check', 'da definire'],
+    ['Notti 9–10 · Hella', '7–8 set · Arhus Cottages', 'ok', 'confermata'],
+    ['Traghetto Baldur', 'mar 31 ago, corsa delle 11:00, con le auto', 'check', 'da prenotare'],
+    ['Grotta di Víðgelmir', 'lun 30 ago', 'check', 'da prenotare'],
+    ['Parcheggio di Landmannalaugar', 'mer 8 set', 'check', 'da prenotare']
   ],
   privacy: { mesi: 12 },
   guida: [
     'Limiti: 50 km/h in paese, 80 sullo sterrato, 90 sull\'asfalto. Non esiste un limite più alto, nemmeno sulla Ring Road. Gli autovelox sono frequenti.',
     'Fari accesi sempre, giorno e notte: è obbligatorio.',
     'Vietato guidare fuori dalle strade e dalle piste segnate: le multe sono altissime.',
-    'Sulle piste F si va solo con un 4x4 e solo quando sono aperte. Noi non guadiamo fiumi con le nostre auto: ad Askja si va in super jeep.',
+    'Sulle piste F si va solo con un 4x4 e solo quando sono aperte. Ai guadi le due auto restano insieme: si controlla a piedi la profondità e si passa una macchina alla volta. Niente F88.',
     'Prima di ogni tratto lungo controllare umferdin.is (strade) e vedur.is (meteo). Il numero delle strade è il 1777.',
     'Ponti a una corsia: passa per primo chi arriva prima. Rallentare quando si incrocia un\'auto sullo sterrato, per i sassi sul parabrezza.',
     'Pecore e cavalli possono essere in mezzo alla strada: niente clacson, si rallenta e si aspetta.',
