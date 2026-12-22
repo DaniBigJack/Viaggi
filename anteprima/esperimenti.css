@@ -58,15 +58,22 @@ html.esp-book #espbg canvas{display:none}
 @keyframes espFlick{0%{transform:scale(1,1) rotate(-3deg)}50%{transform:scale(.9,1.1) rotate(2deg)}100%{transform:scale(1.05,.94) rotate(-1deg)}}
 @keyframes espGlow{from{opacity:.5}to{opacity:.9}}
 
+.bk .bk-bar,.bk .bk-nav{pointer-events:none}.bk .bk-bar button,.bk .bk-nav button{pointer-events:auto}
+/* il libro aperto passa sotto i pulsanti: un'ombra lo sfuma verso i bordi dello schermo */
+.bk .bk-bar::before,.bk .bk-nav::before{content:"";position:absolute;z-index:-1;left:0;right:0;opacity:0;transition:opacity .5s}
+.bk .bk-bar::before{top:0;bottom:-20px;background:linear-gradient(180deg,rgba(22,11,5,.94) 45%,rgba(22,11,5,.6) 72%,transparent)}
+.bk .bk-nav::before{bottom:0;top:-24px;background:linear-gradient(0deg,rgba(22,11,5,.94) 45%,rgba(22,11,5,.6) 72%,transparent)}
+.bk.open .bk-bar::before,.bk.open .bk-nav::before{opacity:1}
 .bk .bk-bar{position:relative;z-index:9;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 4px;color:#e9cf98}
 .bk .bk-bar .t{flex:1;min-width:0;font:italic 16px Fell,Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}
 .bk .bk-bar button,.bk .bk-nav button{border:0;background:rgba(20,10,4,.62);color:#f0d9a6;min-width:44px;height:44px;border-radius:22px;font-size:20px;cursor:pointer;flex:none;box-shadow:inset 0 0 0 1px rgba(233,207,152,.25);transition:opacity .3s}
 .bk .bk-bar button.txt{padding:0 13px;font:700 13px Montserrat,sans-serif;display:inline-flex;align-items:center;gap:6px}
 .bk .bk-bar button.txt svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.bk .bk-nav{position:relative;z-index:9;display:flex;align-items:center;justify-content:space-between;padding:4px 16px calc(env(safe-area-inset-bottom) + 12px);color:#e9cf98;font:italic 17px Fell,Georgia,serif;letter-spacing:.06em;min-height:48px}
+.bk .bk-nav{position:relative;z-index:9;margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding:4px 16px calc(env(safe-area-inset-bottom) + 12px);color:#e9cf98;font:italic 17px Fell,Georgia,serif;letter-spacing:.06em;min-height:48px}
 .bk .bk-nav button:disabled{opacity:.25}
 .bk.closed .when-open{opacity:0;pointer-events:none}
 .bk.open .bk-hint{display:none}
+.bk.moving .bk-hint{opacity:0;animation:none}
 .bk .bk-hint{position:absolute;z-index:9;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);text-align:center;font:italic 17px Fell,Georgia,serif;color:#e9cf98;transition:opacity .4s;animation:espPulse 2.6s ease-in-out infinite}
 @keyframes espPulse{50%{opacity:.45}}
 
@@ -76,9 +83,24 @@ html.esp-book #espbg canvas{display:none}
 .bk.th-corallo{--L1:#9a3a2c;--L2:#5e1a14;--L3:#2a0907;--M1:#fff0b8;--M2:#d9aa52;--M3:#7a5214;--G:#5fe6cf;--TX:#f2d4a2;--FR:rgba(217,170,82,.5);--W1:#2ea38e;--W2:#106e60;--W3:#053b34}
 
 /* il libro, in 3D */
-.bk .bk-wrap{touch-action:none;position:relative;z-index:4;flex:1;display:flex;align-items:center;justify-content:center;padding:26px 0 22px;min-height:0;perspective:1600px;perspective-origin:50% 40%}
-.bk .bk-float{position:relative;width:min(84vw,540px);height:100%;max-height:880px;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.45,.05,.3,1)}
+.bk .bk-wrap{touch-action:none;position:absolute;inset:0;z-index:4;overflow:hidden;overscroll-behavior:contain;scrollbar-width:none}
+.bk .bk-wrap::-webkit-scrollbar{display:none}
+.bk.flat .bk-wrap{overflow-y:auto;touch-action:pan-y pinch-zoom}
+.bk.showleft .bk-wrap{overflow-y:hidden}
+.bk .bk-stage{position:relative;box-sizing:border-box;min-height:100%;display:flex;justify-content:center;align-items:flex-start;padding:calc(env(safe-area-inset-top) + 84px) 0 calc(env(safe-area-inset-bottom) + 82px);perspective:1600px;perspective-origin:50% calc(var(--wh) * .41)}
+.bk.flat .bk-stage{perspective:none}
+/* aperto e fermo il libro non è una scena 3D: fogli impilati con z-index, e solo quello che gira ha la sua profondità.
+   Con una scena unica e pagine più alte dello schermo Chrome smette di disegnare il fondo della pagina sotto. */
+.bk.flat .bk-float,.bk.flat .bk-bob,.bk.flat .bk-book{transform-style:flat}
+/* la faccia che non si vede si spegne del tutto: non ci si affida solo a backface-visibility */
+.bk.flat .bk-sheet:not(.turning):not(.left) .back,.bk.flat .bk-sheet.left:not(.turning) .front{opacity:0}
+.bk.flat .bk-back{z-index:0}.bk.flat .bk-stack{z-index:1}.bk.flat .bk-ribbon{z-index:2}.bk.flat .bk-cover{z-index:3}
+.bk.flat .bk-fold,.bk.flat .bk-foldl{z-index:50}.bk.flat .bk-sheet.turning{z-index:60!important}
+.bk.tall .bk-back{transform:translateZ(calc(var(--T) / 2 - 5px))}
+.bk.tall .bk-spine,.bk.tall .bk-pedge,.bk.tall .bk-tedge,.bk.tall .bk-bedge{visibility:hidden}
+.bk .bk-float{position:relative;width:min(84vw,540px);height:var(--ch);flex:none;margin-top:var(--mt,0);transform-style:preserve-3d;transition:transform .95s cubic-bezier(.45,.05,.3,1)}
 .bk.closed .bk-float{transition-delay:1.05s}
+.bk.tall .bk-float{height:var(--ph)}
 .bk .bk-bob{position:absolute;inset:0;transform-style:preserve-3d}
 .bk.closed .bk-bob{animation:espFloat 5s ease-in-out infinite}
 @keyframes espBkIn{from{opacity:0}to{opacity:1}}
@@ -86,6 +108,8 @@ html.esp-book #espbg canvas{display:none}
 @media(min-width:900px){.bk{--cs:.94}.bk .bk-float{width:min(44vw,calc((100vh - 150px) * .74),640px)}.bk.open .bk-float{transform:translateX(50%)}}
 .bk .bk-book{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.45,0,.2,1) .08s}
 .bk.closed .bk-book{transform:rotateX(15deg) rotateY(32deg) rotateZ(-3deg) scale(var(--cs));transition-delay:.8s}
+/* aperto, il piano delle pagine sta esattamente a zero: grandezza vera, testo nitido, e scorrendo non cambia di un pixel */
+.bk.open .bk-book{transform:translateZ(calc(var(--T) / -2 - 4px))}
 .bk.grab .bk-book{transition:none!important}
 .bk.grab .bk-bob{animation:none}
 .bk .bk-book>*{position:absolute}
@@ -115,9 +139,9 @@ html.esp-book #espbg canvas{display:none}
   background-image:linear-gradient(90deg,rgba(70,35,10,.48) 0,rgba(70,35,10,.16) 11px,rgba(255,250,235,0) 36px,rgba(255,250,235,.22) 55%,rgba(90,55,20,.10) 92%,rgba(90,55,20,.26) 100%),radial-gradient(60% 40% at 80% 96%,rgba(130,80,30,.20),transparent 70%),radial-gradient(30% 20% at 12% 8%,rgba(150,95,40,.16),transparent 70%),var(--esp-paper);
   }
 .bk .thru{position:absolute;inset:0;transform:scaleX(-1);opacity:.11;filter:grayscale(1);pointer-events:none;overflow:hidden}
-.bk .bk-sc{position:absolute;inset:0;overflow:hidden;padding:16px 22px 0 30px;font:17.5px/1.55 Fell,Georgia,serif;touch-action:none}
-.bk .bk-pg{display:flow-root}
-.bk .bk-measure{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;contain:strict}
+.bk .bk-sc{position:absolute;inset:0;overflow:hidden;padding:16px 22px 0 30px;font:17.5px/1.55 Fell,Georgia,serif}
+.bk .bk-measure{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none}
+.bk .bk-measure .bk-sc{position:relative;inset:auto;contain:none;padding-bottom:38px}
 .bk .bk-sheet.cur .front::after{content:"";transform-origin:100% 100%;position:absolute;right:0;bottom:0;width:30px;height:30px;pointer-events:none;background:linear-gradient(135deg,transparent 50%,#d9c39a 50%,#efe2c4 70%,#cfb68a);border-radius:0 0 8px 0;box-shadow:-2px -2px 5px rgba(0,0,0,.16);animation:espCurl 3.2s ease-in-out 1.5s infinite}
 @keyframes espCurl{0%,80%,100%{transform:scale(1)}88%{transform:scale(1.47)}}
 .bk .fx{position:absolute;inset:0;pointer-events:none;opacity:0}
@@ -130,6 +154,7 @@ html.esp-book #espbg canvas{display:none}
 .bk.closed .bk-sheet{transition-delay:.06s}
 .bk .bk-book.snap .bk-sheet,.bk .bk-sheet.turning{transition:none}
 .bk .bk-sheet:not(.cur){pointer-events:none}
+.bk .bk-sheet:not(.cur):not(.turning) .front::before{content:"";position:absolute;z-index:1;left:0;right:0;bottom:0;height:90px;background:linear-gradient(0deg,#ead9b2 40%,rgba(234,217,178,0))}
 .bk .bk-sheet .bk-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .bk .bk-sheet .bk-face.back{transform:rotateY(180deg);border-radius:8px 2px 2px 8px;background-image:linear-gradient(270deg,rgba(70,35,10,.48) 0,rgba(70,35,10,.16) 11px,rgba(255,250,235,0) 36px,rgba(255,250,235,.2) 50%,rgba(90,55,20,.24) 100%),var(--esp-paper)}
 /* l'ombra del foglio che si solleva segue la piega */
@@ -143,7 +168,7 @@ html.esp-book #espbg canvas{display:none}
 .bk.closed .bk-cover{transition-delay:.06s}
 .bk.open .bk-cover{transform:translateZ(calc(var(--T) / 2 + 1px)) rotateY(-180deg);pointer-events:none}
 .bk .bk-cover .cf{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
-.bk .bk-cover .cf.front{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:56px 50px;text-align:center;
+.bk .bk-cover .cf.front{bottom:auto;height:calc(var(--ch) + 19px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:56px 50px;text-align:center;
   background:linear-gradient(90deg,rgba(0,0,0,.55) 0,rgba(0,0,0,.15) 16px,rgba(255,220,170,.10) 20px,transparent 34px),radial-gradient(40% 30% at 85% 10%,rgba(255,215,160,.16),transparent 70%),radial-gradient(30% 22% at 12% 92%,rgba(255,215,160,.10),transparent 70%),radial-gradient(50% 40% at 70% 70%,rgba(0,0,0,.25),transparent 70%),var(--esp-leather) center/320px,radial-gradient(110% 80% at 30% 18%,var(--L1) 0,var(--L2) 50%,var(--L3) 100%);
   box-shadow:inset 0 0 0 2px rgba(255,210,150,.14),inset 0 0 0 13px rgba(0,0,0,.10),inset 0 0 0 14px var(--FR),inset 0 0 0 18px rgba(0,0,0,.12),inset 0 0 0 19px var(--FR),inset 0 0 70px rgba(0,0,0,.55)}
 .bk .bk-cover .shine{position:absolute;top:-10%;bottom:-10%;left:0;width:45%;pointer-events:none;background:linear-gradient(105deg,transparent,rgba(255,235,190,.16) 50%,transparent);transform:translateX(-120%);animation:espShine 6s ease-in-out infinite;will-change:transform}
@@ -168,7 +193,7 @@ html.esp-book #espbg canvas{display:none}
 .bk .bk-cover .logo.cv{width:50px;height:50px;margin-top:4px;opacity:.95}
 .bk .bk-spine .sps{position:absolute;left:50%;bottom:8%;width:calc(var(--T) * .62);transform:translateX(-50%)}.bk .bk-spine .sps svg,.bk .bk-back .bks svg{display:block;width:100%;height:auto;overflow:visible}
 /* la carta del viaggio sul risguardo */
-.bk .tmap{position:absolute;inset:0}
+.bk .tmap{position:absolute;left:0;right:0;top:0;height:calc(var(--ch) - 7px)}
 .bk .tm-img{position:absolute;inset:0;width:100%;height:100%;opacity:1;transition:opacity .6s}
 .bk .tm-img:not([src]){opacity:0}
 .bk .tm-h{position:absolute;top:3.5%;left:15%;right:15%}
@@ -196,7 +221,7 @@ html.esp-book #espbg canvas{display:none}
 .bk .bk-cover .band.l{left:24px}.bk .bk-cover .band.r{right:24px}
 .bk.th-corallo .bk-cover .band.t,.bk.th-corallo .bk-cover .band.b{height:18px}.bk.th-corallo .bk-cover .band.l,.bk.th-corallo .bk-cover .band.r{width:18px}
 /* segni luminosi sul tavolo intorno al tomo */
-.bk .bk-runes{position:absolute;inset:0;pointer-events:none;--rx:min(45vw,calc(var(--fw,540px) * .62));--ry:46%;transition:opacity .9s}
+.bk .bk-runes{position:absolute;inset:58px 0 60px;z-index:3;pointer-events:none;--rx:min(45vw,calc(var(--fw,540px) * .62));--ry:46%;transition:opacity .9s}
 @media(min-width:900px){.bk .bk-runes{--rx:min(40vw,calc((100vh - 150px) * .5))}}
 .bk.open .bk-runes{opacity:.4}
 .bk .bk-runes .rn{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;opacity:.25;animation:espRune 7s ease-in-out infinite;will-change:opacity}
@@ -212,9 +237,8 @@ html.esp-book #espbg canvas{display:none}
 .bk img,.bk svg{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 
 /* sigilli di ceralacca: capitoli letti */
-/* il sigillo chiude il capitolo, sotto l'ultima riga; se la pagina è piena si posa nell'angolo in basso */
+/* il sigillo chiude il capitolo, sotto l'ultima riga */
 .bk .waxslot{display:block;width:62px;height:62px;margin:8px auto 0;pointer-events:none;position:relative;z-index:1}
-.bk .waxslot.low{position:absolute;margin:0;left:22px;bottom:3px;width:46px;height:46px}
 .bk .waxslot .wax{width:100%;height:100%;transform:rotate(-14deg)}
 .bk .wax.stamp{animation:espStamp .6s cubic-bezier(.25,1.5,.45,1) both}
 @keyframes espStamp{0%{opacity:0;transform:scale(2.1) rotate(10deg)}60%{opacity:1}100%{opacity:1;transform:scale(1) rotate(-14deg)}}
@@ -250,14 +274,12 @@ html.esp-book #espbg canvas{display:none}
 .bk .plate .pl svg,.bk .plate .pl img{display:block;width:100%;height:auto;aspect-ratio:5/3}
 .bk .plate figcaption{text-align:center;font:italic 14px Fell,Georgia,serif;color:#6b4424;margin-top:7px}
 .bk .story{margin:0 0 18px;text-align:justify;hyphens:auto;-webkit-hyphens:auto}
-.bk .story.cut{text-align-last:justify;margin-bottom:0}
-.bk .story:not(.cont)::first-letter{float:left;font:66px/.8 Fell,Georgia,serif;color:#f6dc9c;background:#7a1e12;margin:6px 10px 0 0;padding:8px 9px 5px;border:2px solid #c99a4e;box-shadow:0 0 0 2px #7a1e12,0 0 0 3px #c99a4e;text-shadow:0 1px 0 #3a0c06}
+.bk .story::first-letter{float:left;font:66px/.8 Fell,Georgia,serif;color:#f6dc9c;background:#7a1e12;margin:6px 10px 0 0;padding:8px 9px 5px;border:2px solid #c99a4e;box-shadow:0 0 0 2px #7a1e12,0 0 0 3px #c99a4e;text-shadow:0 1px 0 #3a0c06}
 .bk .note{position:relative;margin:6px 14px 22px 10px;padding:16px 14px 12px;background:#fbf4e2;transform:rotate(1.3deg);box-shadow:0 4px 10px rgba(70,40,10,.25);font:600 21px/1.22 Caveat,cursive;color:#4a2a14}
 .bk .note::before{content:"";position:absolute;left:50%;top:-9px;width:70px;height:20px;margin-left:-35px;background:rgba(232,222,192,.8);transform:rotate(-3deg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .bk .note b{display:block;font:700 11px Montserrat,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a0602a;margin-bottom:3px}
 .bk .bk-warn{margin:-6px 4px 20px;padding:8px 12px;border-left:3px solid #a8231a;color:#7a2410;font:italic 16px/1.4 Fell,Georgia,serif;background:rgba(168,35,26,.07)}
 .bk .folio{position:absolute;left:30px;right:22px;bottom:9px;text-align:center;font:italic 15px/1.2 Fell,Georgia,serif;color:#8a6040;margin:0}
-.bk .rich{position:absolute;right:36px;bottom:9px;font:italic 15px/1.2 Fell,Georgia,serif;color:#8a6040}
 .bk .toc{list-style:none;margin:6px 0 0;padding:0}
 .bk .toc button{display:flex;align-items:baseline;gap:6px;width:100%;border:0;background:none;padding:4px 0;cursor:pointer;text-align:left;font:17px/1.2 Fell,Georgia,serif;color:#3a2414}
 .bk .toc .tn{width:38px;flex:none;font-style:italic;color:#8a5a2b}
