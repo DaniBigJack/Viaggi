@@ -351,7 +351,9 @@ function tasto() { const b = $('.mus'); b.innerHTML = nota(); b.setAttribute('ar
 const $ = s => box.querySelector(s), $$ = s => [...box.querySelectorAll(s)];
 
 const scheda = () => `<button type="button" class="ani-card" data-ani style="${A[0].v[0]}"><svg viewBox="0 226 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${A[0].art}</svg><span><b>Gli animali</b><small>${A.length} ritratti e leggende</small></span></button>`;
-const quadro = (r, i) => `<button type="button" data-k="${r.k}" style="${r.v[0]};--i:${i}"><svg viewBox="-14 62 428 535" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${r.art}</svg><span>${r.n}</span></button>`;
+// La parete: una finestra colorata per animale, tutte in una schermata. CIMA = dove comincia ogni disegno, per lasciargli aria sopra la testa.
+const CIMA = { pulcinella: 190, megattera: 236, foca: 134, cavallo: 136, pecora: 232, renna: 78, volpe: 180, squalo: 250, capodoglio: 128, alce: 112, bue: 148, dalmata: 170, proteo: 60, orso: 190, lince: 96, lupo: 160 };
+const quadro = (r, i) => { const y = CIMA[r.k] || 100; return `<button type="button" data-k="${r.k}" style="${r.v[0]};--i:${i}"><i><svg viewBox="0 ${y} 400 ${552 - y}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${r.art}</svg></i><span>${r.n}</span></button>`; };
 const ritratto = r => `<article data-k="${r.k}" style="${r.v[0]}"><div class="poster"><h2>${r.n}</h2><svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${r.art}</svg>
 <div class="piede"><p aria-live="polite">${r.h[0]}</p><div class="riga"><button type="button" class="sw">${r.b[0]}</button><span><button type="button" class="leg">Leggenda</button><button type="button" class="giu">Storia</button></span></div></div>
 <div class="lore" role="dialog" aria-label="Leggenda" inert><div><svg viewBox="0 0 200 150" aria-hidden="true">${EMB[r.k]}</svg><h3>${r.l[0]}</h3><p>${r.l[1]}</p><button type="button" class="ch">Chiudi</button></div></div></div>
@@ -398,9 +400,25 @@ function lore(a, on, zitto) {
   l.classList.toggle('on', on); l.inert = !on; a.querySelector('.piede').inert = on; a.style.overflowY = on ? 'hidden' : '';
   if (!zitto) (on ? l.querySelector('.ch') : a.querySelector('.leg')).focus({ preventScroll: true });
 }
+let moto = null;
+function finestra(k, apre) {   // il ritratto cresce dalla sua finestra, e chiudendo ci rientra
+  if (moto) { moto.cancel(); moto = null; }
+  $('.mu').classList.remove('prima');   // le finestre entrano una alla volta solo all'apertura
+  const ind = $('.ind'), rit = $('.rit'), q = $(`.mu [data-k="${k}"] i`);
+  const fine = () => { moto = null; if (!box) return; ind.classList.toggle('on', !apre); rit.classList.remove('esce'); };
+  ind.classList.add('on'); ind.inert = apre; rit.classList.toggle('esce', !apre);
+  if (!q || calmo.matches || !rit.animate) return fine();
+  if (!apre) q.scrollIntoView({ block: 'nearest' });
+  const r = q.getBoundingClientRect(), W = box.clientWidth, H = box.clientHeight;
+  const a = `inset(${Math.max(0, r.top)}px ${Math.max(0, W - r.right)}px ${Math.max(0, H - r.bottom)}px ${Math.max(0, r.left)}px round 16px)`, b = 'inset(0px 0px 0px 0px round 0px)';
+  moto = rit.animate({ clipPath: apre ? [a, b] : [b, a] }, { duration: apre ? 480 : 400, easing: 'cubic-bezier(.6,0,.15,1)' });
+  moto.onfinish = fine;
+}
 function mostra(k) {   // k = un animale, oppure niente = la parete con tutti
-  $('.ind').classList.toggle('on', !k); $('.rit').classList.toggle('on', !!k); $('.esci').hidden = !!k;
-  if (!k) { [...giro().children].forEach(a => a.classList.remove('viva')); const b = A[vivo] && $(`.mu [data-k="${A[vivo].k}"]`); vivo = -1; if (b) b.focus({ preventScroll: true }); return; }
+  const era = $('.rit').classList.contains('on');
+  $('.rit').classList.toggle('on', !!k); $('.esci').hidden = !!k;
+  if (!k) { [...giro().children].forEach(a => a.classList.remove('viva')); const x = A[vivo] && A[vivo].k, b = x && $(`.mu [data-k="${x}"]`); vivo = -1; if (era) finestra(x, false); else $('.ind').classList.add('on'); if (b) b.focus({ preventScroll: true }); return; }
+  if (!era) finestra(k, true);
   const i = A.findIndex(r => r.k === k); inquadra(); giro().children[i].scrollTop = 0;
   giro().scrollTo({ left: i * giro().clientWidth, behavior: 'instant' }); vivo = -1; sveglia(); giro().focus({ preventScroll: true });
 }
@@ -429,7 +447,7 @@ function apri() {
   if (box) return;
   da = document.activeElement; vivo = -1; LIM.clear();
   box = document.createElement('div'); box.className = 'ani'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Gli animali del viaggio');
-  box.innerHTML = `<div class="vista ind on"><div class="testa"><h1>Gli animali</h1><p>${(window.TRIP && TRIP.titolo) || ''}</p></div><div class="mu">${A.map(quadro).join('')}</div></div><button type="button" class="tondo esci" aria-label="Torna all'app">×</button><button type="button" class="tondo mus" aria-label="Musica"></button>
+  box.innerHTML = `<div class="vista ind on"><div class="testa"><h1>Gli animali</h1><p>${(window.TRIP && TRIP.titolo) || ''}</p></div><div class="mu prima${A.length > 6 ? ' tre' : A.length % 2 ? ' dis' : ''}">${A.map(quadro).join('')}</div></div><button type="button" class="tondo esci" aria-label="Torna all'app">×</button><button type="button" class="tondo mus" aria-label="Musica"></button>
   <div class="vista rit"><button type="button" class="tondo tut" aria-label="Tutti gli animali"><svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M1 1h7v7H1zM12 1h7v7h-7zM1 12h7v7H1zM12 12h7v7h-7z"/></svg></button><div class="giro" tabindex="-1">${A.map(ritratto).join('')}</div><button type="button" class="fr p" aria-label="Precedente">‹</button><button type="button" class="fr n" aria-label="Successivo">›</button></div>`;
   document.body.appendChild(box); document.body.style.overflow = 'hidden'; root.classList.add('esp-book');   // sotto, l'app smette di disegnarsi (come con il libro)
   tasto(); $('.mus').onclick = () => { const si = !muSi(); try { localStorage.setItem('animali-musica', si ? 'si' : 'no'); } catch (e) {} tasto(); si ? suona() : zitta(true); };
