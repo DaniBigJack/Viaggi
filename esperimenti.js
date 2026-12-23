@@ -591,34 +591,32 @@
   };
   const BESTIA = { no27: 'alce', no27b: 'bue', is27a: 'volpe', is27b: 'pulcinella', hr27: 'dalmata' }[TID] || { no: 'alce', is: 'pulcinella', hr: 'dalmata' }[REG];
   const BESTIA_TX = {
-    alce: 'In copertina, l\'alce: i norvegesi lo chiamano skogens konge, il re della foresta.',
-    bue: 'In copertina, il bue muschiato: un sopravvissuto dell\'era glaciale, che in Norvegia vive libero sul Dovrefjell.',
-    volpe: 'In copertina, la volpe artica: l\'unico mammifero di terra arrivato in Islanda prima dell\'uomo.',
-    pulcinella: 'In copertina, la pulcinella di mare: più della metà di quelle atlantiche nidifica in Islanda.',
-    dalmata: 'In copertina, il dalmata: prende il nome dalla Dalmazia, la costa di questo viaggio.'
+    alce: 'Sul retro del libro, l\'alce: i norvegesi lo chiamano skogens konge, il re della foresta.',
+    bue: 'Sul retro del libro, il bue muschiato: un sopravvissuto dell\'era glaciale, che in Norvegia vive libero sul Dovrefjell.',
+    volpe: 'Sul retro del libro, la volpe artica: l\'unico mammifero di terra arrivato in Islanda prima dell\'uomo.',
+    pulcinella: 'Sul retro del libro, la pulcinella di mare: nessun altro paese ne ospita quante l\'Islanda.',
+    dalmata: 'Sul retro del libro, il dalmata: prende il nome dalla Dalmazia, la costa di questo viaggio.'
   }[BESTIA];
   const beast = (col, cut) => {
     const L = `fill="none" stroke-linecap="round" stroke-linejoin="round"`, A = { f: `fill="${col}"`, fo: `fill="${col}" stroke="${cut}" stroke-width="3.4" stroke-linejoin="round" paint-order="stroke"`, k: `fill="${cut}"`, c: `${L} stroke="${cut}"`, l: `${L} stroke="${col}"`, kl: `fill="${cut}" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"` };
     A.klr = A.kl2 = A.kl; const [tr, d] = ANIM[BESTIA];
     return `<g transform="${tr}">${d.replace(/class="(\w+)"/g, (_, k) => A[k])}</g>`;
   };
+  // la runa del viaggio con la sua corona di rune minori: davanti in lamina, sul pulsante da sola
+  const runeIn = (st, C) => `<defs><linearGradient id="emi" gradientUnits="userSpaceOnUse" x1="-14" y1="-20" x2="14" y2="20"><stop offset="0" style="stop-color:var(--M1,#fff0b8)"/><stop offset="1" style="stop-color:var(--M2,#d6a24a)"/></linearGradient></defs><g fill="none" stroke="${C}" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="4.6">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6 - Math.PI / 2; return `<path transform="translate(${P2(100 + Math.cos(a) * 67)} ${P2(100 + Math.sin(a) * 67)}) rotate(${i * 30}) scale(.42)" d="${signD(st, TID + ':r' + i)}"/>`; }).join('')}</g><circle cx="100" cy="100" r="53" stroke-width="2" style="stroke:${C === 'url(#emi)' ? 'url(#emr)' : C}"/><path transform="translate(100 100) scale(2.35)" stroke-width="3" d="${signD(st, TID)}"/></g>`;
   // il medaglione: la cornice cambia con lo stile del tomo, l'animale resta
-  const medal = (st, col, cut, cls = 'emb') => {
-    const gold = col === 'gold', C = gold ? 'url(#em)' : col, N = st === 'ghiaccio' ? 36 : 24;
+  const medal = (st, col, cut, cls = 'emb', runa = false) => {
+    const gid = runa ? 'emr' : 'em', gold = col === 'gold', C = gold ? `url(#${gid})` : col, N = st === 'ghiaccio' ? 36 : 24;
     const orn = st === 'corallo'
       ? `<path d="${Array.from({ length: 73 }, (_, i) => { const a = i * Math.PI / 36, r = 88 + (i % 2 ? 3.2 : -3.2); return `${i ? 'L' : 'M'}${P2(100 + Math.cos(a) * r)} ${P2(100 + Math.sin(a) * r)}`; }).join('')}" stroke-width="1.3"/><path d="${Array.from({ length: 73 }, (_, i) => { const a = i * Math.PI / 36, r = 88 + (i % 2 ? -3.2 : 3.2); return `${i ? 'L' : 'M'}${P2(100 + Math.cos(a) * r)} ${P2(100 + Math.sin(a) * r)}`; }).join('')}" stroke-width="1.3"/>`
       : Array.from({ length: N }, (_, i) => { const a = i * 2 * Math.PI / N, x = 100 + Math.cos(a) * 88.5, y = 100 + Math.sin(a) * 88.5; return st === 'ghiaccio' ? (i % 3 ? `<circle cx="${P2(x)}" cy="${P2(y)}" r=".9" stroke-width="1.2"/>` : `<path transform="translate(${P2(x)} ${P2(y)})" d="M-3.4 0H3.4M-1.7 -2.9L1.7 2.9M1.7 -2.9L-1.7 2.9" stroke-width="1.1"/>`) : `<path d="M${P2(x - 3)} ${P2(y)}L${P2(x)} ${P2(y - 3)}L${P2(x + 3)} ${P2(y)}L${P2(x)} ${P2(y + 3)}Z" stroke-width="1.3"/>`; }).join('');
-    return `<svg class="${cls}" viewBox="0 0 200 200" aria-hidden="true">${gold ? `<defs><linearGradient id="em" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="190" y2="190"><stop offset="0" style="stop-color:var(--M1,#fff0b8)"/><stop offset=".42" style="stop-color:var(--M2,#d6a24a)"/><stop offset=".74" style="stop-color:var(--M3,#7a5214)"/><stop offset="1" style="stop-color:var(--M2,#d6a24a)"/></linearGradient></defs>` : ''}<g fill="none" stroke="${C}" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="96" stroke-width="3"/><circle cx="100" cy="100" r="81" stroke-width="1.2"${gold ? '' : ` style="fill:${cut}"`}/>${orn}</g>${gold ? beast(C, cut) : beast('#f1e3bf', cut)}</svg>`;
+    return `<svg class="${cls}" viewBox="0 0 200 200" aria-hidden="true">${gold ? `<defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="190" y2="190"><stop offset="0" style="stop-color:var(--M1,#fff0b8)"/><stop offset=".42" style="stop-color:var(--M2,#d6a24a)"/><stop offset=".74" style="stop-color:var(--M3,#7a5214)"/><stop offset="1" style="stop-color:var(--M2,#d6a24a)"/></linearGradient></defs>` : ''}<g fill="none" stroke="${C}" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="96" stroke-width="3"/><circle cx="100" cy="100" r="81" stroke-width="1.2"${gold ? '' : ` style="fill:${cut}"`}/>${orn}</g>${runa ? runeIn(st, gold ? 'url(#emi)' : C) : beast(gold ? C : '#f1e3bf', cut)}</svg>`;
   };
-  const coverFront = st => `<i class="shine"></i>${band(st, 't')}${band(st, 'b')}${band(st, 'l')}${band(st, 'r')}${corner('tl')}${corner('tr')}${corner('bl')}${corner('br')}${medal(st, 'gold', 'var(--L3)', 'emb med')}<div class="tt">${carve(COVER[0], { size: 26, w: 280, color: 'gold', hi: '#1a0c04', sw: 1.45 })}</div><p>${esc(COVER[1])}</p><div class="yr">${carve('MMXXVII', { size: 12, w: 100, color: 'gold', hi: '#1a0c04', sw: 1.4 })}</div>${logoSVG('var(--M2)', 'var(--G)', 'logo cv')}<div class="strap"><div class="clasp"></div></div>`;
+  const coverFront = st => `<i class="shine"></i>${band(st, 't')}${band(st, 'b')}${band(st, 'l')}${band(st, 'r')}${corner('tl')}${corner('tr')}${corner('bl')}${corner('br')}${medal(st, 'gold', 'var(--L3)', 'emb med', true)}<div class="tt">${carve(COVER[0], { size: 26, w: 280, color: 'gold', hi: '#1a0c04', sw: 1.45 })}</div><p>${esc(COVER[1])}</p><div class="yr">${carve('MMXXVII', { size: 12, w: 100, color: 'gold', hi: '#1a0c04', sw: 1.4 })}</div>${logoSVG('var(--M2)', 'var(--G)', 'logo cv')}<div class="strap"><div class="clasp"></div></div>`;
   // ——— il logo (aurora, montagne, il pupazzo con le corna e la sciarpa), inciso nel metallo di ogni tomo ———
   let logoN = 0;
-  // dietro e sul dorso niente logo: un sigillo inciso a secco con la runa del viaggio e una corona di rune minori
-  const backSeal = st => {
-    const ring = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6 - Math.PI / 2; return `<path transform="translate(${P2(50 + Math.cos(a) * 37)} ${P2(50 + Math.sin(a) * 37)}) rotate(${P2(i * 30)}) scale(.2)" d="${signD(st, TID + ':r' + i)}"/>`; }).join('');
-    const g = (dx, dy, c, w) => `<g transform="translate(${dx} ${dy})" fill="none" stroke="${c}" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="47" stroke-width="2.4"/><circle cx="50" cy="50" r="43.5" stroke-width=".9"/><circle cx="50" cy="50" r="30.5" stroke-width="1.6"/><circle cx="50" cy="50" r="27.5" stroke-width=".7" stroke-dasharray="1.2 2.4"/><g stroke-width="${w * 4.8}">${ring}</g><path transform="translate(50 50) scale(1.15)" stroke-width="${w * 2.2}" d="${signD(st, TID)}"/></g>`;
-    return `<svg class="seal bkl" viewBox="-2 -2 104 104" aria-hidden="true">${g(.7, .9, 'rgba(255,255,255,.16)', 1)}${g(0, 0, 'rgba(0,0,0,.55)', 1)}</svg>`;
-  };
+  // dietro, l'animale simbolo in lamina; sul dorso la runa del viaggio
+  const backSeal = st => medal(st, 'gold', 'var(--L3)', 'emb');
   const spineSeal = st => `<svg class="seal sp" viewBox="-30 -42 60 84" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M0 -40L28 0L0 40L-28 0Z" style="stroke:var(--M2)" stroke-width="2.2"/><path d="M0 -33L23 0L0 33L-23 0Z" style="stroke:var(--M3,var(--M2))" stroke-width=".9" opacity=".8"/><path transform="scale(.95)" d="${signD(st, TID)}" style="stroke:var(--M2)" stroke-width="2.2"/></g></svg>`;
   const logoSVG = (col = 'var(--M2,#d6a24a)', glow = 'var(--G,#5fe6cf)', cls = 'logo') => { const id = 'lgc' + (++logoN); return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="44"/></clipPath></defs>
     <g fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="46" style="stroke:${col}" stroke-width="3.2"/>
@@ -950,17 +948,23 @@
     const r = Math.PI / 180, back = Math.cos(rx * r) * Math.cos(ry * r) < 0;   // il dorso della copertina guarda verso di noi?
     if (bk.classList.contains('showback') !== back) bk.classList.toggle('showback', back);
   }
-  function tiltHome() {   // rilasciato, il libro torna a posto per la strada più corta
-    cancelAnimationFrame(tiltRaf); if (!bk) return;
-    const rx0 = tilt.rx, ry0 = REST.ry + ((((tilt.ry - REST.ry) % 360) + 540) % 360 - 180), t0 = performance.now(), ms = 700;
+  // rilasciato, il libro si posa sulla faccia che guarda verso di noi: copertina o retro (dove resta finché non lo si gira o tocca)
+  const RETRO = 180 - 24;
+  const suRetro = ry => Math.cos(ry * Math.PI / 180) < 0;
+  function tiltTo(retro, poi) {
+    cancelAnimationFrame(tiltRaf); if (!bk) return; bk.classList.add('grab');
+    const base = retro ? RETRO : REST.ry, rx1 = retro ? 9 : REST.rx, rx0 = tilt.rx, ry0 = tilt.ry, ry1 = base + 360 * Math.round((ry0 - base) / 360), t0 = performance.now(), ms = 700;
+    $b('.bk-hint').textContent = retro ? HINT_R : HINT;
     const step = now => {
       if (!bk) return; const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
-      setTilt(rx0 + (REST.rx - rx0) * e, ry0 + (REST.ry - ry0) * e);
+      setTilt(rx0 + (rx1 - rx0) * e, ry0 + (ry1 - ry0) * e);
       if (k < 1) { tiltRaf = requestAnimationFrame(step); return; }
-      tiltRaf = 0; bk.classList.remove('grab', 'showback'); $b('.bk-book').style.transform = ''; tilt.rx = REST.rx; tilt.ry = REST.ry;
+      tiltRaf = 0; bk.classList.remove('grab'); tilt.rx = rx1; tilt.ry = base;
+      if (!retro) { bk.classList.remove('showback'); $b('.bk-book').style.transform = ''; if (poi) poi(); }
     };
     tiltRaf = requestAnimationFrame(step);
   }
+  const HINT = 'Tocca il libro per aprirlo · giralo per vedere il retro', HINT_R = 'Tocca il libro per tornare alla copertina';
   function calmBob() {   // ferma il tomo che galleggia portandolo piano in posizione, senza salti
     const b = $b('.bk-bob'); if (!b || !b.animate) return;
     const tf = getComputedStyle(b).transform; if (!tf || tf === 'none') return;
@@ -968,7 +972,7 @@
   }
   const moving = ms => { bk.classList.add('moving'); clearTimeout(bk._mv); bk._mv = setTimeout(() => bk && bk.classList.remove('moving'), ms); };
   let tallT = 0;   // il libro diventa alto (o torna piccolo) mentre la copertina è quasi chiusa: il bordo basso è già sotto i pulsanti e non si vede
-  const openCover = () => { if (!bk || !bk.classList.contains('closed') || tiltRaf) return; busy = true; moving(2400); calmBob(); setTimeout(dustBurst, reduced() ? 99999 : 1050); bk.classList.remove('closed'); bk.classList.add('open'); layout(); setNav(); clearTimeout(tallT); tallT = setTimeout(() => bk && bk.classList.add('tall'), reduced() ? 0 : 1000); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setTimeout(() => { busy = false; if (!bk) return; bk.classList.add('flat'); ensureSheets(); setNav(); }, reduced() ? 10 : 2400); };
+  const openCover = () => { if (!bk || !bk.classList.contains('closed') || tiltRaf) return; if (suRetro(tilt.ry)) { tiltTo(false, openCover); return; } busy = true; moving(2400); calmBob(); setTimeout(dustBurst, reduced() ? 99999 : 1050); bk.classList.remove('closed'); bk.classList.add('open'); layout(); setNav(); clearTimeout(tallT); tallT = setTimeout(() => bk && bk.classList.add('tall'), reduced() ? 0 : 1000); setTimeout(() => sfx('cover'), reduced() ? 0 : 950); setTimeout(() => { busy = false; if (!bk) return; bk.classList.add('flat'); ensureSheets(); setNav(); }, reduced() ? 10 : 2400); };
   const closeCover = () => { if (!bk || busy || bk.classList.contains('closed')) return; busy = true; toTop(shutCover); };   // prima il libro torna in cima, poi la copertina si chiude
   const shutCover = () => { if (!bk) return; moving(2300); clearTimeout(tallT); tallT = setTimeout(() => bk && bk.classList.remove('tall'), reduced() ? 0 : 1000); bk.classList.remove('open', 'showleft', 'flat'); bk.classList.add('closed'); layout(); setNav(); sfx('cover'); setTimeout(() => { busy = false; }, reduced() ? 10 : 1900); };
 
@@ -1021,12 +1025,13 @@
   function openBook(startK) {
     if (bk) return;
     const C = chapters(), si = startK ? C.findIndex(c => c.k === startK) + 1 : 0;
+    tilt.rx = REST.rx; tilt.ry = REST.ry; tiltRaf = 0;
     bk = el('div', 'bk closed th-' + stile()); bk.setAttribute('role', 'dialog'); bk.setAttribute('aria-modal', 'true'); bk.setAttribute('aria-label', COVER[0]);
     const bookIcon = '<svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/></svg>', nm = meName();
     bk.innerHTML = `<div class="bk-desk">${desk()}</div>
       <div class="bk-bar"><button type="button" data-x aria-label="Torna all'app">×</button><span class="t">${esc(T.titolo)}</span><button type="button" class="txt" data-stile aria-label="Cambia stile del tomo">${paletteIcon}<span class="bk-lb">${STILI[stile()]}</span></button><button type="button" class="txt" data-mus aria-pressed="${musOn()}" aria-label="Musica">${noteIcon(musOn())}</button><button type="button" class="txt when-open" data-mappa aria-label="Carta del viaggio"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13"/></svg><span class="bk-lb">Mappa</span></button><button type="button" class="txt when-open" data-go="0" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="bk-lb">Indice</span></button><button type="button" class="txt when-open" data-shut aria-label="Chiudi il libro">${bookIcon}<span class="bk-lb">Chiudi</span></button></div>
       <div class="bk-runes" aria-hidden="true">${ring(stile())}</div><div class="bk-wrap"><div class="bk-stage"><div class="bk-float"><div class="bk-bob"><div class="bk-book">
-        <div class="bk-back"><div class="bd"><i class="fr"></i><b class="bks">${backSeal(stile())}</b><div class="bdt">${carve(T.titolo, { size: 15, w: 260, color: 'rgba(0,0,0,.62)', hi: 'rgba(255,255,255,.2)', sw: 1.6 })}</div></div></div><div class="bk-tedge"></div><div class="bk-bedge"></div><div class="bk-pedge"></div><div class="bk-stack"></div>
+        <div class="bk-back"><div class="bd"><i class="fr"></i><b class="bks">${backSeal(stile())}</b><div class="bdt">${carve(T.titolo, { size: 15, w: 260, color: 'gold', hi: '#1a0c04', sw: 1.5 })}</div></div></div><div class="bk-tedge"></div><div class="bk-bedge"></div><div class="bk-pedge"></div><div class="bk-stack"></div>
         <div class="bk-fold" hidden></div><div class="bk-foldl" hidden></div>
         <div class="bk-ribbon"></div>
         <div class="bk-cover" role="button" tabindex="0" aria-label="Apri il libro">
@@ -1036,7 +1041,7 @@
         <div class="bk-spine"><div class="sp-t">${carve(T.titolo, { size: 13, w: 400, color: 'gold', hi: '#000', sw: 1.5 })}</div><b class="sps">${spineSeal(stile())}</b></div>
       </div></div></div></div></div>
       <div class="bk-nav"><button type="button" class="when-open" data-nav="prev" aria-label="Pagina precedente">‹</button><span class="pn when-open"></span><button type="button" class="when-open" data-nav="next" aria-label="Pagina successiva">›</button></div>
-      <div class="bk-light" aria-hidden="true"><i class="lt"></i>${Array.from({ length: 12 }, (_, i) => `<b style="left:${(58 + (i * 37) % 40)}%;top:${(8 + (i * 53) % 70)}%;animation-delay:${(-i * 2.3).toFixed(1)}s;animation-duration:${(16 + (i * 7) % 11)}s"></b>`).join('')}</div><p class="bk-hint when-closed">Tocca il libro per aprirlo · trascinalo per girarlo</p>`;
+      <div class="bk-light" aria-hidden="true"><i class="lt"></i>${Array.from({ length: 12 }, (_, i) => `<b style="left:${(58 + (i * 37) % 40)}%;top:${(8 + (i * 53) % 70)}%;animation-delay:${(-i * 2.3).toFixed(1)}s;animation-duration:${(16 + (i * 7) % 11)}s"></b>`).join('')}</div><p class="bk-hint when-closed">${HINT}</p>`;
     sheets.clear();
     document.body.appendChild(bk); document.body.style.overflow = 'hidden'; root.classList.add('esp-book');   // l'app sotto il libro smette di disegnarsi
     typeset(); onScroll(); cur = si > 0 ? si : Math.min(lsG(BM, 0), LAST()); fit();
@@ -1076,16 +1081,17 @@
 
   // ——— gesti: libro chiuso = lo giri in 3D; libro aperto = sfogli ———
   let g = null;
+  const giro = () => Math.max(.45, Math.min(.75, 240 / innerWidth));   // gradi per pixel: sul telefono basta mezzo schermo per vedere il retro
   function onDown(e) {
     if (!bk || e.button > 0) return;
     g = { x0: e.clientX, y0: e.clientY, t0: performance.now(), id: e.pointerId, mode: null, w: $b('.bk-float').getBoundingClientRect().width, sc: $b('.bk-wrap').scrollTop, onBtn: !!e.target.closest('button,a') };
-    if (bk.classList.contains('closed')) { g.mode = 'tilt'; if (tiltRaf) { cancelAnimationFrame(tiltRaf); tiltRaf = 0; } g.rx0 = tilt.rx; g.ry0 = tilt.ry; }
+    if (bk.classList.contains('closed')) { g.mode = 'tilt'; if (tiltRaf) { cancelAnimationFrame(tiltRaf); tiltRaf = 0; } g.rx0 = tilt.rx; g.ry0 = tilt.ry; g.lx = e.clientX; g.lt = g.t0; g.vx = 0; }
   }
   function onMove(e) {
     if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (g.mode === 'tilt') {
-      if (Math.hypot(dx, dy) > 6) { if (!bk.classList.contains('grab')) { calmBob(); try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} } bk.classList.add('grab'); g.moved = true; setTilt(soft(g.rx0 - dy * .3, 75, 75), g.ry0 + dx * .45); }
+      if (Math.hypot(dx, dy) > 6) { if (!bk.classList.contains('grab')) { calmBob(); try { e.currentTarget.setPointerCapture(g.id); } catch (_) {} } bk.classList.add('grab'); g.moved = true; const n = performance.now(), dt = Math.max(1, n - g.lt); g.vx = g.vx * .6 + (e.clientX - g.lx) / dt * .4; g.lx = e.clientX; g.lt = n; setTilt(soft(g.rx0 - dy * .3, 75, 75), g.ry0 + dx * giro()); }
       return;
     }
     if (g.mode === null) {
@@ -1103,7 +1109,8 @@
     if (!g || e.pointerId !== g.id) return;
     const gg = g; g = null;
     if (gg.mode === 'tilt') {
-      if (gg.moved) tiltHome(); else if (bk.classList.contains('grab')) { tiltHome(); } else openCover();
+      if (gg.moved) { const v = performance.now() - gg.lt > 90 ? 0 : gg.vx; const d = Math.abs(tilt.ry - gg.ry0 + Math.max(-60, Math.min(60, v * 130 * giro()))) % 360; tiltTo((d > 55 && d < 305) !== suRetro(gg.ry0)); }   // oltre un terzo di giro (o con un colpetto) si volta, in tutt'e due i versi
+      else if (bk.classList.contains('grab')) tiltTo(suRetro(tilt.ry)); else if (suRetro(tilt.ry)) tiltTo(false); else openCover();
       return;
     }
     if (gg.mode === 'turn' && turn) {
@@ -1116,7 +1123,7 @@
       if (x > .78) step(1); else if (x < .16) step(-1);
     }
   }
-  function onCancel() { if (g && g.mode === 'turn' && turn) endTurn(false); if (g && g.mode === 'tilt' && bk && bk.classList.contains('grab')) tiltHome(); g = null; }
+  function onCancel() { if (g && g.mode === 'turn' && turn) endTurn(false); if (g && g.mode === 'tilt' && bk && bk.classList.contains('grab')) tiltTo(suRetro(tilt.ry)); g = null; }
   function onKey(e) {
     if (!bk) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1144,7 +1151,7 @@
   // ——— punti d'ingresso: scheda in Oggi e in Scopri, "Leggi la saga" su ogni luogo, scelta dello sfondo in Info ———
   const bookCard = () => {
     const C = chapters(), b = lsG(BM, 0), here = b > 0 && b <= C.length;
-    return `<button type="button" class="esp-bookcard" data-esp-book><span class="ic"><svg viewBox="12 12 176 176" width="38" height="38" aria-hidden="true">${beast('#efcd80', '#3c2010')}</svg></span><span style="min-width:0;flex:1"><span class="tt">${carve(COVER[0], { size: 17, w: 200, color: 'gold', hi: '#1c0e06', sw: 1.4 })}</span><small>${here ? `Sei al capitolo ${ROMAN(b)}: ${esc(C[b - 1].n)}` : `${C.length} capitoli · leggende e curiosità dei luoghi`}</small></span><span class="go">${here ? 'Continua' : 'Apri'}</span></button>`;
+    return `<button type="button" class="esp-bookcard" data-esp-book><span class="ic"><svg viewBox="-20 -20 40 40" width="38" height="38" aria-hidden="true"><path d="${signD(stile(), TID)}" fill="none" stroke="#efcd80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span style="min-width:0;flex:1"><span class="tt">${carve(COVER[0], { size: 17, w: 200, color: 'gold', hi: '#1c0e06', sw: 1.4 })}</span><small>${here ? `Sei al capitolo ${ROMAN(b)}: ${esc(C[b - 1].n)}` : `${C.length} capitoli · leggende e curiosità dei luoghi`}</small></span><span class="go">${here ? 'Continua' : 'Apri'}</span></button>`;
   };
   function injectAll() {
     if (!SC.length) return;
