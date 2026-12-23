@@ -16,9 +16,13 @@
 .ani .vista{position:absolute;inset:0;display:none}.ani .vista.on{display:block}
 .ani .tondo{position:absolute;z-index:7;right:12px;top:calc(var(--st) + 14px);width:46px;height:46px;border-radius:50%;background:#fff;color:#101a2c;box-shadow:0 0 0 2px #101a2c26;display:grid;place-items:center;font-size:26px;line-height:1}
 .ani [hidden]{display:none!important}
+/* pulsante della musica: accanto alla × sulla parete, sotto il pulsante tondo nei ritratti */
+.ani .mus{right:66px;transition:opacity .25s,visibility .25s}
+.ani:has(.rit.on) .mus{right:12px;top:calc(var(--st) + 68px)}
+.ani:has(.lore.on) .mus{opacity:0;visibility:hidden}@media(max-width:899px){.ani:has(.rit.on.legge) .mus{opacity:0;visibility:hidden}}
 /* parete con tutti gli animali */
 .ani .ind{overflow-y:auto;overscroll-behavior:contain}
-.ani .testa{padding:calc(var(--st) + 20px) 74px 18px 18px;max-width:1240px;margin:auto}
+.ani .testa{padding:calc(var(--st) + 20px) 126px 18px 18px;max-width:1240px;margin:auto}
 .ani .testa h1{font:400 clamp(34px,9.6vw,60px)/1 Dela,Impact,sans-serif;letter-spacing:-.02em}
 .ani .testa p{margin-top:8px;font-weight:600;color:#c9d5e8}
 .ani .mu{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,210px),1fr));gap:10px;padding:0 18px calc(var(--sb) + 30px);max-width:1240px;margin:auto}

@@ -326,6 +326,28 @@ if (!A.length) return;
 const root = document.documentElement, calmo = matchMedia('(prefers-reduced-motion:reduce)');
 const largo = matchMedia('(min-width:760px) and (min-aspect-ratio:1/1)');
 let box = null, da = null, ro = null;
+// Musica: un brano composto apposta (tools/musica-saga.py animali). Si accende e si spegne dal pulsante; se non hai mai scelto, segue quella del libro.
+const MU = { a: null, ctx: null, g: null, t: 0 };
+const muSi = () => { try { const v = localStorage.getItem('animali-musica'); if (v) return v === 'si'; } catch (e) {} return window.__esp ? !!window.__esp.musOn() : true; };
+const muA = (v, s) => { if (MU.g) { const t = MU.ctx.currentTime, g = MU.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); } else if (MU.a) try { MU.a.volume = v; } catch (e) {} };
+function suona() {
+  if (!box || !muSi() || document.hidden) return;
+  if (typeof window.musStop === 'function') try { window.musStop(); } catch (e) {}   // la musica del trailer si ferma
+  clearTimeout(MU.t);
+  if (!MU.a) {
+    const a = MU.a = new Audio(); a.src = 'audio/animali.' + (a.canPlayType('audio/mp4; codecs="mp4a.40.2"') ? 'm4a' : 'webm'); a.loop = true; a.preload = 'auto';
+    try { MU.ctx = new (window.AudioContext || window.webkitAudioContext)(); MU.g = MU.ctx.createGain(); MU.g.gain.value = 0; MU.ctx.createMediaElementSource(a).connect(MU.g).connect(MU.ctx.destination); } catch (e) { MU.g = null; a.volume = 0; }
+  }
+  if (MU.ctx && MU.ctx.state !== 'running') MU.ctx.resume().catch(() => {});
+  const p = MU.a.play(); p && p.then ? p.then(() => box && muSi() && muA(.6, 1.6)).catch(() => {}) : muA(.6, 1.6);
+}
+function zitta(svelta) {
+  if (!MU.a) return; muA(0, svelta ? .05 : .7); clearTimeout(MU.t);
+  MU.t = setTimeout(() => { if (!box || !muSi() || document.hidden) MU.a.pause(); }, svelta ? 80 : 750);
+}
+document.addEventListener('visibilitychange', () => { if (box) document.hidden ? zitta(true) : suona(); });
+const nota = () => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>${muSi() ? '' : '<path d="M3 3l18 18"/>'}</svg>`;
+function tasto() { const b = $('.mus'); b.innerHTML = nota(); b.setAttribute('aria-pressed', muSi()); }
 const $ = s => box.querySelector(s), $$ = s => [...box.querySelectorAll(s)];
 
 const scheda = () => `<button type="button" class="ani-card" data-ani style="${A[0].v[0]}"><svg viewBox="0 226 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${A[0].art}</svg><span><b>Gli animali</b><small>${A.length} ritratti e leggende</small></span></button>`;
@@ -407,9 +429,10 @@ function apri() {
   if (box) return;
   da = document.activeElement; vivo = -1; LIM.clear();
   box = document.createElement('div'); box.className = 'ani'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Gli animali del viaggio');
-  box.innerHTML = `<div class="vista ind on"><div class="testa"><h1>Gli animali</h1><p>${(window.TRIP && TRIP.titolo) || ''}</p></div><div class="mu">${A.map(quadro).join('')}</div></div><button type="button" class="tondo esci" aria-label="Torna all'app">×</button>
+  box.innerHTML = `<div class="vista ind on"><div class="testa"><h1>Gli animali</h1><p>${(window.TRIP && TRIP.titolo) || ''}</p></div><div class="mu">${A.map(quadro).join('')}</div></div><button type="button" class="tondo esci" aria-label="Torna all'app">×</button><button type="button" class="tondo mus" aria-label="Musica"></button>
   <div class="vista rit"><button type="button" class="tondo tut" aria-label="Tutti gli animali"><svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M1 1h7v7H1zM12 1h7v7h-7zM1 12h7v7H1zM12 12h7v7h-7z"/></svg></button><div class="giro" tabindex="-1">${A.map(ritratto).join('')}</div><button type="button" class="fr p" aria-label="Precedente">‹</button><button type="button" class="fr n" aria-label="Successivo">›</button></div>`;
   document.body.appendChild(box); document.body.style.overflow = 'hidden'; root.classList.add('esp-book');   // sotto, l'app smette di disegnarsi (come con il libro)
+  tasto(); $('.mus').onclick = () => { const si = !muSi(); try { localStorage.setItem('animali-musica', si ? 'si' : 'no'); } catch (e) {} tasto(); si ? suona() : zitta(true); };
   $('.esci').onclick = () => chiudi(); $('.tut').onclick = () => mostra(); $('.fr.p').onclick = () => vai(-1); $('.fr.n').onclick = () => vai(1);
   $$('.mu button').forEach(b => b.onclick = () => mostra(b.dataset.k));
   [...giro().children].forEach((a, i) => {
@@ -423,12 +446,12 @@ function apri() {
   giro().addEventListener('scroll', () => { clearTimeout(fermo); fermo = setTimeout(() => box && $('.rit').classList.contains('on') && sveglia(), 90); }, { passive: true });
   let lw = innerWidth; ro = new ResizeObserver(() => { inquadra(); if (innerWidth !== lw) { lw = innerWidth; if (vivo >= 0) giro().scrollTo({ left: vivo * giro().clientWidth, behavior: 'instant' }); } }); ro.observe(box);
   document.fonts && document.fonts.load('20px Dela').then(inquadra, () => {});
-  addEventListener('keydown', tasti); $('.esci').focus({ preventScroll: true }); proteggi();
+  addEventListener('keydown', tasti); $('.esci').focus({ preventScroll: true }); proteggi(); suona();
 }
 function chiudi(daIndietro) {
   if (!box) return;
   if (guardia && daIndietro !== true) { guardia = false; salta++; history.back(); }
-  ro.disconnect(); removeEventListener('keydown', tasti); box.remove(); box = null; document.body.style.overflow = ''; root.classList.remove('esp-book'); inserisci();
+  ro.disconnect(); removeEventListener('keydown', tasti); box.remove(); box = null; zitta(); document.body.style.overflow = ''; root.classList.remove('esp-book'); inserisci();
   const c = da && da.isConnected ? da : document.querySelector('.ani-card'); if (c) c.focus({ preventScroll: true });
 }
 
@@ -445,5 +468,5 @@ document.addEventListener('click', e => { if (e.target.closest('[data-ani]')) ap
 const mo = new MutationObserver(() => { mo.disconnect(); try { inserisci(); } finally { osserva(); } });
 const osserva = () => ['v-oggi', 'v-scopri'].forEach(id => { const s = document.getElementById(id); s && mo.observe(s, { childList: true }); });
 inserisci(); osserva();
-window.__ani = { apri, chiudi, mostra, A };   // per le prove
+window.__ani = { apri, chiudi, mostra, A, MU };   // per le prove
 })();
