@@ -326,7 +326,7 @@ if (!A.length) return;
 const root = document.documentElement, calmo = matchMedia('(prefers-reduced-motion:reduce)');
 const largo = matchMedia('(min-width:760px) and (min-aspect-ratio:1/1)');
 let box = null, da = null, ro = null;
-// Musica: un brano composto apposta (tools/musica-saga.py animali). Si accende e si spegne dal pulsante; se non hai mai scelto, segue quella del libro.
+// Musica: un brano composto apposta (tools/musica-saga.py notte). Si accende e si spegne dal pulsante; se non hai mai scelto, segue quella del libro.
 const MU = { a: null, ctx: null, g: null, t: 0 };
 const muSi = () => { try { const v = localStorage.getItem('animali-musica'); if (v) return v === 'si'; } catch (e) {} return window.__esp ? !!window.__esp.musOn() : true; };
 const muA = (v, s) => { if (MU.g) { const t = MU.ctx.currentTime, g = MU.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); } else if (MU.a) try { MU.a.volume = v; } catch (e) {} };
@@ -335,7 +335,7 @@ function suona() {
   if (typeof window.musStop === 'function') try { window.musStop(); } catch (e) {}   // la musica del trailer si ferma
   clearTimeout(MU.t);
   if (!MU.a) {
-    const a = MU.a = new Audio(); a.src = 'audio/animali.' + (a.canPlayType('audio/mp4; codecs="mp4a.40.2"') ? 'm4a' : 'webm'); a.loop = true; a.preload = 'auto';
+    const a = MU.a = new Audio(); a.src = 'audio/animali-notte.' + (a.canPlayType('audio/mp4; codecs="mp4a.40.2"') ? 'm4a' : 'webm'); a.loop = true; a.preload = 'auto';
     try { MU.ctx = new (window.AudioContext || window.webkitAudioContext)(); MU.g = MU.ctx.createGain(); MU.g.gain.value = 0; MU.ctx.createMediaElementSource(a).connect(MU.g).connect(MU.ctx.destination); } catch (e) { MU.g = null; a.volume = 0; }
   }
   if (MU.ctx && MU.ctx.state !== 'running') MU.ctx.resume().catch(() => {});
