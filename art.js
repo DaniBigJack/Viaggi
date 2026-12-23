@@ -290,5 +290,7 @@
         range(200, [[80, 90, 200], [230, 120, 240], [360, 80, 200]], '#2d5873', 70) + `<rect y="196" width="400" height="44" fill="#a9c6d6"/><path d="M0,206 Q200,196 400,208 L400,240 L0,240Z" fill="#c9dbe5"/>`, 'Aurora boreale sulle montagne');
     }
   };
+  // un viaggio può portare le sue cartoline: TRIP.disegni riceve gli attrezzi di questo file e restituisce { chiave() { … } }
+  if (window.TRIP && typeof window.TRIP.disegni === 'function') Object.assign(S, window.TRIP.disegni({ grad, range, water, sky, stars, falls, veil, sun, wrap, birds, rng, C }));
   window.ART = { card: k => (S[k] || S.benvenuto)(), keys: Object.keys(S) };
 })();
