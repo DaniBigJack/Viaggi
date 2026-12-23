@@ -1,7 +1,8 @@
 """Tema musicale del Libro delle saghe: composto e sintetizzato da zero (nessun campione, nessun diritto di terzi).
   nord  — Norvegia e Islanda: bordone di quinta, arpa/lira, flauto di legno, tamburo a cornice, vento (re dorico, 64 bpm)
   sud   — Croazia: mandolino, chitarra, fisarmonica, onde del mare (sol maggiore, 84 bpm)
-Uso: python3 synth.py nord|sud out.wav
+  animali — pannello Gli animali: kalimba, basso pizzicato, fischio, legnetti (sol maggiore, 96 bpm, un minuto)
+Uso: python3 tools/musica-saga.py nord|sud|animali out.wav   (poi ffmpeg per .m4a e .webm)
 Il brano è un anello: la coda del riverbero si somma all'inizio, così il loop non ha stacchi."""
 import sys, numpy as np
 from scipy.signal import fftconvolve, butter, sosfilt
@@ -169,9 +170,57 @@ def sud():
     n = len(M.buf[0]); w = noise_bed(n, 'sud') * .03; M.buf[0] += w; M.buf[1] += np.roll(w, 1400)
     return M
 
+def kalimba(f, dur, amp=1.0):
+    """lamella di metallo su legno: fondamentale rotonda, un tintinnio che svanisce subito, il colpo del pollice"""
+    n = int(1.9 * SR); t = np.arange(n) / SR
+    y = np.sin(2 * np.pi * f * t) * np.exp(-t * 3.1) + .16 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t * 6)
+    y += .13 * np.sin(2 * np.pi * 5.4 * f * t) * np.exp(-t * 24) * (5.4 * f < SR / 2.2)
+    y += sosfilt(butter(2, [200, 900], 'band', fs=SR, output='sos'), rng.standard_normal(n)) * np.exp(-t * 70) * .12
+    e = np.minimum(1, t / .003); k = int((dur + .5) * SR)
+    if k < n: e[k:] *= np.exp(-np.arange(n - k) / (SR * .2))
+    e[-400:] *= np.linspace(1, 0, 400)
+    return (y * e * amp).astype(np.float32)
+
+def legnetto(f=900, amp=1.0):
+    n = int(.12 * SR); t = np.arange(n) / SR
+    return ((np.sin(2 * np.pi * f * t) + .4 * np.sin(2 * np.pi * f * 2.7 * t)) * np.exp(-t * 60) * np.minimum(1, t / .001) * amp).astype(np.float32)
+
+def animali():
+    bpm = 96; B = 60 / bpm; bar = 4 * B; bars = 24; L = bars * bar; M = Mix(L)
+    PA = [(43, 'M'), (40, 'm'), (48, 'M'), (38, 'M'), (43, 'M'), (40, 'm'), (45, 'm'), (43, 'M')]
+    PB = [(40, 'm'), (47, 'm'), (48, 'M'), (43, 'M'), (40, 'm'), (47, 'm'), (45, 'm'), (38, 'M')]
+    prog = PA + PB + PA
+    for b, (r, q) in enumerate(prog):
+        lo = r if r >= 40 else r + 12
+        for at, m, a in ((0, r, .5), (1.5, r + 7, .3), (2.5, r, .36)): M.add(harp(mtof(m if m >= 38 else m + 12), B * .5, a, bright=.7), b * bar + at * B)
+        c = [x + 12 for x in chord(lo, q)]                       # accordi in levare, piano
+        for at in (1, 3):
+            for j, m in enumerate(c): M.add(kalimba(mtof(m), B * .4, .085), b * bar + at * B + j * .012, pan=-.35 + .2 * j)
+    A = [(74, .5), (0, .5), (71, .5), (67, 1), (69, .5), (71, 1), (76, .5), (0, .5), (74, .5), (71, 1.5), (0, 1), (72, .5), (76, .5), (79, 1), (76, .5), (74, .5), (72, 1), (74, 1.5), (69, .5), (0, 2),
+         (74, .5), (0, .5), (71, .5), (67, 1), (69, .5), (71, 1), (76, .5), (0, .5), (79, .5), (76, 1.5), (0, 1), (76, .5), (74, .5), (72, 1), (74, .5), (72, .5), (69, 1), (67, 2), (0, 2)]
+    F = [(71, 2), (74, 1), (76, 1), (78, 1.5), (74, .5), (71, 2), (76, 2), (74, 1), (72, 1), (71, 3), (0, 1), (71, 1), (74, 1), (76, 1), (79, 1), (78, 1.5), (76, .5), (74, 2), (72, 1), (76, 1), (74, 1), (72, 1), (69, 2), (74, 2)]
+    assert sum(d for _, d in A) == 32 and sum(d for _, d in F) == 32
+    def play(seq, start, fn, pan, oct=0):
+        t = start * bar
+        for i, (m, d) in enumerate(seq):
+            if m: M.add(fn(mtof(m + oct), d * B), t + (.006 * ((i * 7) % 3)), pan=pan)
+            t += d * B
+    play(A, 0, lambda f, d: kalimba(f, d, .42), .12)
+    play(F, 8, lambda f, d: flute(f, d * .95, .15), -.12)
+    for b in range(8, 16):                                        # sotto il fischio la kalimba fa le crome
+        r, q = prog[b]; c = [x + 24 for x in chord(r if r >= 40 else r + 12, q)]; c = [x if x < 80 else x - 12 for x in c]
+        for i, k in enumerate((0, 1, 2, 1, 0, 2, 1, 2)): M.add(kalimba(mtof(c[k]), B * .5, .11 if i % 4 else .15), b * bar + i * B / 2, pan=.35 - .1 * (i % 3))
+    play(A, 16, lambda f, d: kalimba(f, d, .4), .12)
+    play(A, 16, lambda f, d: kalimba(f, d, .09), .4, 12)
+    for b in range(bars):
+        for at, f, a in ((1.5, 880, .05), (3, 660, .06)): M.add(legnetto(f, a), b * bar + at * B, pan=.45 if f > 800 else -.45)
+        if b >= 4:
+            for i in range(8): M.add(shaker(.012 if i % 2 else .022), b * bar + i * B / 2, pan=.3)
+    return M
+
 kind = sys.argv[1]; out = sys.argv[2]
-M = nord() if kind == 'nord' else sud()
-y = reverb(M.buf, 3.2 if kind == 'nord' else 2.0, .34 if kind == 'nord' else .24)
+M = {'nord': nord, 'sud': sud, 'animali': animali}[kind]()
+y = reverb(M.buf, *{'nord': (3.2, .34), 'sud': (2.0, .24), 'animali': (1.5, .2)}[kind])
 L = M.L; tail = y[:, L:]; y = y[:, :L].copy(); k = min(L, tail.shape[1]); y[:, :k] += tail[:, :k]   # anello senza stacchi
 y /= np.abs(y).max() * 1.12
 import wave
