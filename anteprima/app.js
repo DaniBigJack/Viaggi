@@ -449,13 +449,13 @@ async function loadMeteo(el) {
 // Croazia e altri: solo i link ufficiali. In tempo reale si vede dai 3 giorni prima (l'organizzatore sempre).
 const STRADE = {
   Islanda: { tel: ['1777', 'Informazioni sulle strade (Vegagerðin)'], link: [
-    ['https://umferdin.is/en', 'Mappa delle strade', 'aperte, chiuse, neve e ghiaccio'], ['https://www.vedur.is/weather/forecasts/areas/', 'Meteo e allerte', 'Istituto meteorologico islandese'],
-    ['https://safetravel.is/', 'SafeTravel', 'allerte di sicurezza in corso'], ['https://www.road.is/travel-info/highland-roads/', 'Strade degli Highlands', 'apertura delle piste F']] },
+    ['https://umferdin.is/en', 'Mappa delle strade', 'aperte, chiuse, neve e ghiaccio'], ['https://en.vedur.is/weather/forecasts/areas/', 'Meteo e allerte', 'Istituto meteorologico islandese'],
+    ['https://safetravel.is/', 'SafeTravel', 'allerte di sicurezza in corso'], ['https://www.vegagerdin.is/en/travel-info/mountain-roads', 'Strade degli Highlands', 'apertura delle piste F']] },
   Norvegia: { tel: ['175', 'Informazioni sul traffico (dall\'estero +47 22 175 175)'], link: [
     ['https://www.vegvesen.no/trafikk/', 'Mappa del traffico', 'chiusure, lavori, code'], ['https://www.vegvesen.no/fjelloverganger', 'Passi di montagna', 'aperti, chiusi o in colonna'],
-    ['https://www.yr.no/', 'Meteo yr.no', 'previsioni e allerte'], ['https://www.varsom.no/', 'Varsom', 'valanghe, frane e piene']] },
+    ['https://www.yr.no/en', 'Meteo yr.no', 'previsioni e allerte'], ['https://www.varsom.no/en/', 'Varsom', 'valanghe, frane e piene']] },
   Croazia: { tel: ['1987', 'Soccorso stradale HAK'], link: [
-    ['https://www.hak.hr/info/stanje-na-cestama/', 'Stato delle strade', 'HAK, aggiornato ogni giorno'], ['https://meteo.hr/', 'Meteo', 'servizio meteorologico croato']] }
+    ['https://www.hak.hr/info/stanje-na-cestama/', 'Stato delle strade', 'HAK, aggiornato ogni giorno, in croato'], ['https://meteo.hr/index_en.php', 'Meteo', 'servizio meteorologico croato']] }
 };
 const RD_URL = 'https://raw.githubusercontent.com/DaniBigJack/Viaggi/dati/strade-is.json';
 const RD_IT = { GREIDFAERT: ['ok', 'Percorribile'], HALKUBLETTIR: ['warn', 'Tratti ghiacciati'], HALKA: ['warn', 'Ghiaccio sulla strada'], SNJOTHEKJA: ['warn', 'Neve sulla strada'],
@@ -572,7 +572,7 @@ function renderOggi() {
     if (d.base && eve) h += `<h2>Dove dormiamo</h2>` + (alloggioHTML(i, true) || `<p class="mute">Notte a ${esc(d.base)}.</p>`);
     h += `<div class="quick"><button class="btn" type="button" data-act="exp-new">+ Spesa</button><button class="btn sec" type="button" data-act="photo-pick">Carica foto</button></div>`;
     if (me && eve && !Store.get('diario', i + '_' + me)) h += `<button class="nudge" type="button" data-act="diario" data-i="${i}"><span><b>Il tuo momento di oggi</b><br><span class="small mute">Una riga per il diario di bordo: finirà nel Rewind</span></span><span class="n">✎</span></button>`;
-    h += pushNudgeHTML() + nudgesHTML() + passHTML(true);
+    h += pushNudgeHTML() + nudgesHTML() + sitiCard() + passHTML(true);
     h += `<h2>Oggi</h2>${dayHTML(d, i)}` + (eve ? '' : tomorrowHTML());
     if (d.base && !eve) h += `<h2>Dove dormiamo</h2>` + (alloggioHTML(i, true) || `<p class="mute">Notte a ${esc(d.base)}.</p>`);
   } else {
@@ -773,6 +773,21 @@ function renderScopri() {
   <div class="scb"><p>${esc(s.txt)}</p><div class="row"><button class="shr" type="button" data-act="story" data-k="${s.k}" aria-label="Condividi ${esc(s.n)} come storia">${shareSVG} Storia</button>${me ? `<button class="wish" type="button" data-act="wish" data-k="${s.k}" aria-pressed="${mine}">${heartSVG(mine)} Non vedo l'ora${a.length ? ' · ' + a.length : ''}</button>` : ''}${a.length ? `<span class="avs">${a.map(x => av(x.tid)).join('')}</span>` : ''}<a class="btn ghost" href="#programma" data-act="open-day" data-i="${s.day}">Il giorno ${s.day + 1} →</a></div><p class="credit">${credit(s)}</p></div></article>`; }).join('')}
   <p class="small mute">Foto con licenza Creative Commons che ne consente l'uso, con autore e licenza indicati sotto ciascuna. Le foto del gruppo arriveranno dal viaggio vero, nella sezione Foto.</p>`;
   if (scTarget) { const t = $('#sc-' + scTarget); scTarget = null; t && setTimeout(() => t.scrollIntoView({ block: 'start' }), 40); }
+}
+
+// ——— SITI UTILI: i siti e le app consigliati per questo viaggio (elenco in siti.js) ———
+const sitiGruppi = () => {
+  const R = STRADE[T.paese], g = (window.SITI || {})[T.paese] || [];
+  return [...(R ? [{ t: 'Strade e meteo', l: R.link.map(([u, n, p]) => ({ u, n, p: p[0].toUpperCase() + p.slice(1) + '.' })), tel: R.tel }] : []),
+    ...g.map(x => ({ ...x, l: x.l.filter(s => !s.v || s.v.includes(tripBase())) }))].filter(x => x.l.length);
+};
+const sitiCard = () => { const g = sitiGruppi(), n = g.reduce((s, x) => s + x.l.length, 0); return n ? `<a class="nudge" href="#siti"><span><b>Siti utili</b><br><span class="small mute">${esc(g.map(x => x.t).join(', ').toLowerCase().replace(/^./, c => c.toUpperCase()))}</span></span><span class="n" aria-hidden="true">→</span></a>` : ''; };
+const dominio = u => new URL(u).hostname.replace(/^www\./, '');
+function renderSiti() {
+  const g = sitiGruppi();
+  $('#v-siti').innerHTML = `<div class="schead"><span class="hand">a portata di mano</span><h2>Siti utili</h2><p class="mute">I siti che servono davvero${T.paese ? ' in ' + esc(T.paese) : ''}. Si aprono fuori dall'app e hanno bisogno della rete; quasi tutti sono in inglese.</p></div>
+  ${g.map(x => `<h3 class="sith">${esc(x.t)}</h3><ul class="siti">${x.l.map(s => `<li><a href="${esc(s.u)}" target="_blank" rel="noopener"><span><b>${esc(s.n)}</b><small>${esc(dominio(s.u))}${s.app ? ' · anche app' : ''}</small><span class="p">${esc(s.p)}</span></span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 16 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>`).join('')}${x.tel ? `<li><a href="tel:${esc(x.tel[0])}"><span><b>${esc(x.tel[0])}</b><small>numero di telefono</small><span class="p">${esc(x.tel[1])}</span></span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 3h3l2 5-2.5 1.8a12 12 0 0 0 5.7 5.7L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a></li>` : ''}</ul>`).join('') || '<p class="empty">Per questo viaggio non ci sono ancora siti consigliati.</p>'}
+  ${g.length ? '<p class="small mute" style="margin-top:20px">Siti di altri: prezzi, orari e contenuti possono cambiare. In caso di emergenza si usa il pulsante SOS in alto.</p>' : ''}`;
 }
 
 // ——— GIOCHI: punti, classifica, premi ———
@@ -1063,7 +1078,7 @@ const segPM = v => `<nav class="seg pm" aria-label="Programma o mappa"><a href="
 function renderProg() {
   const el = $('#v-programma'), opts = optStops(), l = travellers();
   el.innerHTML = `${segPM('programma')}<h2>Programma</h2><p style="margin-top:-6px" class="mute">${fmtD(T.start)} – ${fmtD(T.end)} · ${DAYS.length} giorni, ${DAYS.filter(d => d.base).length} notti${T.formula ? ', ' + esc(T.formula) : ''}${kmTot() ? ` · <b>circa ${kmFmt(kmTot())} km</b> in auto` : ''}</p>
-  <button class="shr cal" type="button" data-act="ics"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Aggiungi al calendario</button>
+  <button class="shr cal" type="button" data-act="ics"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Aggiungi al calendario</button>${sitiGruppi().length ? `<a class="shr cal" href="#siti"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Siti utili</a>` : ''}
   ${SC.length ? `<a class="scban" href="#scopri">${SC.slice(0, 3).map(s => `<img src="${imgURL(s.k)}" alt="" loading="lazy">`).join('')}<span><b>Scopri ${artN(SC.length)} luoghi in foto</b><span class="hand">prima di partire →</span></span></a>` : ''}
   ${opts.length ? `<h2>Attività facoltative</h2>${opts.map(s => { const y = l.filter(t => rsvpOf(s.opt.id, t.id) === 'si').length, f = l.filter(t => rsvpOf(s.opt.id, t.id) === 'forse').length, m = rsvpOf(s.opt.id, me); return `<a class="optsum" href="#programma" data-act="open-day" data-i="${s.i}"><span><b>${esc(s.n)}</b><br><small>${esc(dayLabel(s.i))} · ${m ? 'hai risposto: ' + (m === 'si' ? 'partecipo' : m) : '<span style="color:var(--or2);font-weight:700">manca la tua risposta</span>'}</small></span>${isOrg() ? `<span class="cnt">${y}/${l.length}<small>${f ? f + ' forse' : 'sì'}</small></span>` : '<span class="go" aria-hidden="true">›</span>'}</a>`; }).join('')}` : ''}
   <h2>Giorno per giorno</h2><div id="acc">${DAYS.map((d, i) => { const risk = d.stops.some(x => x.s === 'risk'); const o = openDays.has(i); return `<div class="acc${o ? ' open' : ''}"><button type="button" data-act="acc" data-i="${i}" aria-expanded="${o}"><span class="num">${pd(d.d).getDate()}<small>${pd(d.d).toLocaleDateString('it-IT', { month: 'short' })}</small></span>${cover(d, 'thumb')}<span><span class="ti">${esc(d.t)}</span>${risk ? ' <span class="tag risk">a rischio</span>' : ''}<br><span class="ro">${d.base ? 'Notte a ' + esc(d.base) : 'Volo di rientro'}${d.km ? ' · ' + kmFmt(d.km) + ' km' : ''}</span></span><span class="chev">›</span></button><div class="body">${o ? dayHTML(d, i) : ''}</div></div>`; }).join('')}</div>`;
@@ -1665,7 +1680,7 @@ function renderInfo() {
   h += `<h2>Valigia</h2><ul class="todo">${T.valigia.map(([k, a, b]) => `<li class="${bag[k] ? 'done' : ''}"><input type="checkbox" data-act="bag" data-k="${k}" id="bg-${k}" ${bag[k] ? 'checked' : ''}><label for="bg-${k}"><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</label></li>`).join('')}</ul>`;
   h += `<h2>Emergenze${T.paese ? ' in ' + esc(T.paese) : ''}</h2><div class="grid2">${T.emergenze.map(([n, w]) => `<div class="box"><a class="sos" href="tel:${n.replace(/\s/g, '')}">${esc(n)}</a><b>${esc(w)}</b></div>`).join('')}</div>`;
   if (T.guida.length) h += `<h2>Guidare${T.paese ? ' in ' + esc(T.paese) : ''}</h2><ul class="tips">${T.guida.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
-  if (STRADE[T.paese]) { const R = STRADE[T.paese]; h += `<h2>Strade e meteo</h2>${kmTot() ? `<p class="mute small">In tutto circa <b>${kmFmt(kmTot())} km</b> in auto. Le condizioni del giorno sono nella scheda di ogni giornata, nel Programma.</p>` : ''}<ul class="rlinks">${R.link.map(([u, n, s]) => `<li><a href="${u}" target="_blank" rel="noopener"><b>${esc(n)}</b><small>${esc(s)}</small></a></li>`).join('')}<li><a href="tel:${R.tel[0]}"><b>📞 ${R.tel[0]}</b><small>${esc(R.tel[1])}</small></a></li></ul>`; }
+  h += `<div style="margin-top:24px">${sitiCard()}</div>`;
   if (!EURO) h += `<h2>Cambio</h2><div class="box conv"><div><label for="nok">${esc(T.valuta.nome || VAL)} (${VAL})</label><input id="nok" type="number" inputmode="decimal" value="100"></div><div><label for="eur">Euro (€)</label><input id="eur" type="number" inputmode="decimal"></div>
   <div style="grid-column:1/-1"><label for="rate">1 € = ${VAL} (indicativo${isOrg() ? ', usato anche per le spese' : ''})</label><input id="rate" type="number" inputmode="decimal" step="0.01" value="${rate()}" style="font-size:17px" ${isOrg() ? '' : 'readonly'}></div></div>`;
   if (T.frasi.length) h += `<h2>Due parole${T.lingua ? ' di ' + esc(T.lingua) : ''}</h2><ul class="phr">${T.frasi.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul>`;
@@ -2254,14 +2269,14 @@ document.body.appendChild(fileIn);
 fileIn.onchange = () => { if (fileIn.files.length) uploadSheet([...fileIn.files]); fileIn.value = ''; };
 
 // ——— navigazione e ridisegno ———
-const VIEWS = ['oggi', 'programma', 'mappa', 'spese', 'foto', 'info', 'scopri', 'giochi'];
+const VIEWS = ['oggi', 'programma', 'mappa', 'spese', 'foto', 'info', 'scopri', 'giochi', 'siti'];
 let curView = 'oggi';
-const RENDER = { oggi: renderOggi, programma: renderProg, mappa: renderMap, spese: renderSpese, foto: renderFoto, info: renderInfo, scopri: renderScopri, giochi: renderGiochi };
+const RENDER = { oggi: renderOggi, programma: renderProg, mappa: renderMap, spese: renderSpese, foto: renderFoto, info: renderInfo, scopri: renderScopri, giochi: renderGiochi, siti: renderSiti };
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'oggi';
   const changed = v !== curView; curView = v;
   document.querySelectorAll('section[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === v));
-  const tabOf = v === 'mappa' ? 'programma' : v;
+  const tabOf = v === 'mappa' || v === 'siti' ? 'programma' : v;
   document.querySelectorAll('nav.tabs a').forEach(a => a.hash === '#' + tabOf ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   RENDER[v](); renderHeader();
   if (changed) scrollTo(0, 0);

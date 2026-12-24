@@ -668,7 +668,7 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .poll small{font-size:12px}
 /* Condividi come storia, calendario */
 .shr{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);font:700 14px Montserrat,sans-serif;cursor:pointer;color:var(--ink)}
-.shr.cal{margin:2px 0 8px}
+.shr.cal{margin:2px 8px 8px 0;text-decoration:none}
 .reelacts{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0 10px}
 .reelacts .tolist{margin:8px 0 0}
 /* Prima di partire */
@@ -755,3 +755,13 @@ body.hubdark .hub a:not(.hubc){color:#ffd0b5}
 .spl .splglobo{position:absolute;inset:0}
 .spl .splglobo.hubbg{position:absolute}
 .spltx .splfrom{margin:0 0 14px;padding:0}
+/* Siti utili */
+.sith{margin:24px 0 8px;font-size:17px}
+.siti{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.siti a{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border-radius:16px;background:var(--card);color:inherit;text-decoration:none}
+.siti a>span{flex:1}
+.siti b{font-family:Montserrat,sans-serif;font-size:16px}
+.siti small{display:block;color:var(--fjord2);font-size:13px}
+.siti .p{display:block;margin-top:4px;font-size:14.5px;line-height:1.45;color:var(--mute)}
+.siti svg{flex:none;margin-top:3px;color:var(--or2)}
+@media(min-width:760px){.siti{grid-template-columns:1fr 1fr}.siti a{height:100%}}
