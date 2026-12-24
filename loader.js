@@ -25,7 +25,7 @@
     if (!g) { window.HUB = true; history.replaceState(null, '', location.pathname + location.hash); w('hub.js'); return; }
     window.VIAGGIO = g;
     q.set('v', g.id); history.replaceState(null, '', location.pathname + '?' + q.toString() + location.hash);
-    [g.dir + '/trip.js', 'config.js', 'art.js', g.dir + '/mapdata.js', 'store.js', 'app.js', 'esperimenti.js', 'animali.js'].forEach(w);
+    [g.dir + '/trip.js', 'config.js', 'art.js', g.dir + '/mapdata.js', 'store.js', 'siti.js', 'app.js', 'esperimenti.js', 'animali.js'].forEach(w);
     return;
   }
   const find = id => L.find(v => v.id === id);
@@ -42,5 +42,5 @@
   window.VIAGGIO = v;
   try { localStorage.setItem('viaggio-attivo', v.id); } catch (e) {}
   if (q.get('v') !== v.id) { q.set('v', v.id); history.replaceState(null, '', location.pathname + '?' + q.toString() + location.hash); }
-  [v.dir + '/trip.js', 'config.js', 'vendor/firebase.js', 'art.js', v.dir + '/mapdata.js', 'store.js', 'app.js', 'esperimenti.js', 'animali.js'].forEach(w);
+  [v.dir + '/trip.js', 'config.js', 'vendor/firebase.js', 'art.js', v.dir + '/mapdata.js', 'store.js', 'siti.js', 'app.js', 'esperimenti.js', 'animali.js'].forEach(w);
 })();
