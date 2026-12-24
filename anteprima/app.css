@@ -668,7 +668,12 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .poll small{font-size:12px}
 /* Condividi come storia, calendario */
 .shr{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);font:700 14px Montserrat,sans-serif;cursor:pointer;color:var(--ink)}
-.shr.cal{margin:2px 8px 8px 0;text-decoration:none}
+.calrow{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+.shr.cal{min-height:52px;border-radius:26px;text-decoration:none}
+.shr.sitib{flex:1 0 auto;justify-content:center;font-size:16px;gap:8px}
+@media(min-width:760px){.shr.sitib{flex:none;padding:0 22px}}
+@media(max-width:389px){.calrow .shr{padding:0 10px;gap:5px}.shr.sitib{font-size:15px}}
+@media(max-width:359px){.shr.cal{flex:1 0 auto;justify-content:center}}
 .reelacts{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0 10px}
 .reelacts .tolist{margin:8px 0 0}
 /* Prima di partire */
