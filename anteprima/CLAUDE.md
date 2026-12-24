@@ -24,7 +24,7 @@ App web (PWA) per i partecipanti ai viaggi di gruppo di Daniele. Online su https
 - `README.md` (in italiano) descrive anche notifiche e promemoria: due servizi Cloud Run (`notify`, `promemoria`) con Cloud Scheduler ogni 15 minuti; le regole di sicurezza stanno nella console Firebase.
 
 ## Scelte già fatte (non riproporle)
-- Elenco viaggi: solo il trailer di foto (24 foto, 70% dai nostri viaggi e 30% dal mondo); le schede partono dall'alto; titolo, frase e nome del luogo restano fissi in alto sul telefono.
+- Elenco viaggi: solo il trailer di foto (39 foto, circa 70% dai nostri viaggi e 30% dal mondo; le 15 aggiunte il 24 dicembre 2026 sono mescolate alle prime); le schede partono dall'alto; titolo, frase e nome del luogo restano fissi in alto sul telefono.
 - Pannello "Entra nel viaggio": prima della partenza lo sfondo è il globo con le rotte dalle città italiane alla meta (Reykjavík per l'Islanda), con il selettore "Parto da" (ricordato sul telefono); durante e dopo il viaggio resta la foto del giorno.
 - Mappa di Oggi: solo il percorso con le frecce, "Partenza" e i posti dove si dorme con il nome; niente tappe né città di riferimento.
 - Tutti e cinque i viaggi sono `attivo` (visibili agli ospiti); ogni partecipante vede solo i viaggi a cui è invitato.
