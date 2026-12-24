@@ -75,7 +75,7 @@
       };
       img.src = src;
     };
-    const run = () => { clearInterval(timer); timer = setInterval(() => { if (!document.hidden) show(++i); }, calm ? 9000 : 5500); };
+    const run = () => { clearInterval(timer); timer = setInterval(() => { if (!document.hidden) show(++i); }, calm ? 6750 : 4125); };
     show(0); run();
     stop = () => { dead = true; clearInterval(timer); };
   }

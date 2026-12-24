@@ -710,8 +710,8 @@ header h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* schermata dei viaggi: sfondo animato */
 .hubbg{position:fixed;inset:0;z-index:0;overflow:hidden;background:#06141f}
 .hubbg.trailer::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,18,.72) 0%,rgba(4,12,18,.18) 26%,rgba(4,12,18,.22) 62%,rgba(4,12,18,.82) 100%)}
-.hubbg .tl{position:absolute;inset:-4%;background:center/cover no-repeat;opacity:0;transition:opacity 1.6s ease}
-.hubbg .tl.on{opacity:1;animation:hubkb 9s ease-out forwards}
+.hubbg .tl{position:absolute;inset:-4%;background:center/cover no-repeat;opacity:0;transition:opacity 1.2s ease}
+.hubbg .tl.on{opacity:1;animation:hubkb 6.75s ease-out forwards}
 .hubbg .tl.on.z2{animation-name:hubkb2}
 @keyframes hubkb{from{transform:scale(1)}to{transform:scale(1.1) translate(-1.5%,-1%)}}
 @keyframes hubkb2{from{transform:scale(1.1) translate(1.5%,1%)}to{transform:scale(1)}}
